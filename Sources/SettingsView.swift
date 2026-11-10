@@ -140,11 +140,6 @@ struct SettingsView: View {
                         .menuStyle(.borderlessButton).fixedSize()
                         .accessibilityLabel(model.text("页面操作"))
                     }
-                    Button { model.closeSettings() } label: {
-                        Image(systemName: "xmark").font(.system(size: model.preferences.textPoints(14), weight: .medium))
-                            .frame(width: 32, height: 32)
-                            .background(.primary.opacity(0.05), in: Circle())
-                    }.buttonStyle(.plain).accessibilityLabel(model.text("关闭设置"))
                 }
                 MessageBanner(model: model)
                 ScrollViewReader { reader in
@@ -184,7 +179,7 @@ struct SettingsView: View {
                             }.font(.headline)
                         }
                         ScrollView {
-                            VStack(alignment: .leading, spacing: 18) { detail }
+                            VStack(alignment: .leading, spacing: 16) { detail }
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
                         }.scrollIndicators(.automatic)
                       }
@@ -236,10 +231,11 @@ struct SettingsView: View {
                 }
                 switchRow("启动后自动收起", key: \.launchAutoHide)
                 note("收起方式控制点击桌面时的行为；启动应用后是否保留窗口由独立开关控制。")
+                SettingsFormRow(model.text("工具栏位置")) {
                 Picker(model.text("工具栏位置"), selection: preference(\.toolbarPosition)) {
                     ForEach(LauncherToolbarPosition.allCases, id: \.self) { Text(model.text($0.title)).tag($0) }
-                }.pickerStyle(.segmented)
-
+                }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
+                }
             }
             card("程序坞与语言", icon: "menubar.dock.rectangle") {
                 Picker(model.text("Aplo 入口位置"), selection: preference(\.entryLocation)) {
@@ -247,8 +243,7 @@ struct SettingsView: View {
                 }
                 note("选择 Aplo 图标显示在底部程序坞、顶部菜单栏，或两处同时显示。至少保留一个入口，快捷键按原设置使用。")
                 Divider()
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(model.text("显示程序坞"))
+                SettingsFormRow(model.text("显示程序坞")) {
                     Picker(model.text("显示程序坞"), selection: preference(\.dockVisibility)) {
                         ForEach(LauncherDockVisibility.allCases, id: \.self) { Text(model.text($0.title)).tag($0) }
                     }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
@@ -266,9 +261,11 @@ struct SettingsView: View {
             card("背景与文字", icon: "eye") {
                 percentageRow("背景透明度", key: \.backgroundTransparency, range: 0...1, step: 0.05, multiplier: 100)
 
+                SettingsFormRow(model.text("背景样式")) {
                 Picker(model.text("背景样式"), selection: preference(\.backgroundStyle)) {
                     ForEach(LauncherBackground.allCases, id: \.self) { Text(model.text($0.title)).tag($0) }
                 }.pickerStyle(.segmented).labelsHidden().accessibilityLabel(model.text("背景样式"))
+                }
                 Picker(model.text("文字颜色"), selection: preference(\.labelColor)) {
                     ForEach(LauncherLabelColor.allCases, id: \.self) { Text(model.text($0.title)).tag($0) }
                 }
@@ -284,11 +281,13 @@ struct SettingsView: View {
                 switchRow("显示应用名称", key: \.showNames)
             }
             card("主题", icon: "circle.lefthalf.filled") {
+                SettingsFormRow(model.text("外观主题")) {
                 Picker(model.text("外观主题"), selection: preference(\.appearance)) {
                     ForEach(LauncherAppearance.allCases, id: \.self) { Text(model.text($0.title)).tag($0) }
-                }.pickerStyle(.segmented).labelsHidden().accessibilityLabel(model.text("外观主题"))
+                }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity).accessibilityLabel(model.text("外观主题"))
+                }
             }
-            card("应用名称样式", icon: "textformat") {
+            card("应用名称样式", icon: "character.cursor.ibeam") {
                 Picker(model.text("字体"), selection: preference(\.labelFontFamily)) {
                     Text(model.text("系统字体")).tag("")
                     ForEach(ApplicationFontCatalog.families, id: \.self) { Text($0).tag($0) }
@@ -299,11 +298,7 @@ struct SettingsView: View {
                 note("名称不带背景块。字体只影响应用与文件夹名称，繁体中文在通用的语言选项中选择。")
             }
             card("顶部标识", icon: "app.badge") {
-                HStack {
-                    Text(model.text("顶部名称大小"))
-                    Slider(value: preference(\.brandNamePercent), in: 70...160, step: 5).accessibilityLabel(model.text("顶部名称大小"))
-                    Text("\(Int(model.preferences.brandNamePercent))%").monospacedDigit().frame(width: 45)
-                }
+                percentageRow("顶部名称大小", key: \.brandNamePercent, range: 70...160, step: 5, multiplier: 1)
                 note("仅调整顶部 Aplo 名称，不改变应用网格大小。")
             }
             card("色盲友好", icon: "eye") {
@@ -313,19 +308,21 @@ struct SettingsView: View {
                 note("调整界面强调色，选中状态同时使用边框与勾选标记。应用原始图标保持原色，避免影响辨认。")
             }
         case .layout:
-            card("大小", icon: "textformat.size") {
+            card("大小", icon: "slider.horizontal.3") {
                 LayoutLivePreview(model: model)
                 percentageRow("图标大小", key: \.iconScalePercent, range: 50...150, step: 5, multiplier: 1)
                 percentageRow("文字大小", key: \.textScalePercent, range: 80...140, step: 5, multiplier: 1)
                 Button(model.text("调整大小与对比…")) { model.presentingAppearancePreview = true; scalePreview = true }
             }
             card("移动与排列", icon: "hand.draw") {
-                HStack {
-                    ForEach(LauncherArrangement.allCases, id: \.self) { mode in
-                        Button { model.chooseArrangement(mode) } label: {
-                            Label(model.text(mode.title), systemImage: !model.preferences.automaticCategories && model.activeArrangement == mode ? "checkmark.circle.fill" : "circle")
-                        }.buttonStyle(.bordered)
-                    }
+                SettingsFormRow(model.text("移动与排列")) {
+                    Picker(model.text("移动与排列"), selection: Binding(
+                        get: { model.activeArrangement },
+                        set: { model.chooseArrangement($0) })) {
+                        ForEach(LauncherArrangement.allCases, id: \.self) { mode in
+                            Text(model.text(mode.title)).tag(mode)
+                        }
+                    }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
                 }
                 note("选择排列方式会关闭自动分类。网格中拖到边缘可调整顺序，拖到中心可合并；自由放置中直接拖到想要的位置，松手保存。全屏与小窗口各自记忆。")
             }
@@ -337,14 +334,14 @@ struct SettingsView: View {
             }
         case .shortcuts:
             card("呼出快捷键", icon: "keyboard") {
-                HStack {
-                    Text(model.text(model.recordingShortcut ? "请按下新快捷键…" : model.shortcutDisplayName))
-                        .font(.system(size: model.preferences.textPoints(16), weight: .medium, design: .monospaced))
-                    Spacer()
-                    Button(model.text(model.recordingShortcut ? "取消录制" : "录制快捷键")) {
-                        if model.recordingShortcut { model.cancelRecording() } else { model.beginRecording() }
+                VStack(alignment: .leading, spacing: 10) {
+                    ShortcutKeycaps(model: model)
+                    HStack {
+                        Button(model.text(model.recordingShortcut ? "取消录制" : "录制快捷键")) {
+                            if model.recordingShortcut { model.cancelRecording() } else { model.beginRecording() }
+                        }
+                        Button(model.text("恢复默认")) { model.resetShortcut() }.disabled(model.recordingShortcut)
                     }
-                    Button(model.text("恢复默认")) { model.resetShortcut() }.disabled(model.recordingShortcut)
                 }
                 note("至少包含 ⌘、⌃ 或 ⌥。Esc 取消录制，冲突时保留原快捷键。")
             }
@@ -381,15 +378,9 @@ struct SettingsView: View {
                     }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
                         .accessibilityLabel(model.text("浏览方向"))
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(model.text("滑动灵敏度"))
-                        Spacer()
-                        Text(String(format: "%.1f×", model.preferences.gestureSensitivity)).monospacedDigit()
-                    }
-                    Slider(value: preference(\.gestureSensitivity), in: 0.8...2.4, step: 0.1)
-                        .accessibilityLabel(model.text("滑动灵敏度"))
-                }.disabled(!model.preferences.swipeEnabled && !model.isContinuousScrolling)
+                valueSlider("滑动灵敏度", key: \.gestureSensitivity, range: 0.8...2.4, step: 0.1,
+                            value: String(format: "%.1f×", model.preferences.gestureSensitivity))
+                    .disabled(!model.preferences.swipeEnabled && !model.isContinuousScrolling)
                 switchRow("反向翻页", key: \.reversePaging)
                     .disabled(!model.preferences.swipeEnabled || model.isContinuousScrolling)
                 note("连续滚动与分页都使用滑动灵敏度倍率。连续滚动保留系统惯性，可停在任意位置；反向和滑动开关仅用于分页模式。")
@@ -416,11 +407,7 @@ struct SettingsView: View {
             }
             card("界面音效", icon: "speaker.wave.2") {
                 switchRow("启用音效", key: \.soundEffectsEnabled)
-                HStack {
-                    Text(model.text("音量"))
-                    Slider(value: preference(\.soundVolume), in: 0...1).accessibilityLabel(model.text("音效音量"))
-                    Text("\(Int(model.preferences.soundVolume * 100))%").monospacedDigit().frame(width: 36)
-                }
+                percentageRow("音量", key: \.soundVolume, range: 0...1, step: 0.05, multiplier: 100)
                 note("仅调整 Aplo 的音效音量，不改变系统音量。默认关闭，试听按钮始终可用。")
             }
             card("选择音效", icon: "music.note") {
@@ -465,9 +452,9 @@ struct SettingsView: View {
                 switchRow("系统应用排在最后", key: \.systemAppsLast)
                 note("下载应用优先显示在前，系统应用排在末尾；网格分页与连续滚动都生效，保留手动布局与文件夹。")
             }
-            card("管理隐藏应用", enclosed: true, icon: "eye.slash") { HiddenApplicationsView(model: model) }
+            card("管理隐藏应用", icon: "eye.slash") { HiddenApplicationsView(model: model) }
         case .backup:
-            card("备份历史", enclosed: true, icon: "clock.arrow.circlepath") { BackupHistoryView(model: model) }
+            card("备份历史", icon: "clock.arrow.circlepath") { BackupHistoryView(model: model) }
             card("布局备份", icon: "externaldrive") {
                 HStack(spacing: 12) {
                     Button(model.text("导出备份…")) { model.onExport?() }
@@ -487,7 +474,7 @@ struct SettingsView: View {
                 }
             }
         case .updates:
-            card("软件更新", enclosed: true, icon: "arrow.down.circle") { UpdateCheckView(model: model, version: version) }
+            card("软件更新", icon: "arrow.down.circle") { UpdateCheckView(model: model, version: version) }
             card("Aplo", icon: "info.circle") {
                 HStack(spacing: 14) {
                     Image(nsImage: appIcon).resizable().frame(width: 56, height: 56)
@@ -571,15 +558,17 @@ struct SettingsView: View {
 
     private func percentageRow(_ title: String, key: WritableKeyPath<LauncherPreferences, Double>,
                                range: ClosedRange<Double>, step: Double, multiplier: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(model.text(title))
-                Spacer()
-                Text("\(Int((model.preferences[keyPath: key] * multiplier).rounded()))%")
-                    .monospacedDigit().foregroundStyle(.secondary)
+        valueSlider(title, key: key, range: range, step: step,
+                    value: "\(Int((model.preferences[keyPath: key] * multiplier).rounded()))%")
+    }
+
+    private func valueSlider(_ title: String, key: WritableKeyPath<LauncherPreferences, Double>,
+                             range: ClosedRange<Double>, step: Double, value: String) -> some View {
+        SettingsFormRow(model.text(title)) {
+            HStack(spacing: 10) {
+                Slider(value: preference(key), in: range, step: step).accessibilityLabel(model.text(title))
+                SettingsValueBadge(text: value)
             }
-            Slider(value: preference(key), in: range, step: step)
-                .accessibilityLabel(model.text(title))
         }.id(title).padding(4)
             .background(highlightedSection == title ? model.accentColor.opacity(0.14) : .clear,
                         in: RoundedRectangle(cornerRadius: 8))
@@ -635,17 +624,13 @@ struct SettingsView: View {
         Binding(get: { model.preferences[keyPath: key] }, set: { value in model.updatePreferences { $0[keyPath: key] = value } })
     }
     private func note(_ text: String) -> some View {
-        Group {
-            if text.count > 44 {
-                DisclosureGroup(model.text("了解更多")) {
-                    Text(model.text(text)).fixedSize(horizontal: false, vertical: true)
-                }
-            } else { Text(model.text(text)).fixedSize(horizontal: false, vertical: true) }
-        }.font(.system(size: model.preferences.textPoints(11))).foregroundStyle(.secondary)
+        Text(model.text(text)).fixedSize(horizontal: false, vertical: true)
+            .font(.system(size: model.preferences.textPoints(11))).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
-    private func card<Content: View>(_ title: String, enclosed: Bool = false, icon: String,
+    private func card<Content: View>(_ title: String, icon: String,
                                      @ViewBuilder content: () -> Content) -> some View {
         SettingsGroup(title: title, icon: icon, model: model, highlighted: highlightedSection == title,
-                      enclosed: enclosed, content: content())
+                      content: content())
     }
 }

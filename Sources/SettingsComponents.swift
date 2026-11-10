@@ -61,22 +61,112 @@ struct SettingsGroup<Content: View>: View {
     let icon: String
     let model: LauncherModel
     let highlighted: Bool
-    let enclosed: Bool
     let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Label(model.text(title), systemImage: icon)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).frame(width: 18, height: 18).accessibilityHidden(true)
+                Text(model.text(title))
+            }
                 .font(.system(size: model.preferences.textPoints(14), weight: .semibold))
-            Divider()
             content.font(.system(size: model.preferences.textPoints(12)))
         }
-        .padding(enclosed ? 12 : 6)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(enclosed ? Color(nsColor: .controlBackgroundColor) : .clear,
+        .background(Color(nsColor: .controlBackgroundColor),
                     in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10)
-            .strokeBorder(highlighted ? model.accentColor : .clear, lineWidth: 2))
+            .strokeBorder(highlighted ? model.accentColor : .primary.opacity(0.08), lineWidth: highlighted ? 2 : 1))
         .id(title)
+    }
+}
+
+struct SettingsFormRow<Control: View>: View {
+    let title: String
+    let control: Control
+    init(_ title: String, @ViewBuilder control: () -> Control) {
+        self.title = title
+        self.control = control()
+    }
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                Text(title).fixedSize()
+                Spacer(minLength: 12)
+                control.frame(width: 280)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).fixedSize(horizontal: false, vertical: true)
+                control.frame(maxWidth: .infinity)
+            }
+        }.frame(maxWidth: .infinity)
+    }
+}
+
+struct SettingsValueBadge: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.system(size: 12, weight: .medium, design: .monospaced)).monospacedDigit().lineLimit(1)
+            .frame(minWidth: 48, minHeight: 24)
+            .padding(.horizontal, 4)
+            .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.10)))
+    }
+}
+
+struct ShortcutKeycaps: View {
+    let model: LauncherModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var glowing = false
+    private var keys: [String] {
+        var name = model.shortcutDisplayName
+        var result: [String] = []
+        while let first = name.first, "⌃⌥⇧⌘".contains(first) {
+            result.append(String(name.removeFirst()))
+        }
+        result.append(name)
+        return result
+    }
+    var body: some View {
+        HStack(spacing: 5) {
+            if model.recordingShortcut {
+                Text(model.text("请按下新快捷键…")).padding(.horizontal, 10)
+            } else {
+                ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
+                    Text(key).font(.system(size: model.preferences.textPoints(14), weight: .medium))
+                        .frame(minWidth: 28, minHeight: 32)
+                        .padding(.horizontal, 5)
+                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.16)))
+                        .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
+                }
+            }
+        }
+        .frame(minHeight: 36).padding(6)
+        .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9)
+            .strokeBorder(model.recordingShortcut ? model.accentColor.opacity(glowing ? 1 : 0.4) : .clear, lineWidth: 2))
+        .onChange(of: model.recordingShortcut) { recording in
+            glowing = false
+            if recording && !reduceMotion {
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { glowing = true }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.text(model.recordingShortcut ? "请按下新快捷键…" : model.shortcutDisplayName))
+    }
+}
+
+struct LauncherHoverPill: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered = false
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, 8).frame(minHeight: 34)
+            .background(.primary.opacity(hovered ? 0.16 : 0.065), in: Capsule())
+            .overlay(Capsule().strokeBorder(.primary.opacity(hovered ? 0.18 : 0.08)))
+            .contentShape(Capsule())
+            .onHover { hovered = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
     }
 }

@@ -1,3 +1,14 @@
+# 3.17.3 — 2026-11-10
+
+- Unify settings cards, keycap shortcuts, numeric badges, and adaptive control rows.
+- Show descriptions inline, use stable non-text title symbols, and rely on native window closing controls.
+- Add lightweight initial-loading placeholders and hover feedback for launcher toolbar actions.
+
+<!-- summary-zh -->
+- 统一设置卡片、快捷键键帽、数值徽标和自适应设置行。
+- 说明文字直接显示，替换带文字字形的标题符号，并使用原生窗口关闭按钮。
+- 首次扫描增加轻量占位效果，工具栏操作增加悬停反馈。
+
 # 3.17.2 — 2026-11-07
 
 - Show the launcher immediately on normal application startup.

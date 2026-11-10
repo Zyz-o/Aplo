@@ -183,13 +183,13 @@ struct LauncherView: View {
                     Text(model.text("\(model.visibleApplicationCount) 个应用")).monospacedDigit().lineLimit(1)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            arrangementControls
+            arrangementControls.modifier(LauncherHoverPill())
                 .help(model.text(model.canOrganize ? model.dropDescription : "方向键选择   ↵ 打开   esc 返回"))
             Button { model.openSettings() } label: {
                 Image(systemName: "gearshape").font(.system(size: 17, weight: .medium))
                     .frame(width: 36, height: 32)
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                    .background(.primary.opacity(0.09), in: Capsule())
+                    .modifier(LauncherHoverPill())
             }.buttonStyle(.plain)
                 .help(model.text("设置与备份"))
                 .accessibilityLabel(model.text("设置与备份"))
