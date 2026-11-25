@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var alternateHotKey: EventHotKeyRef?
     var hotKeyHandler: EventHandlerRef?
     var settingsController: SettingsWindowController?
+    var reopenPanelAfterSettings = false
     var previousApplication: NSRunningApplication?
     var previousPresentation: NSApplication.PresentationOptions?
     var presentingSystemDialog = false
@@ -318,6 +319,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         panel.hidesOnDeactivate = !preview && model.preferences.dismissStyle == .outsideClick
     }
     func configureHotCorner() {
+        if preview || CommandLine.arguments.contains("--native-scroll-comparison") {
+            hotCornerController.stop()
+            return
+        }
         hotCornerController.configure(corner: model.preferences.hotCorner) { [weak self] in
             guard let self, !self.panel.isVisible, !self.presentingSystemDialog, !self.model.recordingShortcut else { return }
             self.showPanel()
@@ -329,6 +334,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hotCornerController.stop()
         applicationWatcher?.stop(); applicationWatcher = nil
         model.flushPreferences()
+        model.flushLayoutWrites()
         importTask?.cancel(); importControl?.cancel()
         saveCompactPosition()
         positionSaveWork?.cancel()

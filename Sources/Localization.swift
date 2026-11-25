@@ -7,6 +7,17 @@ enum AppStrings {
     }
     private static let cache = TranslationCache()
     static let english: [String: String] = [
+        "显示最近使用": "Show recently used",
+        "清空最近使用": "Clear Recently Used",
+        "从最近使用中移除": "Remove from Recently Used",
+        "隐藏最近使用栏": "Hide Recently Used Row",
+        "将自动分类转为手动文件夹": "Convert Categories to Manual Folders",
+        "已转为手动文件夹布局，可直接拖动微调；按 ⌘Z 可撤销。": "Converted to manual folders. Drag to refine, or press ⌘Z to undo.",
+        "可将自动分类一键固化为普通文件夹并关闭自动分类，方便在此基础上自由移动或重命名（支持 ⌘Z 撤销）。": "Saves automatic categories as editable folders and turns off automatic grouping so you can move or rename items freely (undo with ⌘Z).",
+        "⌘1–⌘9 快速打开前九项": "Open first nine items with ⌘1–⌘9",
+        "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 跳转一组应用": "Arrow keys to select · Return or ⌘1–⌘9 to open · Tab / Shift+Tab moves a group of apps",
+        "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页": "Arrow keys to select · Return or ⌘1–⌘9 to open · Tab / Shift+Tab changes pages",
+        "无法备份布局，未调整排列。": "Could not back up the layout. Changes were cancelled.",
         "高级诊断": "Advanced Diagnostics",
         "保留自定义呼出快捷键、个人布局、隐藏应用和备份。": "Keeps your custom shortcut, layouts, hidden apps and backups.",
         "正在整理": "Organizing",

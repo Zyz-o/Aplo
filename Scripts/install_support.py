@@ -87,3 +87,32 @@ def install_destination(shared, personal, uid):
     if os.access(shared.parent, os.W_OK) and (not shared.exists() or shared.stat().st_uid == uid):
         return shared
     return personal
+
+
+def prune_backups(directory, keep, trash, current=None):
+    """Move all but the newest `keep` backup directories into `trash`.
+
+    Backups are recovery data, so they are moved (recoverable from the Trash) rather
+    than deleted. `current` is never moved. Returns the moved source paths.
+    """
+    directory, trash = Path(directory), Path(trash)
+    if keep < 1 or not directory.is_dir():
+        return []
+    entries = [p for p in directory.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith('.')]
+    entries.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    survivors = set(entries[:keep])
+    if current is not None:
+        survivors.add(Path(current))
+    moved = []
+    trash.mkdir(parents=True, exist_ok=True)
+    for entry in entries:
+        if entry in survivors:
+            continue
+        target = trash / ('Aplo-InstallBackup-' + entry.name)
+        suffix = 1
+        while target.exists():
+            suffix += 1
+            target = trash / ('Aplo-InstallBackup-' + entry.name + '-' + str(suffix))
+        shutil.move(str(entry), str(target))
+        moved.append(entry)
+    return moved

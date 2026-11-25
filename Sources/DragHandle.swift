@@ -51,6 +51,7 @@ struct NativeDragHandle: NSViewRepresentable {
     func makeNSView(context: Context) -> DragSourceView { DragSourceView() }
     func updateNSView(_ view: DragSourceView, context: Context) {
         view.model = model
+        view.feedback = model.dragFeedback(for: item.id)
         view.iconSize = min(model.preferences.iconPoints(fullscreen: model.isFullscreen), max(24, model.tileWidth - 18))
         view.itemID = item.id
         view.click = click
@@ -66,6 +67,7 @@ struct NativeDragHandle: NSViewRepresentable {
 
 final class DragSourceView: NSView, NSDraggingSource {
     weak var model: LauncherModel?
+    weak var feedback: TileDragFeedback?
     var itemID = ""
     var icon: NSImage?
     var folderImages: [NSImage] = []
@@ -79,6 +81,10 @@ final class DragSourceView: NSView, NSDraggingSource {
     private var start: NSPoint?
     private var didDrag = false
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { feedback?.setPressed(false) }
+    }
     override func hitTest(_ point: NSPoint) -> NSView? {
         if let type = NSApp.currentEvent?.type, type == .rightMouseDown || type == .rightMouseUp { return nil }
         return super.hitTest(point)
@@ -86,11 +92,14 @@ final class DragSourceView: NSView, NSDraggingSource {
     override func mouseDown(with event: NSEvent) {
         start = convert(event.locationInWindow, from: nil)
         didDrag = false
+        feedback?.setPressed(true)
     }
     override func mouseDragged(with event: NSEvent) {
-        guard !didDrag, let start, let model, model.canBeginIconDrag else { return }
+        guard !didDrag, let start else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard hypot(point.x - start.x, point.y - start.y) >= 3 else { return }
+        feedback?.setPressed(false)
+        guard let model, model.canBeginIconDrag else { return }
         didDrag = true
         model.beginInteractiveDrag(itemID)
         // Read the latest asynchronous result at drag start; the hit-test overlay
@@ -126,7 +135,9 @@ final class DragSourceView: NSView, NSDraggingSource {
         }
     }
     override func mouseUp(with event: NSEvent) {
-        if !didDrag { click?() }
+        feedback?.setPressed(false)
+        let boundsContainRelease = bounds.contains(convert(event.locationInWindow, from: nil))
+        if !didDrag && boundsContainRelease { click?() }
         start = nil
     }
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {

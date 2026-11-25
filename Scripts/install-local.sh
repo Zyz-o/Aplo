@@ -1,13 +1,17 @@
 #!/bin/zsh
 set -euo pipefail
 project_dir="${0:A:h:h}"
-python3 - "$project_dir" <<'PY'
+# A fixed system interpreter: a PATH-provided python3 must not decide what gets replaced.
+/usr/bin/python3 - "$project_dir" <<'PY'
 from pathlib import Path
 import subprocess, sys, plistlib, shutil, os, signal, time, uuid, fcntl
+# Explicit checks: `assert` is stripped under python3 -O / PYTHONOPTIMIZE.
+def require(condition, message):
+    if not condition: raise RuntimeError(message)
 root = Path(sys.argv[1])
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(root / 'Scripts'))
-from install_support import replace_bundle, RollbackFailure, acquire_install_lock, owned_process_ids, install_destination
+from install_support import replace_bundle, RollbackFailure, acquire_install_lock, owned_process_ids, install_destination, prune_backups
 # Serialize installers even when invoked from different source checkouts.
 lock = acquire_install_lock(Path.home() / 'Library/Caches/local.jianqi.SimpleLauncher/Installer')
 destination = install_destination('/Applications/Aplo.app', Path.home() / 'Applications/Aplo.app', os.getuid())
@@ -18,14 +22,14 @@ built = root / 'build/Aplo.app'
 identity = 'local.jianqi.SimpleLauncher'
 def info(path): return plistlib.loads((path / 'Contents/Info.plist').read_bytes())
 package = info(built)
-assert package['CFBundleIdentifier'] == identity and package['CFBundleDisplayName'] == 'Aplo'
+require(package.get('CFBundleIdentifier') == identity and package.get('CFBundleDisplayName') == 'Aplo', 'Built bundle has an unexpected identity: ' + str(built))
 subprocess.run(['codesign', '--verify', '--deep', '--strict', str(built)], check=True)
 backup = root / 'build/InstallBackups' / uuid.uuid4().hex[:12]
 backup.mkdir(parents=True)
 installed = [p for p in [destination, destination.parent / 'SimpleLauncher.app'] if p.exists()]
 for path in installed:
     if path.is_symlink(): raise ValueError('Refusing a symlink installed bundle: ' + str(path))
-    assert info(path).get('CFBundleIdentifier') == identity, 'Refusing to replace an unrelated app: ' + str(path)
+    require(info(path).get('CFBundleIdentifier') == identity, 'Refusing to replace an unrelated app: ' + str(path))
     shutil.copytree(path, backup / (path.name + '.backup'))
 layout = Path.home() / 'Library/Application Support/简启/layout.json'
 archive = layout.parent / 'Backups'
@@ -61,8 +65,8 @@ prefs = subprocess.run(['defaults', 'export', identity, '-'], capture_output=Tru
 if prefs.returncode == 0: (backup / 'preferences.plist').write_bytes(prefs.stdout)
 register = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 def verify(path):
-    assert info(path)['CFBundleIdentifier'] == identity
-    assert info(path)['CFBundleShortVersionString'] == package['CFBundleShortVersionString']
+    require(info(path).get('CFBundleIdentifier') == identity, 'Installed bundle identity mismatch: ' + str(path))
+    require(info(path).get('CFBundleShortVersionString') == package['CFBundleShortVersionString'], 'Installed bundle version mismatch: ' + str(path))
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(path)], check=True)
 def activate(path):
     subprocess.run([register, '-f', str(path)], check=True)
@@ -108,4 +112,10 @@ old = destination.parent / 'SimpleLauncher.app'
 if old.exists(): shutil.move(str(old), backup / 'old-installed-name.app.backup')
 print('Installed Aplo ' + package['CFBundleShortVersionString'] + ' at ' + str(destination))
 print('Recovery backup: ' + str(backup))
+# Each install copies a full bundle; keep the newest few and move older ones to the Trash.
+try:
+    pruned = prune_backups(root / 'build/InstallBackups', 5, Path.home() / '.Trash', current=backup)
+    if pruned: print('Moved ' + str(len(pruned)) + ' older install backups to the Trash')
+except OSError as error:
+    print('Could not prune older install backups: ' + str(error), file=sys.stderr)
 PY

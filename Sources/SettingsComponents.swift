@@ -14,7 +14,18 @@ struct SettingsSidebar: View {
                     .accessibilityHidden(true)
                 Text("Aplo").font(.system(size: model.preferences.textPoints(15), weight: .semibold))
             }.padding(.horizontal, 6)
-            TextField(model.text("搜索设置"), text: $query).textFieldStyle(.roundedBorder)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.caption).foregroundStyle(.secondary)
+                TextField(model.text("搜索设置"), text: $query).textFieldStyle(.plain)
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").font(.caption).foregroundStyle(.tertiary)
+                    }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
+                }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.primary.opacity(0.12)))
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(SettingsCategory.allCases, id: \.self) { section in
@@ -94,7 +105,7 @@ struct SettingsFormRow<Control: View>: View {
             HStack(spacing: 16) {
                 Text(title).fixedSize()
                 Spacer(minLength: 12)
-                control.frame(width: 280)
+                control.frame(width: 240)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).fixedSize(horizontal: false, vertical: true)
@@ -159,12 +170,23 @@ struct ShortcutKeycaps: View {
 }
 
 struct LauncherHoverPill: ViewModifier {
+    var clearBackdrop = false
+    var horizontalPadding: CGFloat = 8
+    var minHeight: CGFloat = 34
+    var restingFill = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovered = false
     func body(content: Content) -> some View {
-        content.padding(.horizontal, 8).frame(minHeight: 34)
-            .background(.primary.opacity(hovered ? 0.16 : 0.065), in: Capsule())
-            .overlay(Capsule().strokeBorder(.primary.opacity(hovered ? 0.18 : 0.08)))
+        let tint: Color = clearBackdrop ? .white : .primary
+        let fillOpacity: Double = hovered
+            ? (clearBackdrop ? 0.22 : 0.14)
+            : (restingFill ? (clearBackdrop ? 0.10 : 0.065) : 0)
+        let strokeOpacity: Double = hovered
+            ? (clearBackdrop ? 0.30 : 0.18)
+            : (restingFill ? (clearBackdrop ? 0.16 : 0.08) : 0)
+        content.padding(.horizontal, horizontalPadding).frame(minHeight: minHeight)
+            .background(tint.opacity(fillOpacity), in: Capsule())
+            .overlay(Capsule().strokeBorder(tint.opacity(strokeOpacity)))
             .contentShape(Capsule())
             .onHover { hovered = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)

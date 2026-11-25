@@ -126,6 +126,7 @@ struct LayoutTests {
         expect(model.layout.pages.last?.first?.appID == "test.a39", "dropping on a new page creates that page")
         model.dissolve(folder.id)
         expect(model.layout.folders.isEmpty && Set(model.layout.appIDs).count == 40, "dissolving a folder retains every child")
+        model.flushLayoutWrites()
         let saved = try store.load()!
         expect(saved == model.layout, "disk persistence round-trips the layout")
         let second = LauncherModel(catalog: catalog, store: store, defaults: testDefaults)
@@ -143,6 +144,7 @@ struct LayoutTests {
         expect(exported.pages == model.layout.pages && exported.shortcut == model.layout.shortcut && exported.backupPresentation != nil, "exported JSON includes layout, shortcut and arrangement choices")
         var invalid = model.layout
         invalid.version = 99
+        model.flushLayoutWrites()
         let beforeInvalid = try Data(contentsOf: store.url)
         do { try model.restore(invalid); fatalError("unsupported version was accepted") } catch {}
         expect(try Data(contentsOf: store.url) == beforeInvalid, "invalid restore does not overwrite the current layout")
@@ -267,6 +269,7 @@ struct LayoutTests {
         expect(modes.layout.displayProfile == fullProfile && modes.usesFreePlacement, "returning to full-screen restores its order, folders, positions and arrangement")
         let combined = try LayoutStore.decode(modes.backupData())
         expect(combined.otherDisplayLayout == compactProfile && combined.displayProfile == fullProfile, "one atomic backup contains both display layouts")
+        modes.flushLayoutWrites()
         let restarted = LauncherModel(catalog: catalog, store: modeStore, defaults: testDefaults)
         restarted.refresh()
         expect(restarted.layout.displayProfile == compactProfile, "restart restores the independent compact ordering")
@@ -311,8 +314,10 @@ struct LayoutTests {
         expect(!safetyCatalog.snapshot().isComplete, "missing metadata marks a discovery snapshot incomplete")
         safety.refresh()
         expect(safety.layout.folders.first?.children == ["safety.b", "safety.a"] && safety.apps.count == 2, "temporarily unreadable applications keep their records and original folder membership")
+        safety.flushLayoutWrites()
         expect(try Data(contentsOf: safetyStore.url) == beforeIncomplete, "an incomplete scan cannot rewrite the persisted layout")
         do { try safety.restore(safetyFixture); fatalError("incomplete restore accepted") } catch LayoutError.inventoryUnavailable {}
+        safety.flushLayoutWrites()
         expect(try Data(contentsOf: safetyStore.url) == beforeIncomplete, "restore refuses an incomplete inventory without altering disk state")
         try infoBytes.write(to: infoURL)
         safety.refresh()

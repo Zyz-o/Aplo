@@ -63,10 +63,15 @@ extension AppDelegate {
             if settingsController == nil {
                 settingsController = SettingsWindowController(model: model, defaults: runtimeDefaults)
             }
+            if panel.isVisible && !panel.isMiniaturized { reopenPanelAfterSettings = true }
             hidePanel()
             settingsController?.present(appearance: panel.appearance)
         } else {
             settingsController?.window?.orderOut(nil)
+            if reopenPanelAfterSettings {
+                reopenPanelAfterSettings = false
+                showPanel()
+            }
         }
     }
 }

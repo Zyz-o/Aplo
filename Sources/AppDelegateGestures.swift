@@ -5,6 +5,27 @@ import QuartzCore
 import UniformTypeIdentifiers
 
 extension AppDelegate {
+    /// Allows an overflowing paged ScrollView to consume vertical scrolling before vertical page switching takes over.
+    func canScrollNestedVerticalPage(at windowPoint: NSPoint, deltaY: CGFloat) -> Bool {
+        guard deltaY != 0, let root = panel.contentView else { return false }
+        var candidate = root.hitTest(windowPoint)
+        while let current = candidate {
+            if let scroll = current as? NSScrollView, let document = scroll.documentView {
+                let clip = scroll.contentView
+                let visible = clip.documentVisibleRect
+                let docHeight = document.bounds.height
+                if docHeight > visible.height + 2 {
+                    let atTop = clip.isFlipped ? visible.minY <= 1 : visible.maxY >= docHeight - 1
+                    let atBottom = clip.isFlipped ? visible.maxY >= docHeight - 1 : visible.minY <= 1
+                    if deltaY < 0 && !atBottom { return true }
+                    if deltaY > 0 && !atTop { return true }
+                }
+            }
+            candidate = current.superview
+        }
+        return false
+    }
+
     func resetPageMotion() {
         dragUpdateThrottled = false
         pendingDragOffset = nil
@@ -105,6 +126,10 @@ extension AppDelegate {
             }
             let x = event.scrollingDeltaX, y = event.scrollingDeltaY
             guard x != 0 || y != 0 else { return event }
+            if !horizontal, !self.gestureStarted, abs(y) >= abs(x),
+               self.canScrollNestedVerticalPage(at: event.locationInWindow, deltaY: y) {
+                return event
+            }
             if !event.hasPreciseScrollingDeltas {
                 guard horizontal ? abs(x) >= abs(y) : abs(y) >= abs(x) else { return event }
                 guard event.timestamp - self.lastDiscretePageTime > 0.14,

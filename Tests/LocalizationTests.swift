@@ -43,7 +43,12 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(enter.localizedDisplayName(language: .english), "⌘Return")
     }
     func testNewInterfaceStringsHaveEnglishEntries() {
-        for key in ["小窗口", "全屏", "网格密度", "横向／分页行数", "不启用", "多选应用", "批量移动或合并", "文件夹浏览方式", "屏幕热角", "F4 备选呼出键"] {
+        for key in [
+            "小窗口", "全屏", "网格密度", "横向／分页行数", "不启用", "多选应用", "批量移动或合并",
+            "文件夹浏览方式", "屏幕热角", "F4 备选呼出键", "显示最近使用", "清空最近使用",
+            "从最近使用中移除", "隐藏最近使用栏", "将自动分类转为手动文件夹", "⌘1–⌘9 快速打开前九项",
+            "已转为手动文件夹布局，可直接拖动微调；按 ⌘Z 可撤销。"
+        ] {
             XCTAssertNotEqual(AppStrings.text(key, language: .english), key)
         }
         let page: LocalizedMessage = "第 \(3) 页"

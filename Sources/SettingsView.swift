@@ -47,64 +47,64 @@ struct SettingsView: View {
     @State private var highlightTask: Task<Void, Never>?
     @State private var previewExpanded = true
     @State private var settingsWidth: CGFloat = 960
-    private struct SearchResult {
+    private struct SearchResult: Identifiable {
         let title: String
         let category: SettingsCategory
         let section: String
+        var keywords: String = ""
+        var id: String { "\(category.rawValue):\(section):\(title)" }
+    }
+    private var trimmedSettingsQuery: String {
+        settingsQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
     private var searchResults: [SearchResult] {
-        let query = settingsQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = trimmedSettingsQuery
+        guard !query.isEmpty else { return [] }
         return [
-            SearchResult(title: "显示方式", category: .general, section: "显示方式"),
-            SearchResult(title: "固定在当前桌面", category: .general, section: "固定在当前桌面"),
-            SearchResult(title: "启动后自动收起", category: .general, section: "启动后自动收起"),
-            SearchResult(title: "程序坞与语言", category: .general, section: "程序坞与语言"),
-            SearchResult(title: "背景与文字", category: .appearance, section: "背景与文字"),
-            SearchResult(title: "背景透明度", category: .appearance, section: "背景透明度"),
-            SearchResult(title: "显示应用名称", category: .appearance, section: "显示应用名称"),
-            SearchResult(title: "主题", category: .appearance, section: "主题"),
-            SearchResult(title: "应用名称样式", category: .appearance, section: "应用名称样式"),
-            SearchResult(title: "顶部标识", category: .appearance, section: "顶部标识"),
-            SearchResult(title: "色盲友好", category: .appearance, section: "色盲友好"),
-            SearchResult(title: "大小", category: .layout, section: "大小"),
-            SearchResult(title: "布局预览", category: .layout, section: "大小"),
-            SearchResult(title: "调整大小与对比…", category: .layout, section: "大小"),
-            SearchResult(title: "图标大小", category: .layout, section: "图标大小"),
-            SearchResult(title: "文字大小", category: .layout, section: "文字大小"),
-            SearchResult(title: "移动与排列", category: .layout, section: "移动与排列"),
-            SearchResult(title: "网格密度", category: .layout, section: "网格密度"),
-            SearchResult(title: "小窗口", category: .layout, section: "网格密度"),
-            SearchResult(title: "全屏", category: .layout, section: "网格密度"),
-            SearchResult(title: "呼出快捷键", category: .shortcuts, section: "呼出快捷键"),
-            SearchResult(title: "F4 备选呼出键", category: .shortcuts, section: "F4 备选呼出键"),
-            SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "启用 F4 呼出"),
-            SearchResult(title: "屏幕热角", category: .shortcuts, section: "屏幕热角"),
-            SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动"),
-            SearchResult(title: "启用滑动翻页", category: .shortcuts, section: "启用滑动翻页"),
-            SearchResult(title: "反向翻页", category: .shortcuts, section: "反向翻页"),
-            SearchResult(title: "文件夹浏览", category: .shortcuts, section: "文件夹浏览"),
-            SearchResult(title: "外观与行为", category: .shortcuts, section: "外观与行为"),
-            SearchResult(title: "图标悬停放大", category: .shortcuts, section: "图标悬停放大"),
-            SearchResult(title: "界面动画", category: .shortcuts, section: "界面动画"),
-            SearchResult(title: "整理时轻晃图标", category: .shortcuts, section: "整理时轻晃图标"),
-            SearchResult(title: "窗口阴影", category: .shortcuts, section: "窗口阴影"),
-            SearchResult(title: "界面音效", category: .shortcuts, section: "界面音效"),
-            SearchResult(title: "启用音效", category: .shortcuts, section: "启用音效"),
-            SearchResult(title: "选择音效", category: .shortcuts, section: "选择音效"),
-            SearchResult(title: "键盘操作", category: .shortcuts, section: "键盘操作"),
-            SearchResult(title: "卸载工具", category: .hidden, section: "卸载工具"),
-            SearchResult(title: "自动分类", category: .hidden, section: "自动分类"),
-            SearchResult(title: "自动分类应用", category: .hidden, section: "自动分类应用"),
-            SearchResult(title: "应用列表", category: .hidden, section: "应用列表"),
-            SearchResult(title: "系统应用排在最后", category: .hidden, section: "系统应用排在最后"),
-            SearchResult(title: "管理隐藏应用", category: .hidden, section: "管理隐藏应用"),
-            SearchResult(title: "备份历史", category: .backup, section: "备份历史"),
-            SearchResult(title: "布局备份", category: .backup, section: "布局备份"),
-            SearchResult(title: "旧版 Launchpad", category: .backup, section: "旧版 Launchpad"),
-            SearchResult(title: "软件更新", category: .updates, section: "软件更新"),
-            SearchResult(title: "Aplo", category: .updates, section: "Aplo"),
-            SearchResult(title: "开源与许可", category: .updates, section: "开源与许可"),
-        ].filter { ($0.title + " " + model.text($0.title)).localizedCaseInsensitiveContains(query) }
+            SearchResult(title: "显示方式", category: .general, section: "显示方式", keywords: "全屏 小窗口 小面板 重置窗口位置 收起方式 工具栏位置 fullscreen compact position dismiss toolbar"),
+            SearchResult(title: "固定在当前桌面", category: .general, section: "固定在当前桌面", keywords: "桌面 置顶 空间 desktop pin space"),
+            SearchResult(title: "启动后自动收起", category: .general, section: "启动后自动收起", keywords: "自动隐藏 关闭 auto hide launch"),
+            SearchResult(title: "显示最近使用", category: .general, section: "显示最近使用", keywords: "最近打开 常用栏 recent apps frequent"),
+            SearchResult(title: "程序坞与语言", category: .general, section: "程序坞与语言", keywords: "入口 菜单栏 语言 简体 繁体 英文 English Traditional Chinese Dock menu bar language"),
+            SearchResult(title: "背景与文字", category: .appearance, section: "背景与文字", keywords: "玻璃 纯色 文字颜色 自定义颜色 glass solid color"),
+            SearchResult(title: "背景透明度", category: .appearance, section: "背景透明度", keywords: "透明 磨砂 毛玻璃 blur opacity transparency"),
+            SearchResult(title: "显示应用名称", category: .appearance, section: "显示应用名称", keywords: "隐藏名称 图标标签 labels names"),
+            SearchResult(title: "主题", category: .appearance, section: "主题", keywords: "外观主题 深色 浅色 暗黑 跟随系统 dark light theme"),
+            SearchResult(title: "应用名称样式", category: .appearance, section: "应用名称样式", keywords: "字体 字重 粗细 系统字体 font family weight bold light"),
+            SearchResult(title: "顶部标识", category: .appearance, section: "顶部标识", keywords: "顶部名称大小 标题 Aplo header title brand"),
+            SearchResult(title: "色盲友好", category: .appearance, section: "色盲友好", keywords: "界面配色 红绿 蓝黄 单色 高对比 强调色 accent contrast color vision"),
+            SearchResult(title: "大小", category: .layout, section: "大小", keywords: "布局预览 调整大小与对比 zoom scale preview"),
+            SearchResult(title: "图标大小", category: .layout, section: "图标大小", keywords: "缩放 百分比 icon size scale"),
+            SearchResult(title: "文字大小", category: .layout, section: "文字大小", keywords: "字号 缩放 text size scale"),
+            SearchResult(title: "移动与排列", category: .layout, section: "移动与排列", keywords: "网格排列 自由放置 拖拽 grid free placement arrange"),
+            SearchResult(title: "网格密度", category: .layout, section: "网格密度", keywords: "列数 行数 小窗口 全屏 横向 分页 columns rows density"),
+            SearchResult(title: "呼出快捷键", category: .shortcuts, section: "呼出快捷键", keywords: "全局热键 录制 恢复默认 hotkey shortcut keybinding"),
+            SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "启用 F4 呼出", keywords: "F4 备选呼出键 启动台键 spotlight"),
+            SearchResult(title: "屏幕热角", category: .shortcuts, section: "屏幕热角", keywords: "停留角落呼出 左上 右上 左下 右下 hot corner"),
+            SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动", keywords: "连续滚动 分页切换 浏览方向 左右 上下 滑动灵敏度 手势 滚轮 scroll swipe sensitivity direction"),
+            SearchResult(title: "启用滑动翻页", category: .shortcuts, section: "启用滑动翻页", keywords: "触控板 翻页 swipe paging"),
+            SearchResult(title: "反向翻页", category: .shortcuts, section: "反向翻页", keywords: "自然滚动 方向反转 reverse natural"),
+            SearchResult(title: "文件夹浏览", category: .shortcuts, section: "文件夹浏览", keywords: "文件夹浏览方式 纵向 跟随主界面 folder navigation"),
+            SearchResult(title: "图标悬停放大", category: .shortcuts, section: "图标悬停放大", keywords: "外观与行为 Dock 放大 hover magnify"),
+            SearchResult(title: "界面动画", category: .shortcuts, section: "界面动画", keywords: "动态效果 过渡 淡入 animations motion"),
+            SearchResult(title: "整理时轻晃图标", category: .shortcuts, section: "整理时轻晃图标", keywords: "抖动 摇晃 wiggle jiggle"),
+            SearchResult(title: "窗口阴影", category: .shortcuts, section: "窗口阴影", keywords: "投影 边框 shadow"),
+            SearchResult(title: "启用音效", category: .shortcuts, section: "启用音效", keywords: "界面音效 音量 声音 sound audio volume"),
+            SearchResult(title: "选择音效", category: .shortcuts, section: "选择音效", keywords: "打开面板 收起面板 选择与翻页 试听 preview sound"),
+            SearchResult(title: "键盘操作", category: .shortcuts, section: "键盘操作", keywords: "⌘1 ⌘9 数字快捷键 方向键 回车 keyboard number shortcuts"),
+            SearchResult(title: "卸载工具", category: .hidden, section: "卸载工具", keywords: "废纸篓 Pearcleaner AppCleaner 删除 卸载 trash uninstall"),
+            SearchResult(title: "自动分类应用", category: .hidden, section: "自动分类", keywords: "自动分类 转为手动文件夹 分组 categories manual folders"),
+            SearchResult(title: "系统应用排在最后", category: .hidden, section: "系统应用排在最后", keywords: "应用列表 刷新列表 下载应用优先 system apps last refresh"),
+            SearchResult(title: "管理隐藏应用", category: .hidden, section: "管理隐藏应用", keywords: "隐藏 显示全部 过滤 hidden apps show"),
+            SearchResult(title: "备份历史", category: .backup, section: "备份历史", keywords: "保存快照 自动备份 手动快照 清理 预览与恢复 snapshot history"),
+            SearchResult(title: "布局备份", category: .backup, section: "布局备份", keywords: "导出备份 恢复备份 JSON export import restore backup"),
+            SearchResult(title: "旧版 Launchpad", category: .backup, section: "旧版 Launchpad", keywords: "导入旧布局 数据库 db lmy zip legacy"),
+            SearchResult(title: "软件更新", category: .updates, section: "软件更新", keywords: "检查更新 新版本 GitHub update release"),
+            SearchResult(title: "开源与许可", category: .updates, section: "开源与许可", keywords: "Aplo 关于 版本 许可证 GPL 源码 license version source")
+        ].filter {
+            let haystack = [$0.title, model.text($0.title), $0.category.title, model.text($0.category.title), $0.keywords].joined(separator: " ")
+            return haystack.localizedCaseInsensitiveContains(query)
+        }
     }
 
     init(model: LauncherModel) {
@@ -131,9 +131,10 @@ struct SettingsView: View {
             Divider()
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    Text(model.text(category.title)).font(.system(size: model.preferences.textPoints(24), weight: .semibold)).allowsHitTesting(false)
+                    Text(model.text(trimmedSettingsQuery.isEmpty ? category.title : "搜索设置"))
+                        .font(.system(size: model.preferences.textPoints(24), weight: .semibold)).allowsHitTesting(false)
                     Spacer()
-                    if [.general, .appearance, .layout, .shortcuts].contains(category) {
+                    if trimmedSettingsQuery.isEmpty, [.general, .appearance, .layout, .shortcuts].contains(category) {
                         Menu {
                             Button(model.text("恢复本页默认")) { resettingPage = true }
                         } label: { Image(systemName: "ellipsis.circle").font(.title3) }
@@ -143,52 +144,73 @@ struct SettingsView: View {
                 }
                 MessageBanner(model: model)
                 ScrollViewReader { reader in
-                    HStack(alignment: .top, spacing: 18) {
-                      VStack(spacing: 12) {
-                        if !settingsQuery.trimmingCharacters(in: .whitespaces).isEmpty {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    ForEach(searchResults, id: \.title) { result in
-                                        Button {
-                                            category = result.category
-                                            highlightedSection = result.section
-                                            settingsQuery = ""
-                                            highlightTask?.cancel()
-                                            highlightTask = Task { @MainActor in
-                                                await Task.yield()
-                                                reader.scrollTo(result.section, anchor: .top)
-                                                try? await Task.sleep(for: .seconds(2))
-                                                if !Task.isCancelled { highlightedSection = nil }
-                                            }
-                                        } label: {
-                                            HStack {
-                                                Text(model.text(result.title))
-                                                Spacer()
-                                                Text(model.text(result.category.title)).foregroundStyle(.secondary)
-                                                Image(systemName: "arrow.right")
-                                            }.padding(10).contentShape(Rectangle())
-                                        }.buttonStyle(.plain)
-                                    }
-                                    if searchResults.isEmpty { Text(model.text("没有匹配的设置")).padding(10) }
-                                }
-                            }.frame(maxHeight: 200)
-                        }
-                        if category == .appearance && settingsWidth < 1100 {
-                            DisclosureGroup(model.text("实时预览"), isExpanded: $previewExpanded) {
-                                AppearanceLivePreview(model: model)
-                            }.font(.headline)
-                        }
+                    if !trimmedSettingsQuery.isEmpty {
                         ScrollView {
-                            VStack(alignment: .leading, spacing: 16) { detail }
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(searchResults) { result in
+                                    Button {
+                                        category = result.category
+                                        highlightedSection = result.section
+                                        settingsQuery = ""
+                                        highlightTask?.cancel()
+                                        highlightTask = Task { @MainActor in
+                                            await Task.yield()
+                                            try? await Task.sleep(for: .milliseconds(30))
+                                            withAnimation(.easeInOut(duration: 0.2)) {
+                                                reader.scrollTo(result.section, anchor: .top)
+                                            }
+                                            try? await Task.sleep(for: .seconds(2))
+                                            if !Task.isCancelled { highlightedSection = nil }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            Image(systemName: result.category.icon)
+                                                .frame(width: 20).foregroundStyle(model.accentColor)
+                                            Text(model.text(result.title))
+                                                .font(.system(size: model.preferences.textPoints(13), weight: .medium))
+                                            Spacer()
+                                            Text(model.text(result.category.title))
+                                                .font(.system(size: model.preferences.textPoints(11)))
+                                                .foregroundStyle(.secondary)
+                                                .padding(.horizontal, 8).padding(.vertical, 3)
+                                                .background(.primary.opacity(0.06), in: Capsule())
+                                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                                        }
+                                        .padding(12)
+                                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+                                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.primary.opacity(0.08)))
+                                        .contentShape(Rectangle())
+                                    }.buttonStyle(.plain)
+                                }
+                                if searchResults.isEmpty {
+                                    Text(model.text("没有匹配的设置"))
+                                        .foregroundStyle(.secondary)
+                                        .frame(maxWidth: .infinity, alignment: .center)
+                                        .padding(.vertical, 36)
+                                }
+                            }.padding(.bottom, 8)
                         }.scrollIndicators(.automatic)
-                      }
-                      if category == .appearance && settingsWidth >= 1100 {
-                          VStack(alignment: .leading, spacing: 10) {
-                              Text(model.text("实时预览")).font(.headline)
-                              AppearanceLivePreview(model: model)
-                          }.frame(width: 300)
-                      }
+                    } else {
+                        let sideBySideAppearance = category == .appearance && settingsWidth >= 900
+                        HStack(alignment: .top, spacing: 18) {
+                            VStack(spacing: 12) {
+                                if category == .appearance && !sideBySideAppearance {
+                                    DisclosureGroup(model.text("实时预览"), isExpanded: $previewExpanded) {
+                                        AppearanceLivePreview(model: model)
+                                    }.font(.headline)
+                                }
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 16) { detail }
+                                        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+                                }.scrollIndicators(.automatic)
+                            }
+                            if sideBySideAppearance {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text(model.text("实时预览")).font(.headline)
+                                    AppearanceLivePreview(model: model)
+                                }.frame(width: 256)
+                            }
+                        }
                     }
                 }
             }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -231,6 +253,13 @@ struct SettingsView: View {
                 }
                 switchRow("启动后自动收起", key: \.launchAutoHide)
                 note("收起方式控制点击桌面时的行为；启动应用后是否保留窗口由独立开关控制。")
+                switchRow("显示最近使用", key: \.showRecentApps)
+                if !model.recentApplications.isEmpty {
+                    HStack {
+                        Spacer()
+                        Button(model.text("清空最近使用")) { model.clearRecentLaunches() }
+                    }
+                }
                 SettingsFormRow(model.text("工具栏位置")) {
                 Picker(model.text("工具栏位置"), selection: preference(\.toolbarPosition)) {
                     ForEach(LauncherToolbarPosition.allCases, id: \.self) { Text(model.text($0.title)).tag($0) }
@@ -419,9 +448,10 @@ struct SettingsView: View {
                 note("使用 macOS 系统音效；选择“无”可单独关闭某项。")
             }
             card("键盘操作", icon: "arrow.left.arrow.right") {
+                switchRow("⌘1–⌘9 快速打开前九项", key: \.numberShortcutsEnabled)
                 note(model.isContinuousScrolling
-                     ? "方向键选择 · 回车打开 · Tab / Shift＋Tab 跳转一组应用\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起"
-                     : "方向键选择 · 回车打开 · Tab / Shift＋Tab 翻页\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起")
+                     ? "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 跳转一组应用\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起"
+                     : "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起")
             }
         case .hidden:
             card("卸载工具", icon: "trash") {
@@ -439,6 +469,11 @@ struct SettingsView: View {
             }
             card("自动分类", icon: "square.grid.3x3") {
                 switchRow("自动分类应用", key: \.automaticCategories)
+                HStack {
+                    Button(model.text("将自动分类转为手动文件夹")) { model.convertCategoriesToManualLayout() }
+                        .disabled(model.apps.isEmpty || model.importInProgress)
+                }
+                note("可将自动分类一键固化为普通文件夹并关闭自动分类，方便在此基础上自由移动或重命名（支持 ⌘Z 撤销）。")
                 note("全屏和小窗口分别保存手动布局。关闭自动分类后可整理当前模式，另一模式不受影响。")
                 note("按应用分类信息与规则生成分类文件夹。关闭后恢复手动排列；分类结果可能需要按个人习惯调整。")
                 note("手动网格排列下可直接拖动图标，拖到另一图标中心松手可组成文件夹。三指拖移需在系统辅助功能中开启。")
@@ -529,8 +564,8 @@ struct SettingsView: View {
             case .general:
                 p.entryLocation = defaults.entryLocation; p.toolbarPosition = defaults.toolbarPosition
                 p.dismissStyle = defaults.dismissStyle; p.pinToDesktop = defaults.pinToDesktop
-                p.launchAutoHide = defaults.launchAutoHide; p.dockVisibility = defaults.dockVisibility
-                p.language = defaults.language
+                p.launchAutoHide = defaults.launchAutoHide; p.showRecentApps = defaults.showRecentApps
+                p.dockVisibility = defaults.dockVisibility; p.language = defaults.language
             case .layout:
                 p.iconScalePercent = defaults.iconScalePercent; p.textScalePercent = defaults.textScalePercent
                 p.compactGridColumns = 0; p.fullscreenGridColumns = 0; p.compactGridRows = 0; p.fullscreenGridRows = 0
@@ -550,7 +585,7 @@ struct SettingsView: View {
                 p.gestureSensitivity = defaults.gestureSensitivity
                 p.soundEffectsEnabled = defaults.soundEffectsEnabled; p.soundOpen = defaults.soundOpen
                 p.soundClose = defaults.soundClose; p.soundNavigation = defaults.soundNavigation
-                p.soundVolume = defaults.soundVolume
+                p.soundVolume = defaults.soundVolume; p.numberShortcutsEnabled = defaults.numberShortcutsEnabled
             default: break
             }
         }

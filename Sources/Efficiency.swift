@@ -7,7 +7,7 @@ enum InlineResult: Equatable {
     case command(SystemCommand)
     static func parse(_ text: String) -> InlineResult? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let command = SystemCommand(rawValue: input.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/"))) { return .command(command) }
+        if let command = SystemCommand.resolve(input) { return .command(command) }
         let explicit = input.hasPrefix("=")
         let expression = explicit ? String(input.dropFirst()) : input
         guard explicit || (expression.contains(where: { "+-*/×÷^%".contains($0) }) && expression.contains(where: \.isNumber)),
@@ -20,6 +20,13 @@ enum SystemCommand: String, CaseIterable, Sendable {
     var title: String {
         switch self { case .lock: "锁屏"; case .sleep: "休眠"; case .trash: "清空本机废纸篓" }
     }
+    var aliases: [String] {
+        switch self {
+        case .lock: ["lock", "锁屏"]
+        case .sleep: ["sleep", "休眠", "睡眠"]
+        case .trash: ["trash", "废纸篓", "清空废纸篓", "清空本机废纸篓"]
+        }
+    }
     var explanation: String {
         switch self {
         case .lock: "锁定当前登录会话。若系统没有受支持的锁屏工具，请按 Control＋Command＋Q。"
@@ -29,6 +36,26 @@ enum SystemCommand: String, CaseIterable, Sendable {
     }
     static let lockTool = "/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession"
     var available: Bool { self != .lock || FileManager.default.isExecutableFile(atPath: Self.lockTool) }
+
+    static func resolve(_ rawInput: String) -> SystemCommand? {
+        let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let hasSlash = trimmed.hasPrefix("/") || trimmed.hasPrefix("／")
+        let token = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "/／")).trimmingCharacters(in: .whitespaces).lowercased()
+        if let exactEnglish = SystemCommand(rawValue: token) { return exactEnglish }
+        guard hasSlash, !token.isEmpty else { return nil }
+        return Self.allCases.first { $0.aliases.contains(token) }
+    }
+
+    static func suggestions(for rawInput: String) -> [SystemCommand] {
+        let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("/") || trimmed.hasPrefix("／"), resolve(trimmed) == nil else { return [] }
+        let prefix = trimmed.dropFirst().trimmingCharacters(in: .whitespaces).lowercased()
+        guard !prefix.isEmpty else { return Self.allCases }
+        return Self.allCases.filter { cmd in
+            cmd.aliases.contains { $0.lowercased().hasPrefix(prefix) || $0.lowercased().contains(prefix) }
+        }
+    }
 }
 
 enum Arithmetic {
@@ -100,14 +127,10 @@ struct ApplicationDetails: Sendable {
         var architecture = "—"
         if let executable = info["CFBundleExecutable"] as? String, executable == URL(fileURLWithPath: executable).lastPathComponent {
             let binary = app.url.appendingPathComponent("Contents/MacOS").appendingPathComponent(executable)
-            if FileManager.default.isExecutableFile(atPath: binary.path) {
-                // lipo reads Mach-O headers only. Arguments are passed directly, never through a shell.
-                let process = Process(); process.executableURL = URL(fileURLWithPath: "/usr/bin/lipo")
-                process.arguments = ["-archs", binary.path]
-                let output = Pipe(); process.standardOutput = output; process.standardError = FileHandle.nullDevice
-                try process.run()
-                let data = output.fileHandleForReading.readDataToEndOfFile(); process.waitUntilExit()
-                if process.terminationStatus == 0 { architecture = String(decoding: data.prefix(4096), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
+            if FileManager.default.isExecutableFile(atPath: binary.path),
+               let archs = MachOArchitectures.read(binary), !archs.isEmpty {
+                // Read in-process: /usr/bin/lipo is an xcrun shim without Command Line Tools.
+                architecture = archs.joined(separator: " ")
             }
         }
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
@@ -162,6 +185,32 @@ struct ApplicationInspector: View {
     }
 }
 
+struct InlineCommandSuggestionsView: View {
+    let model: LauncherModel
+    let commands: [SystemCommand]
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(commands, id: \.rawValue) { command in
+                    Button {
+                        model.query = "/" + command.rawValue
+                        model.focusGeneration += 1
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "terminal").font(.caption).foregroundStyle(model.accentColor)
+                            Text("/" + command.rawValue).font(.system(size: model.preferences.textPoints(11), weight: .semibold, design: .monospaced))
+                            Text(model.text(command.title)).font(.system(size: model.preferences.textPoints(11))).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(.regularMaterial, in: Capsule())
+                        .overlay(Capsule().strokeBorder(.primary.opacity(0.10)))
+                    }.buttonStyle(.plain)
+                }
+            }.padding(.vertical, 2)
+        }.scrollIndicators(.hidden).frame(maxWidth: model.gridWidth).padding(.bottom, 10)
+    }
+}
+
 struct InlineResultView: View {
     let model: LauncherModel
     let result: InlineResult
@@ -200,6 +249,51 @@ enum ConfirmedSystemActions {
             process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
             try process.run(); process.waitUntilExit()
             guard process.terminationStatus == 0 else { throw CocoaError(.featureUnsupported) }
+        }
+    }
+}
+
+/// Reads architecture names from a Mach-O (thin or universal) header without spawning tools.
+enum MachOArchitectures {
+    static func read(_ url: URL) -> [String]? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: 4096) else { return nil }
+        return parse(data)
+    }
+    static func parse(_ data: Data) -> [String]? {
+        let bytes = [UInt8](data)
+        func big(_ offset: Int) -> UInt32? {
+            guard offset >= 0, offset + 4 <= bytes.count else { return nil }
+            return bytes[offset..<offset + 4].reduce(0) { $0 << 8 | UInt32($1) }
+        }
+        func little(_ offset: Int) -> UInt32? { big(offset).map { $0.byteSwapped } }
+        guard let magic = big(0) else { return nil }
+        switch magic {
+        case 0xCAFEBABE, 0xCAFEBABF: // FAT_MAGIC / FAT_MAGIC_64, big-endian on disk.
+            guard let count = big(4), count > 0, count <= 32 else { return nil }
+            let stride = magic == 0xCAFEBABF ? 32 : 20
+            var names: [String] = []
+            for index in 0..<Int(count) {
+                guard let type = big(8 + index * stride), let subtype = big(12 + index * stride) else { return nil }
+                names.append(name(cpuType: type, subtype: subtype))
+            }
+            return names
+        case 0xCFFAEDFE, 0xCEFAEDFE: // MH_MAGIC_64 / MH_MAGIC, little-endian on disk.
+            guard let type = little(4), let subtype = little(8) else { return nil }
+            return [name(cpuType: type, subtype: subtype)]
+        default: return nil
+        }
+    }
+    static func name(cpuType: UInt32, subtype: UInt32) -> String {
+        switch cpuType {
+        case 0x0100000C: return (subtype & 0x00FFFFFF) == 2 ? "arm64e" : "arm64"
+        case 0x01000007: return (subtype & 0x00FFFFFF) == 8 ? "x86_64h" : "x86_64"
+        case 7: return "i386"
+        case 12: return "arm"
+        case 18: return "ppc"
+        case 0x01000012: return "ppc64"
+        default: return String(format: "cpu%u", cpuType)
         }
     }
 }

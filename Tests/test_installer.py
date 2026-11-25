@@ -4,7 +4,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'Scripts'))
-from install_support import replace_bundle, RollbackFailure, acquire_install_lock, owned_process_ids, install_destination
+from install_support import replace_bundle, RollbackFailure, acquire_install_lock, owned_process_ids, install_destination, prune_backups
+import os
 
 
 class InstallerTests(unittest.TestCase):
@@ -95,6 +96,25 @@ class InstallerTests(unittest.TestCase):
     def test_existing_personal_install_remains_personal(self):
         personal = self.root / 'Personal/Aplo.app'; personal.mkdir(parents=True)
         self.assertEqual(install_destination(self.old, personal, self.old.stat().st_uid), personal)
+
+class PruneBackupTests(unittest.TestCase):
+    def test_keeps_newest_and_current_and_moves_rest_to_trash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            backups, trash = root / 'InstallBackups', root / 'Trash'
+            for index in range(8):
+                entry = backups / ('b%d' % index)
+                entry.mkdir(parents=True)
+                (entry / 'layout.json').write_text(str(index))
+                os.utime(entry, (1000 + index, 1000 + index))
+            current = backups / 'b0'  # oldest, but the active install's backup
+            moved = prune_backups(backups, 3, trash, current=current)
+            remaining = sorted(p.name for p in backups.iterdir())
+            self.assertEqual(remaining, ['b0', 'b5', 'b6', 'b7'])
+            self.assertEqual(len(moved), 4)
+            self.assertEqual(sorted(p.name for p in trash.iterdir()),
+                             ['Aplo-InstallBackup-b%d' % i for i in range(1, 5)])
+            self.assertEqual((trash / 'Aplo-InstallBackup-b1' / 'layout.json').read_text(), '1')
 
 
 if __name__ == '__main__': unittest.main()

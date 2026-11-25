@@ -162,7 +162,7 @@ struct LauncherTile: View, Equatable {
             .contentShape(Rectangle())
         }
         .zIndex(hovered ? 1 : 0)
-        .buttonStyle(LauncherPressStyle(animated: p.animate && !reduceMotion)).onHover { if dragging == nil && !model.editing {
+        .buttonStyle(LauncherPressStyle(animated: p.animate && !reduceMotion, externallyPressed: dragFeedback.isPressed)).onHover { if dragging == nil && !model.editing {
             hovered = $0
             if $0 { model.hoveredAppID = item.appID }
             else if model.hoveredAppID == item.appID { model.hoveredAppID = nil }
@@ -223,10 +223,12 @@ struct LauncherTile: View, Equatable {
 
 private struct LauncherPressStyle: ButtonStyle {
     let animated: Bool
+    var externallyPressed = false
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed || externallyPressed
         configuration.label
-            .scaleEffect(configuration.isPressed && animated ? 0.92 : 1)
-            .opacity(configuration.isPressed && animated ? 0.8 : 1)
-            .animation(animated ? .interactiveSpring(response: 0.18, dampingFraction: 0.7) : nil, value: configuration.isPressed)
+            .scaleEffect(pressed && animated ? 0.92 : 1)
+            .opacity(pressed && animated ? 0.8 : 1)
+            .animation(animated ? .interactiveSpring(response: 0.18, dampingFraction: 0.7) : nil, value: pressed)
     }
 }

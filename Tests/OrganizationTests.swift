@@ -290,5 +290,38 @@ import XCTest
         _ = systemApps
     }
 
+    func testConvertCategoriesToManualLayoutIsValidAndUndoable() throws {
+        let (model, _, cleanup) = try fixture(count: 12); defer { cleanup() }
+        let originalManual = model.layout
+        model.updatePreferences { $0.automaticCategories = true }
+        XCTAssertTrue(model.preferences.automaticCategories)
+        model.convertCategoriesToManualLayout()
+        XCTAssertFalse(model.preferences.automaticCategories)
+        XCTAssertFalse(model.layout.folders.isEmpty)
+        XCTAssertTrue(model.layout.folders.allSatisfy { $0.id.hasPrefix("folder:") })
+        XCTAssertNoThrow(try model.layout.validated())
+        XCTAssertEqual(model.layout.appIDs.sorted(), originalManual.appIDs.sorted())
+        XCTAssertEqual(model.layout.otherDisplayLayout, originalManual.otherDisplayLayout)
+        model.undoOrganization()
+        XCTAssertTrue(model.preferences.automaticCategories)
+        XCTAssertEqual(model.layout, originalManual)
+    }
+
+    func testRecentLaunchesRemoveClearAndPreferencePersistence() throws {
+        let (model, defaults, cleanup) = try fixture(count: 5); defer { cleanup() }
+        model.recordRecentLaunch("test.00")
+        model.recordRecentLaunch("test.02")
+        XCTAssertEqual(model.recentApplications.map(\.id), ["test.02", "test.00"])
+        model.removeRecentLaunch("test.02")
+        XCTAssertEqual(model.recentApplications.map(\.id), ["test.00"])
+        model.clearRecentLaunches()
+        XCTAssertTrue(model.recentApplications.isEmpty)
+        model.updatePreferences { $0.showRecentApps = false; $0.numberShortcutsEnabled = false }
+        model.flushPreferences()
+        let reloaded = PreferencesStore(defaults: defaults).load()
+        XCTAssertFalse(reloaded.showRecentApps)
+        XCTAssertFalse(reloaded.numberShortcutsEnabled)
+    }
+
 }
 #endif

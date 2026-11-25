@@ -24,7 +24,18 @@ final class EfficiencyTests: XCTestCase {
         XCTAssertEqual(InlineResult.parse(" /sleep "), .command(.sleep))
         XCTAssertEqual(InlineResult.parse("trash"), .command(.trash))
         XCTAssertEqual(InlineResult.parse("LOCK"), .command(.lock))
-        for query in ["Chrome", "C++", "sleep now", "trash; rm -rf", "123", "=1/0"] { XCTAssertNil(InlineResult.parse(query)) }
+        XCTAssertEqual(InlineResult.parse("/锁屏"), .command(.lock))
+        XCTAssertEqual(InlineResult.parse("/休眠"), .command(.sleep))
+        XCTAssertEqual(InlineResult.parse("／清空废纸篓"), .command(.trash))
+        XCTAssertEqual(SystemCommand.suggestions(for: "/"), [.lock, .sleep, .trash])
+        XCTAssertEqual(SystemCommand.suggestions(for: "/sl"), [.sleep])
+        XCTAssertEqual(SystemCommand.suggestions(for: "/锁"), [.lock])
+        XCTAssertEqual(SystemCommand.suggestions(for: "/锁屏"), [])
+        XCTAssertEqual(InlineResult.parse("/锁"), nil)
+        XCTAssertEqual(SystemCommand.suggestions(for: "/清"), [.trash])
+        for query in ["Chrome", "C++", "sleep now", "trash; rm -rf", "123", "=1/0", "休眠", "锁屏"] {
+            XCTAssertNil(InlineResult.parse(query), query)
+        }
     }
     func testAutoHideMigrationPreservesOldChoice() throws {
         let escape = try JSONDecoder().decode(LauncherPreferences.self, from: Data(#"{"dismissStyle":"escapeOnly"}"#.utf8))

@@ -37,7 +37,6 @@ struct LauncherView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {
-              WindowDragHandle(enabled: !model.isFullscreen)
               if model.preferences.backgroundStyle == .glass && !reduceTransparency {
                 VisualEffectBackground()
                 Color(nsColor: .windowBackgroundColor).opacity(1 - model.preferences.backgroundTransparency)
@@ -88,7 +87,8 @@ struct LauncherView: View {
             if model.preferences.toolbarPosition == .top { toolbar.padding(.bottom, 12) }
             MessageBanner(model: model)
             if let result = model.inlineResult { InlineResultView(model: model, result: result) }
-            if model.isSearching && model.inlineResult == nil { SearchCategoryBar(model: model).padding(.bottom, 12) }
+            else if !model.commandSuggestions.isEmpty { InlineCommandSuggestionsView(model: model, commands: model.commandSuggestions) }
+            if model.isSearching && model.inlineResult == nil && model.commandSuggestions.isEmpty { SearchCategoryBar(model: model).padding(.bottom, 12) }
             frequentRow
             // Opening or closing a folder swaps the whole grid; a short cross-fade keeps
             // the change legible without animating dozens of tiles individually.
@@ -121,50 +121,64 @@ struct LauncherView: View {
     }
 
     private var arrangementControls: some View {
-        HStack(spacing: 8) {
-                    Menu {
-                        ForEach(LauncherArrangement.allCases, id: \.self) { mode in
-                            Button { model.chooseArrangement(mode) } label: {
-                                Label(model.text(mode.title), systemImage: !model.preferences.automaticCategories && model.activeArrangement == mode ? "checkmark" : "square.grid.2x2")
-                            }
-                        }
-                        Divider()
-                        Button(model.text("下载应用优先")) { model.organizeDownloadedFirst() }
-                        Button(model.text("按名称排序")) { model.sortByName() }
-                        Button(model.text("随机打乱")) { model.shuffleLayout() }
-                        Divider()
-                        Button(model.text(model.multiSelectionActive ? "结束多选" : "多选应用")) { model.toggleMultiSelection() }.disabled(model.isSearching || model.importInProgress)
-                        Button(model.text("页面顺序…")) { model.beginEditing(); model.showingPageOrganizer = true }
-                            .disabled(model.preferences.automaticCategories || model.openFolderID != nil || model.customGridEnabled)
-                        Divider()
-                        Button(model.text(model.editing ? "完成整理" : "手动整理")) { model.toggleEditing() }
-                    } label: {
-                        Label(model.text("整理"), systemImage: "square.grid.2x2")
-                            .font(.system(size: model.preferences.textPoints(12)))
-                    }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel(model.text("整理应用"))
-                    if model.multiSelectionActive {
+        HStack(spacing: 6) {
+            Menu {
+                ForEach(LauncherArrangement.allCases, id: \.self) { mode in
+                    Button { model.chooseArrangement(mode) } label: {
+                        Label(model.text(mode.title), systemImage: !model.preferences.automaticCategories && model.activeArrangement == mode ? "checkmark" : "square.grid.2x2")
+                    }
+                }
+                Divider()
+                Button(model.text("将自动分类转为手动文件夹")) { model.convertCategoriesToManualLayout() }
+                    .disabled(model.apps.isEmpty || model.importInProgress)
+                Button(model.text("下载应用优先")) { model.organizeDownloadedFirst() }
+                Button(model.text("按名称排序")) { model.sortByName() }
+                Button(model.text("随机打乱")) { model.shuffleLayout() }
+                Divider()
+                Button(model.text(model.multiSelectionActive ? "结束多选" : "多选应用")) { model.toggleMultiSelection() }.disabled(model.isSearching || model.importInProgress)
+                Button(model.text("页面顺序…")) { model.beginEditing(); model.showingPageOrganizer = true }
+                    .disabled(model.preferences.automaticCategories || model.openFolderID != nil || model.customGridEnabled)
+                Divider()
+                Button(model.text(model.editing ? "完成整理" : "手动整理")) { model.toggleEditing() }
+            } label: {
+                Label(model.text("整理"), systemImage: "square.grid.2x2")
+                    .font(.system(size: model.preferences.textPoints(12)))
+            }.menuStyle(.borderlessButton).fixedSize()
+                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
+                .accessibilityLabel(model.text("整理应用"))
+                .help(model.text(model.canOrganize ? model.dropDescription : "方向键选择   ↵ 打开   esc 返回"))
+            if model.multiSelectionActive {
+                Menu {
+                    Button(model.text("合并所选应用")) { model.createFolderFromSelection() }.disabled(model.selectedAppIDs.count < 2 || model.openFolderID != nil)
+                    ForEach(model.layout.folders.filter { $0.id != model.openFolderID }) { folder in
+                        Button(model.name(for: folder)) { model.moveSelection(toFolder: folder.id) }
+                    }
+                    if model.openFolderID != nil { Button(model.text("移出文件夹")) { model.moveSelection(toFolder: nil) } }
+                } label: {
+                    HStack(spacing: 4) {
                         Text("\(model.selectedItemIDs.count)").monospacedDigit()
-                        Menu {
-                            Button(model.text("合并所选应用")) { model.createFolderFromSelection() }.disabled(model.selectedAppIDs.count < 2 || model.openFolderID != nil)
-                            ForEach(model.layout.folders.filter { $0.id != model.openFolderID }) { folder in
-                                Button(model.name(for: folder)) { model.moveSelection(toFolder: folder.id) }
-                            }
-                            if model.openFolderID != nil { Button(model.text("移出文件夹")) { model.moveSelection(toFolder: nil) } }
-                        } label: { Image(systemName: "square.on.square") }
-                        .menuStyle(.borderlessButton).fixedSize().accessibilityLabel(model.text("批量移动或合并"))
-                        .disabled(model.selectedItemIDs.isEmpty)
-                        .help(model.text("批量移动或合并"))
+                        Image(systemName: "square.on.square")
                     }
-                    if model.editing {
-                        Button(model.text("完成")) { model.toggleEditing() }.buttonStyle(.plain)
-                    }
+                }
+                .menuStyle(.borderlessButton).fixedSize()
+                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
+                .accessibilityLabel(model.text("批量移动或合并"))
+                .disabled(model.selectedItemIDs.isEmpty)
+                .help(model.text("批量移动或合并"))
+            }
+            if model.editing {
+                Button(model.text("完成")) { model.toggleEditing() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: model.preferences.textPoints(12), weight: .medium))
+                    .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
+            }
         }
     }
 
     private var showsTopSearch: Bool { model.isFullscreen && model.openFolderID == nil }
 
     private var toolbar: some View {
-        HStack(spacing: model.isFullscreen ? 12 : 6) {
+        HStack(spacing: model.isFullscreen ? 10 : 6) {
             HStack(spacing: 6) {
                 if !showsTopSearch && !model.editing {
                     Button {
@@ -173,35 +187,37 @@ struct LauncherView: View {
                     } label: {
                         Image(systemName: model.searchExpanded ? "xmark" : "magnifyingglass")
                             .frame(width: 34, height: 34)
-                    }.buttonStyle(.plain).accessibilityLabel(model.text("搜索应用"))
+                            .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, restingFill: false))
+                    }.buttonStyle(.plain)
+                        .help(model.text(model.searchExpanded ? "清空搜索" : "搜索应用"))
+                        .accessibilityLabel(model.text("搜索应用"))
                 }
                 if model.editing {
-                    Text(model.text("正在整理")).lineLimit(1).help(model.text(model.dropDescription))
+                    Text(model.text("正在整理")).lineLimit(1).padding(.leading, 4).help(model.text(model.dropDescription))
                 } else if model.searchExpanded && !showsTopSearch {
-                    search.frame(maxWidth: 290)
+                    searchField(inToolbar: true).frame(maxWidth: 290)
                 } else {
-                    Text(model.text("\(model.visibleApplicationCount) 个应用")).monospacedDigit().lineLimit(1)
+                    Text(model.text("\(model.visibleApplicationCount) 个应用")).monospacedDigit().lineLimit(1).padding(.leading, 4)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            arrangementControls.modifier(LauncherHoverPill())
-                .help(model.text(model.canOrganize ? model.dropDescription : "方向键选择   ↵ 打开   esc 返回"))
+            arrangementControls
             Button { model.openSettings() } label: {
-                Image(systemName: "gearshape").font(.system(size: 17, weight: .medium))
-                    .frame(width: 36, height: 32)
+                Image(systemName: "gearshape").font(.system(size: 16, weight: .medium))
+                    .frame(width: 22, height: 32)
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                    .modifier(LauncherHoverPill())
+                    .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
             }.buttonStyle(.plain)
                 .help(model.text("设置与备份"))
                 .accessibilityLabel(model.text("设置与备份"))
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, clearBackdrop ? 8 : 6)
         .font(.system(size: model.preferences.textPoints(11)))
         .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
         .background {
             if clearBackdrop { Capsule().fill(.black.opacity(0.64)) }
         }
         .frame(maxWidth: model.gridWidth)
-        .frame(minHeight: LauncherGeometry.toolbarHeight)
+        .frame(height: LauncherGeometry.toolbarHeight)
     }
 
     private var freeContent: some View {
@@ -291,15 +307,23 @@ struct LauncherView: View {
 
     @ViewBuilder private var frequentRow: some View {
         // Keep drop targets stationary when a drag switches the grid into editing.
-        if model.openFolderID == nil && !model.isSearching {
+        if model.preferences.showRecentApps && model.openFolderID == nil && !model.isSearching {
             let recent = model.recentApplications
             let minimumHeight = max(575, 390 + model.displayedIconSize + model.preferences.labelHeight)
             if !recent.isEmpty && (model.isFullscreen || model.displayHeight >= minimumHeight) {
                 VStack(spacing: 8) {
                     if model.isFullscreen {
-                        Text(model.text("最近使用"))
-                            .font(.system(size: model.preferences.textPoints(12), weight: .semibold))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            Text(model.text("最近使用"))
+                                .font(.system(size: model.preferences.textPoints(12), weight: .semibold))
+                                .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+                                .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 1.5, y: 1)
+                            Spacer()
+                            Button(model.text("清空最近使用")) { model.clearRecentLaunches() }
+                                .buttonStyle(.plain)
+                                .font(.system(size: model.preferences.textPoints(11)))
+                                .foregroundStyle(clearBackdrop ? Color.white.opacity(0.78) : Color.secondary)
+                        }
                     }
                     HStack(spacing: LauncherGeometry.gridSpacing) {
                         ForEach(recent, id: \.id) { app in
@@ -308,6 +332,7 @@ struct LauncherView: View {
                                 // Slightly desaturated so the pinned row reads as a
                                 // shortcut strip rather than part of the main grid.
                                 .saturation(0.9)
+                                .modifier(RecentAppContextMenuModifier(model: model, app: app))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain).accessibilityLabel(model.text("最近使用"))
                     Divider()
@@ -354,6 +379,10 @@ struct LauncherView: View {
 
     @ViewBuilder private func pageContent(_ page: Int, interactive: Bool) -> some View {
         let pageItems = model.items(onPage: page)
+        let pageRows = max(1, (pageItems.count + model.columnCount - 1) / model.columnCount)
+        let tileHeight = model.displayedIconSize + model.preferences.labelHeight + 18
+        let contentHeight = CGFloat(pageRows) * tileHeight + CGFloat(max(0, pageRows - 1)) * LauncherGeometry.gridSpacing + 8
+        let overflows = contentHeight > model.pageHeight + 4
         if interactive {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
@@ -363,8 +392,16 @@ struct LauncherView: View {
                         }
                     }.frame(width: model.gridWidth).frame(maxWidth: .infinity)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(overflows ? .automatic : .hidden)
                 .padding(.top, 4)
+                .overlay(alignment: .bottom) {
+                    if overflows {
+                        LinearGradient(colors: [.clear, Color(nsColor: .windowBackgroundColor).opacity(clearBackdrop ? 0 : 0.45)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: 16)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .onReceive(model.$selectedIndex) { index in
                     guard page == model.pageIndex, !model.pageTransitionActive, model.draggingID == nil,
                           model.visibleItems.indices.contains(index) else { return }
@@ -397,67 +434,107 @@ struct LauncherView: View {
                 Text("Aplo").font(.system(size: model.preferences.brandNamePoints, weight: .semibold))
                     .padding(.horizontal, clearBackdrop ? 7 : 0)
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-
-
+                    .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 2, y: 1)
             }.allowsHitTesting(false)
-            HStack(alignment: .top) {
+            HStack(alignment: .center) {
                 if let folder = model.openFolder, !model.isSearching {
-                    HStack(spacing: 8) {
-                        Button { model.closeFolder() } label: { Image(systemName: "chevron.left").frame(width: 28, height: LauncherGeometry.smallControlHeight) }
-                            .buttonStyle(.plain).accessibilityLabel(model.text("返回全部应用"))
+                    HStack(spacing: 6) {
+                        Button { model.closeFolder() } label: {
+                            Image(systemName: "chevron.left")
+                                .frame(width: 28, height: 28)
+                                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, minHeight: 28, restingFill: false))
+                        }.buttonStyle(.plain).accessibilityLabel(model.text("返回全部应用"))
                         if model.renamingFolderID != nil {
                             NativeInput(text: $model.folderNameDraft, placeholder: "文件夹名称", focusGeneration: 0,
                                 identifier: "folder-title", language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
                                 .frame(width: 170, height: 30)
                         } else {
                             Button { model.beginRename(folder) } label: {
-                                Text(model.name(for: folder)).font(.system(size: model.preferences.textPoints(13), weight: .medium)).lineLimit(2)
+                                Text(model.name(for: folder))
+                                    .font(.system(size: model.preferences.textPoints(13), weight: .medium))
+                                    .lineLimit(2)
+                                    .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 1.5, y: 1)
                             }.buttonStyle(.plain).disabled(model.preferences.automaticCategories)
                                 .accessibilityLabel(model.text(model.preferences.automaticCategories ? "分类名称" : "重命名文件夹"))
                         }
-                    }.frame(maxWidth: 230, alignment: .leading)
+                    }
+                    .padding(.horizontal, clearBackdrop ? 6 : 0)
+                    .padding(.vertical, clearBackdrop ? 2 : 0)
+                    .background {
+                        if clearBackdrop { Capsule().fill(.black.opacity(0.45)) }
+                    }
+                    .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+                    .frame(maxWidth: 240, alignment: .leading)
                 }
                 Spacer()
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     Button { model.onMinimize?() } label: {
-                        Image(systemName: "minus").frame(width: 28, height: 30)
-                    }.buttonStyle(.plain).accessibilityLabel(model.text("最小化"))
+                        Image(systemName: "minus")
+                            .frame(width: 28, height: 28)
+                            .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, minHeight: 28, restingFill: false))
+                    }.buttonStyle(.plain).help(model.text("最小化")).accessibilityLabel(model.text("最小化"))
                     Button { model.onDisplayModeRequested?() } label: {
                         Image(systemName: model.isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                            .font(.system(size: model.preferences.textPoints(14))).frame(width: 30, height: 30)
+                            .font(.system(size: model.preferences.textPoints(13)))
+                            .frame(width: 28, height: 28)
+                            .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, minHeight: 28, restingFill: false))
                     }.buttonStyle(.plain).disabled(model.draggingID != nil)
                         .help(model.text("切换全屏 / 小面板 · ⌃⌘F"))
                         .accessibilityLabel(model.text(model.isFullscreen ? "切换小面板" : "切换全屏"))
-
-                }.padding(.horizontal, clearBackdrop ? 4 : 0)
-
-                    .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
-            }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3)
+                }
+                .padding(.horizontal, clearBackdrop ? 4 : 0)
+                .padding(.vertical, clearBackdrop ? 2 : 0)
+                .background {
+                    if clearBackdrop { Capsule().fill(.black.opacity(0.45)) }
+                }
+                .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
+            }.frame(maxHeight: .infinity, alignment: .center)
         }.frame(height: max(44, model.preferences.brandNamePoints * 1.3 + 8))
             .help(model.isFullscreen ? model.text("切换小面板") : model.text("拖动顶部移动窗口"))
     }
 
-    private var search: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: model.preferences.textPoints(15), weight: .medium)).foregroundStyle(model.accentColor)
+    private var search: some View { searchField(inToolbar: false) }
+
+    @ViewBuilder private func searchField(inToolbar: Bool) -> some View {
+        let content = HStack(spacing: inToolbar ? 8 : 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: model.preferences.textPoints(inToolbar ? 13 : 15), weight: .medium))
+                .foregroundStyle(model.accentColor)
             NativeInput(text: $model.query, placeholder: "搜索应用、拼音或首字母…",
                         focusGeneration: model.focusGeneration,
-                        identifier: "app-search", requestsFocus: model.searchExpanded && !model.editing && model.renamingFolderID == nil, language: model.preferences.language, textScale: model.preferences.textScalePercent / 100).frame(height: model.preferences.textPoints(24))
+                        identifier: "app-search", requestsFocus: model.searchExpanded && !model.editing && model.renamingFolderID == nil, language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
+                .frame(height: inToolbar ? 22 : model.preferences.textPoints(24))
             if !model.query.isEmpty {
                 Button { model.query = ""; model.focusGeneration += 1 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(inToolbar && clearBackdrop ? Color.white.opacity(0.65) : Color.secondary)
                 }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
             }
         }
-        .padding(.horizontal, 13).padding(.vertical, 8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AploVisual.panelRadius))
-        .overlay(RoundedRectangle(cornerRadius: AploVisual.panelRadius)
-            .strokeBorder(model.accentColor.opacity(AploVisual.panelStroke(dark: scheme == .dark,
-                                                                         increaseContrast: AploAccessibility.increasesContrast,
-                                                                         active: model.searchExpanded)),
-                          lineWidth: model.searchExpanded ? 1.5 : 1))
-        .shadow(color: model.searchExpanded ? model.accentColor.opacity(0.2) : .clear, radius: 8)
-        .animation(.easeOut(duration: 0.18), value: model.searchExpanded)
+        if inToolbar {
+            content
+                .padding(.horizontal, 11)
+                .frame(height: 34)
+                .background {
+                    if clearBackdrop {
+                        Capsule().fill(.white.opacity(0.12))
+                    } else {
+                        Capsule().fill(.regularMaterial)
+                    }
+                }
+                .overlay(Capsule().strokeBorder(model.accentColor.opacity(0.65), lineWidth: 1.2))
+        } else {
+            content
+                .padding(.horizontal, 13).padding(.vertical, 8)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AploVisual.panelRadius))
+                .overlay(RoundedRectangle(cornerRadius: AploVisual.panelRadius)
+                    .strokeBorder(model.accentColor.opacity(AploVisual.panelStroke(dark: scheme == .dark,
+                                                                                 increaseContrast: AploAccessibility.increasesContrast,
+                                                                                 active: model.searchExpanded)),
+                                  lineWidth: model.searchExpanded ? 1.5 : 1))
+                .shadow(color: model.searchExpanded ? model.accentColor.opacity(0.2) : .clear, radius: 8)
+                .animation(.easeOut(duration: 0.18), value: model.searchExpanded)
+        }
     }
 
     @ViewBuilder private func tile(_ item: LayoutItem, index: Int, interactive: Bool = true) -> some View {
@@ -478,6 +555,22 @@ struct LauncherView: View {
                     if item.kind == .folder { model.open(item) }
                     else if !model.editing, let id = item.appID, let app = model.app(for: id) { launch(app) }
                 }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if interactive && model.preferences.numberShortcutsEnabled && !model.editing
+                && model.draggingID == nil && index >= 0 && index < 9
+                && (model.commandModifierHeld || model.isSearching) {
+                Text("⌘\(index + 1)")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(.regularMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(.primary.opacity(0.12)))
+                    .padding(5)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .overlay(alignment: .topTrailing) {

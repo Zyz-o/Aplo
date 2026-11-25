@@ -30,6 +30,23 @@ struct TileContextMenuModifier: ViewModifier {
     }
 }
 
+struct RecentAppContextMenuModifier: ViewModifier {
+    let model: LauncherModel
+    let app: InstalledApp
+    func body(content: Content) -> some View {
+        content.contextMenu {
+            Button(model.text("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+            Button(model.text("应用速览")) { model.inspectingApp = app }
+            Divider()
+            Button(model.text("从最近使用中移除")) { model.removeRecentLaunch(app.id) }
+            Button(model.text("清空最近使用")) { model.clearRecentLaunches() }
+            Divider()
+            Button(model.text("隐藏应用")) { model.setAppHidden(app.id, hidden: true) }
+            Button(model.text("隐藏最近使用栏")) { model.updatePreferences { $0.showRecentApps = false } }
+        }
+    }
+}
+
 private struct TileContextMenu: View {
     let model: LauncherModel
     let item: LayoutItem

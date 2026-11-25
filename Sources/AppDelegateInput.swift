@@ -5,6 +5,29 @@ import QuartzCore
 import UniformTypeIdentifiers
 
 extension AppDelegate {
+    static let commandDigitSlots: [Int: Int] = [
+        kVK_ANSI_1: 0, kVK_ANSI_2: 1, kVK_ANSI_3: 2,
+        kVK_ANSI_4: 3, kVK_ANSI_5: 4, kVK_ANSI_6: 5,
+        kVK_ANSI_7: 6, kVK_ANSI_8: 7, kVK_ANSI_9: 8
+    ]
+
+    @discardableResult
+    func activateQuickSlot(_ slot: Int) -> Bool {
+        guard model.preferences.numberShortcutsEnabled, !model.showingSettings, !model.editing,
+              model.renamingFolderID == nil, !model.recordingShortcut, !model.importInProgress,
+              model.visibleItems.indices.contains(slot) else { return false }
+        let item = model.visibleItems[slot]
+        if item.kind == .folder {
+            model.open(item)
+            return true
+        }
+        if let appID = item.appID, let app = model.app(for: appID) {
+            launch(app)
+            return true
+        }
+        return false
+    }
+
     @objc func undoOrganizationAction(_ sender: Any?) {
         if editingText { textUndoManager?.undo() } else { model.undoOrganization() }
     }
@@ -20,10 +43,16 @@ extension AppDelegate {
     }
 
     func configureKeyboard() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .flagsChanged]) { [weak self] event in
             guard let self, self.interactionWindow.isVisible, self.interactionWindow.isKeyWindow, NSApp.modalWindow == nil,
                   !self.presentingSystemDialog, self.interactionWindow.attachedSheet == nil else { return event }
             if self.model.presentingAppearancePreview { return event }
+            if event.type == .flagsChanged {
+                let cmdOnly = event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command
+                    && !self.model.showingSettings && !self.model.editing && !self.model.recordingShortcut
+                if self.model.commandModifierHeld != cmdOnly { self.model.commandModifierHeld = cmdOnly }
+                return event
+            }
             if event.type == .leftMouseDown { self.model.keyboardSelectionActive = false; return event }
             if self.model.draggingID != nil { return event } // Let AppKit finish or cancel its native drag session.
             if self.model.pageTransitionActive { self.resetPageMotion() }
@@ -48,6 +77,12 @@ extension AppDelegate {
             let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             if Int(event.keyCode) == kVK_ANSI_F && modifiers.intersection([.command, .control, .option, .shift]) == [.command, .control] {
                 self.toggleDisplayMode()
+                return nil
+            }
+            if modifiers.intersection([.command, .control, .option, .shift]) == .command,
+               let slot = Self.commandDigitSlots[Int(event.keyCode)],
+               self.activateQuickSlot(slot) {
+                if self.model.commandModifierHeld { self.model.commandModifierHeld = false }
                 return nil
             }
             guard !modifiers.contains(.command), !modifiers.contains(.control), !modifiers.contains(.option) else { return event }
@@ -100,10 +135,10 @@ extension AppDelegate {
     }
 
     func registerHotKey() {
-        // Experimental comparison builds must not steal the global shortcut from the
-        // main Aplo instance that is already running.
-        if CommandLine.arguments.contains("--native-scroll-comparison") {
-            trace("hotkey registration skipped for experimental build")
+        // Experimental comparison and isolated preview builds must not steal the global shortcut
+        // from the main Aplo instance that is already running.
+        if preview || CommandLine.arguments.contains("--native-scroll-comparison") {
+            trace("hotkey registration skipped for preview/experimental build")
             return
         }
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

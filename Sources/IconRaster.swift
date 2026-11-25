@@ -1,6 +1,6 @@
 import AppKit
 
-/// Serial worker owns each context and image until immutable handoff to the main actor.
+/// Each worker operation owns its own context and image until immutable handoff to the main actor.
 enum IconRaster {
     static func pixelSize(points: CGFloat, scale: CGFloat) -> Int {
         // Include hover magnification, quantize to avoid a new bitmap at every slider step.

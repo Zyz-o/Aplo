@@ -160,6 +160,8 @@ struct LauncherPreferences: Codable, Equatable {
     var navigationStyle: LauncherNavigationStyle = .continuous
     var gestureSensitivity = 1.6
     var automaticCategories = true
+    var showRecentApps = true
+    var numberShortcutsEnabled = true
     var animationsEnabled = true
     var organizeWiggleEnabled = true
     var windowShadowEnabled = true
@@ -185,6 +187,7 @@ struct LauncherPreferences: Codable, Equatable {
         case backgroundStyle, appearance, iconSize, showNames, swipeEnabled, reversePaging, automaticCategories
         case verticalPaging, gestureSensitivity, backgroundTransparency, pagingDirection, navigationStyle
         case animationsEnabled, organizeWiggleEnabled, windowShadowEnabled, soundEffectsEnabled, soundOpen, soundClose, soundNavigation, soundVolume
+        case showRecentApps, numberShortcutsEnabled
         case showFrameStats
     }
     init(from decoder: Decoder) throws {
@@ -242,6 +245,8 @@ struct LauncherPreferences: Codable, Equatable {
         let sensitivity = try c.decodeIfPresent(Double.self, forKey: .gestureSensitivity) ?? 1.6
         gestureSensitivity = sensitivity.isFinite ? min(2.4, max(0.8, sensitivity)) : 1.6
         automaticCategories = try c.decodeIfPresent(Bool.self, forKey: .automaticCategories) ?? true
+        showRecentApps = try c.decodeIfPresent(Bool.self, forKey: .showRecentApps) ?? true
+        numberShortcutsEnabled = try c.decodeIfPresent(Bool.self, forKey: .numberShortcutsEnabled) ?? true
         animationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .animationsEnabled) ?? true
         organizeWiggleEnabled = try c.decodeIfPresent(Bool.self, forKey: .organizeWiggleEnabled) ?? true
         windowShadowEnabled = try c.decodeIfPresent(Bool.self, forKey: .windowShadowEnabled) ?? true

@@ -42,6 +42,7 @@ private func prepareSearchOffMain(_ apps: [InstalledApp]) -> (PreparedSearchInde
         XCTAssertEqual(model.layout.folders.first { $0.id == folder.id }, folder)
         XCTAssertEqual(model.layout.otherDisplayLayout, inactive)
         XCTAssertEqual(model.layout.freePositions, positions)
+        model.flushLayoutWrites()
         XCTAssertEqual(try store.load(), model.layout)
         let backups = try fm.contentsOfDirectory(at: root.appendingPathComponent("Data/Backups"), includingPropertiesForKeys: nil)
         XCTAssertTrue(try backups.contains { try LayoutStore.read($0) == original })

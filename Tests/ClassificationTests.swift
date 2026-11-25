@@ -71,8 +71,10 @@ import Foundation
         model.updatePreferences { $0.automaticCategories = false }
         model.createFolder(containing: "test.0")
         let manual = model.layout
+        model.flushLayoutWrites()
         let saved = try Data(contentsOf: store.url)
         model.updatePreferences { $0.automaticCategories = true }
+        model.flushLayoutWrites()
         let after = try Data(contentsOf: store.url)
         expect(model.layout == manual && after == saved, "enabling categories does not overwrite the manual layout")
         model.updatePreferences { $0.automaticCategories = false }

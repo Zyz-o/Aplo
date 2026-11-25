@@ -12,7 +12,7 @@ extension AppDelegate {
         panel.isFloatingPanel = true
         panel.isMovable = true
         panel.minSize = NSSize(width: 720, height: 520)
-        panel.isMovableByWindowBackground = true
+        panel.isMovableByWindowBackground = false
         panel.acceptsMouseMovedEvents = true
         panel.level = model.preferences.pinToDesktop ? .normal : .floating
         panel.hidesOnDeactivate = !preview && model.preferences.dismissStyle == .outsideClick
@@ -73,6 +73,7 @@ extension AppDelegate {
 
     func applyDisplayFrame(screen: NSScreen?) {
         guard let screen else { return }
+        model.updateBackingScale(screen.backingScaleFactor)
         let frame: NSRect
         if model.isFullscreen { frame = model.preferences.dockVisibility == .visible ? screen.visibleFrame : screen.frame }
         else {
@@ -103,6 +104,10 @@ extension AppDelegate {
     func windowDidMiniaturize(_ notification: Notification) { minimizingWindow = false; restorePresentation(); trace("miniaturized=\(panel.isMiniaturized)") }
 
     func windowDidDeminiaturize(_ notification: Notification) { panel.makeKeyAndOrderFront(nil); updatePresentation(); trace("deminiaturized") }
+
+    func windowDidChangeBackingProperties(_ notification: Notification) {
+        if let scale = panel.screen?.backingScaleFactor { model.updateBackingScale(scale) }
+    }
 
     func windowDidResize(_ notification: Notification) {
         guard !applyingDisplayFrame else { return }
@@ -141,6 +146,10 @@ extension AppDelegate {
     }
 
     func showPanel(preservingMessage: Bool = false) {
+        if model.showingSettings {
+            reopenPanelAfterSettings = false
+            model.closeSettings()
+        }
         trace("show visible=\(panel.isVisible) preserveMessage=\(preservingMessage)")
         let wasVisible = panel.isVisible && !panel.isMiniaturized
         if !panel.isVisible { previousApplication = NSWorkspace.shared.frontmostApplication }
@@ -177,6 +186,7 @@ extension AppDelegate {
 
     func hidePanel(restorePrevious: Bool = false) {
         trace("hide visible=\(panel.isVisible) restore=\(restorePrevious)")
+        if model.commandModifierHeld { model.commandModifierHeld = false }
         resetPageMotion()
         let wasVisible = panel.isVisible
         saveCompactPosition()
@@ -196,6 +206,7 @@ extension AppDelegate {
     }
 
     func applicationDidResignActive(_ notification: Notification) {
+        if model.commandModifierHeld { model.commandModifierHeld = false }
         DockMagnificationController.shared.reset()
         if !preview, !launchingApplication, model.preferences.dismissStyle == .outsideClick, !panel.isMiniaturized, !minimizingWindow, !updatingEntryVisibility, !presentingSystemDialog, !model.presentingAppearancePreview, panel.attachedSheet == nil { hidePanel() }
     }

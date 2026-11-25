@@ -1,13 +1,6 @@
 import AppKit
 import Foundation
 
-// A worker owns and copies the native image before handing it to MainActor.
-// No view or layer is accessed by the worker, and the delivered image is read-only.
-private struct IconDelivery: @unchecked Sendable { let image: NSImage }
-@MainActor private final class WeakTileFeedback {
-    weak var value: TileDragFeedback?
-    init(_ value: TileDragFeedback) { self.value = value }
-}
 
 enum ItemDropPosition: Sendable { case before, center, after }
 
@@ -24,9 +17,13 @@ enum TileDropIndicator: Equatable { case merge, before, after }
 
 @MainActor final class TileDragFeedback: ObservableObject {
     @Published private(set) var indicator: TileDropIndicator?
+    @Published private(set) var isPressed = false
     var isMergeTarget: Bool { indicator == .merge }
     func setIndicator(_ value: TileDropIndicator?) {
         if indicator != value { indicator = value }
+    }
+    func setPressed(_ value: Bool) {
+        if isPressed != value { isPressed = value }
     }
 }
 
@@ -68,8 +65,10 @@ final class LauncherModel: ObservableObject {
     var rootDisplayPages: [[LayoutItem]] {
         let source = browsingLayout
         guard customGridEnabled else { return source.pages }
-        let items = source.allItems, capacity = displayPageCapacity
+        let capacity = displayPageCapacity
+        // Check the cache before flattening: this runs per frame during window resizing.
         if let cachedDisplayPages, cachedDisplayPages.capacity == capacity { return cachedDisplayPages.pages }
+        let items = source.allItems
         let pages = items.isEmpty ? [[]] : stride(from: 0, to: items.count, by: capacity).map { Array(items[$0..<min(items.count, $0 + capacity)]) }
         cachedDisplayPages = (capacity, pages); return pages
     }
@@ -85,9 +84,13 @@ final class LauncherModel: ObservableObject {
     private var categoriesByID: [String: AppCategory] = [:]
     var availableSearchCategories: [AppCategory] { AppCategory.allCases.filter { searchCategoryCounts[$0, default: 0] > 0 } }
     func count(for category: AppCategory) -> Int { searchCategoryCounts[category, default: 0] }
-    func selectSearchCategory(_ category: AppCategory?) { searchCategory = category; filter() }
+    func selectSearchCategory(_ category: AppCategory?) {
+        guard searchCategory != category else { return }
+        searchCategory = category; cachedContainerItems = nil; filter()
+    }
     @Published private(set) var results: [InstalledApp] = [] { didSet { cachedContainerItems = nil } }
     @Published var keyboardSelectionActive = false
+    @Published var commandModifierHeld = false
     @Published private(set) var keyboardNavigationGeneration = 0
     private var freeFrames: [String: CGRect] = [:]
     @Published private(set) var canUndoOrganization = false
@@ -108,6 +111,7 @@ final class LauncherModel: ObservableObject {
     var onChooseUninstaller: (() -> Void)?
     var onTrashApplication: ((InstalledApp) -> Void)?
     var inlineResult: InlineResult? { InlineResult.parse(query) }
+    var commandSuggestions: [SystemCommand] { SystemCommand.suggestions(for: query) }
     func performInlineResult(_ result: InlineResult) {
         switch result {
         case .calculation(let value):
@@ -195,21 +199,7 @@ final class LauncherModel: ObservableObject {
     private let searchIndex = IntegratedSearch()
     private let catalog: AppCatalog
     let store: LayoutStore
-    private let icons: NSCache<NSString, CachedApplicationIcon> = {
-        let cache = NSCache<NSString, CachedApplicationIcon>()
-        cache.countLimit = 160; cache.totalCostLimit = 48 * 1024 * 1024
-        return cache
-    }()
-    private let iconQueue: OperationQueue = {
-        let queue = OperationQueue(); queue.name = "Aplo.IconPrefetch"
-        queue.maxConcurrentOperationCount = 1; queue.qualityOfService = .utility
-        return queue
-    }()
-    private var iconJobs: [String: BlockOperation] = [:]
-    private var iconTokens: [String: UUID] = [:]
-    private var iconWaiters: [String: [ObjectIdentifier: WeakTileFeedback]] = [:]
-    private var cachedBackingScale: CGFloat?
-    private static let pendingIcon = NSImage(systemSymbolName: "app.dashed", accessibilityDescription: nil)!
+    private let iconProvider = IconProvider()
     // Native scrolling owns the frame budget; no published changes per event.
     private var scrollBusyUntil: TimeInterval = 0
     func noteScrollInteraction() { scrollBusyUntil = ProcessInfo.processInfo.systemUptime + 0.15 }
@@ -224,10 +214,22 @@ final class LauncherModel: ObservableObject {
     @Published var importInProgress = false
     var onCancelImport: (() -> Void)?
     var onRestoreHistory: ((URL) -> Void)?
-    private var iconVersions: [String: [Date]] = [:]
     private var lookup: [String: InstalledApp] = [:]
     private var startupMessage: String?
     private var canWriteLayout = true
+    /// Set after a synchronous write proves the layout file is writable; until then (and
+    /// after any background failure) commits write synchronously so a failed save leaves
+    /// the in-memory layout unchanged rather than silently diverging from disk.
+    private var layoutWriteVerified = false
+    private lazy var layoutWriter = LayoutWriter(store: store) { [weak self] error in
+        Task { @MainActor in self?.layoutWriteFailed(error) }
+    }
+    private func layoutWriteFailed(_ error: Error) {
+        layoutWriteVerified = false
+        message = "无法保存布局：\(error.localizedDescription)"
+    }
+    /// Writes any coalesced layout change now. Call before reading the file or quitting.
+    func flushLayoutWrites() { layoutWriter.flush() }
     private var categorizedLayout = LauncherLayout() { didSet { cachedContainerItems = nil; cachedBrowsingLayout = nil } }
     private var cachedBrowsingLayout: LauncherLayout? { didSet { cachedDisplayPages = nil } }
     private var cachedDisplayPages: (capacity: Int, pages: [[LayoutItem]])?
@@ -262,8 +264,14 @@ final class LauncherModel: ObservableObject {
             switchingDisplayMode = false
             return
         }
-        editing = false; endDrag(); openFolderID = nil; renamingFolderID = nil
-        query = ""; pageIndex = 0; selectedIndex = 0; focusGeneration += 1
+        if editing { editing = false }
+        endDrag()
+        if openFolderID != nil { openFolderID = nil }
+        if renamingFolderID != nil { renamingFolderID = nil }
+        if !query.isEmpty { query = "" }
+        if pageIndex != 0 { pageIndex = 0 }
+        if selectedIndex != 0 { selectedIndex = 0 }
+        focusGeneration += 1
         pageMotion.active = false; pageMotion.offset = 0
     }
 
@@ -300,6 +308,17 @@ final class LauncherModel: ObservableObject {
         guard updated != recentIDs else { return }
         preferencesStore.defaults.set(updated, forKey: "aplo.recentLaunchIDs.v1")
         recentLaunchIDs = updated
+    }
+    func removeRecentLaunch(_ id: String) {
+        let updated = recentIDs.filter { $0 != id }
+        guard updated != recentIDs else { return }
+        preferencesStore.defaults.set(updated, forKey: "aplo.recentLaunchIDs.v1")
+        recentLaunchIDs = updated
+    }
+    func clearRecentLaunches() {
+        guard !recentIDs.isEmpty else { return }
+        preferencesStore.defaults.removeObject(forKey: "aplo.recentLaunchIDs.v1")
+        recentLaunchIDs = []
     }
     func isSystemItem(_ item: LayoutItem) -> Bool {
         if let id = item.appID { return lookup[id]?.isSystemApplication == true }
@@ -377,11 +396,11 @@ final class LauncherModel: ObservableObject {
         let organizationChanged = updated.hiddenAppIDs != preferences.hiddenAppIDs || updated.arrangement != preferences.arrangement || updated.compactArrangement != preferences.compactArrangement || updated.automaticCategories != preferences.automaticCategories
         let previousOrganization = organizationChanged ? organizationState : nil
         let hiddenChanged = updated.hiddenAppIDs != preferences.hiddenAppIDs
-        let navigationChanged = PreferenceChanges(from: preferences, to: updated).contains(.navigation)
+        let changes = PreferenceChanges(from: preferences, to: updated)
+        let navigationChanged = changes.contains(.navigation)
         let orderingChanged = updated.systemAppsLast != preferences.systemAppsLast
         let categoryChanged = updated.automaticCategories != preferences.automaticCategories
         let languageChanged = updated.language != preferences.language
-        let changes = PreferenceChanges(from: preferences, to: updated)
         preferences = updated
         preferencesDirty = true
         pendingPreferencesSave?.cancel()
@@ -391,12 +410,22 @@ final class LauncherModel: ObservableObject {
                 self?.flushPreferences()
             }
         } else { flushPreferences() }
-        if navigationChanged || orderingChanged { pageIndex = 0; selectedIndex = 0 }
+        if navigationChanged || orderingChanged {
+            if pageIndex != 0 { pageIndex = 0 }
+            if selectedIndex != 0 { selectedIndex = 0 }
+        }
         if hiddenChanged {
             if openFolderID != nil && openFolder == nil { openFolderID = nil }
             filter()
         }
-        if categoryChanged { openFolderID = nil; renamingFolderID = nil; folderNameDraft = ""; editing = false; query = ""; focusGeneration += 1 }
+        if categoryChanged {
+            if openFolderID != nil { openFolderID = nil }
+            if renamingFolderID != nil { renamingFolderID = nil }
+            if !folderNameDraft.isEmpty { folderNameDraft = "" }
+            if editing { editing = false }
+            if !query.isEmpty { query = "" }
+            focusGeneration += 1
+        }
         if let previousOrganization { recordOrganizationEdit(previousOrganization) }
         onPreferencesChanged?(changes)
         if languageChanged { requestRefresh(resetSearch: false) }
@@ -414,78 +443,25 @@ final class LauncherModel: ObservableObject {
     /// cache-hit path only: it never schedules raster jobs or registers waiters, so
     /// SwiftUI diffing can call it on every tile without side effects.
     func cachedIconIdentity(for app: InstalledApp) -> ObjectIdentifier {
-        ObjectIdentifier(icons.object(forKey: app.url.path as NSString)?.image ?? Self.pendingIcon)
+        iconProvider.cachedIdentity(path: app.url.path)
     }
     func name(for item: LayoutItem) -> String {
         item.kind == .folder ? (item.id.hasPrefix("category:") ? text(item.title ?? "文件夹") : item.title ?? "文件夹") : item.appID.flatMap { lookup[$0]?.name }.map { preferences.language.usesTraditionalChinese ? text($0) : $0 } ?? text("应用")
     }
+    private var iconPixelSize: Int {
+        IconRaster.pixelSize(points: preferences.iconPoints(fullscreen: isFullscreen), scale: iconProvider.backingScale)
+    }
+    func updateBackingScale(_ scale: CGFloat) {
+        if iconProvider.updateBackingScale(scale) {
+            for feedback in tileFeedback.values { feedback.objectWillChange.send() }
+            objectWillChange.send()
+        }
+    }
     func icon(for app: InstalledApp, notifying feedback: TileDragFeedback? = nil, prewarm: Bool = false) -> NSImage {
-        let path = app.url.path
-        let pixelSize = IconRaster.pixelSize(points: preferences.iconPoints(fullscreen: isFullscreen), scale: backingScale)
-        let cached = icons.object(forKey: path as NSString)
-        if let cached, cached.pixels >= pixelSize { return cached.image }
-        let placeholder = cached?.image ?? Self.pendingIcon
-        if let job = iconJobs[path] {
-            // Only a pending raster needs a wake-up callback. Registering one for an
-            // already-cached icon allocated a waiter and mutated a nested dictionary
-            // on every SwiftUI pass, which dominated frame time while scrolling.
-            if let feedback { registerIconWaiter(path: path, feedback: feedback) }
-            if !prewarm { job.queuePriority = .veryHigh }
-            return placeholder
-        }
-        if let feedback { registerIconWaiter(path: path, feedback: feedback) }
-        scheduleRaster(for: app, pixelSize: pixelSize, prewarm: prewarm)
-        return placeholder
+        iconProvider.icon(path: app.url.path, pixelSize: iconPixelSize, notifying: feedback, prewarm: prewarm)
     }
-
-    /// Queue a background raster for an application icon.
-    private func scheduleRaster(for app: InstalledApp, pixelSize: Int? = nil, prewarm: Bool = false) {
-        let path = app.url.path
-        guard iconJobs[path] == nil else { return }
-        let size = pixelSize ?? IconRaster.pixelSize(points: preferences.iconPoints(fullscreen: isFullscreen), scale: backingScale)
-        let token = UUID(); iconTokens[path] = token
-        let job = BlockOperation { [weak self] in
-            let delivery = autoreleasepool {
-                let image = IconRaster.load(path: path, pixels: size)
-                return IconDelivery(image: image)
-            }
-            Task { @MainActor [weak self] in
-                guard let self, self.iconTokens[path] == token else { return }
-                self.icons.setObject(CachedApplicationIcon(image: delivery.image, pixels: size), forKey: path as NSString, cost: size * size * 4)
-                self.iconJobs.removeValue(forKey: path); self.iconTokens.removeValue(forKey: path)
-                let waiters = self.iconWaiters.removeValue(forKey: path)?.values ?? Dictionary<ObjectIdentifier, WeakTileFeedback>().values
-                for waiter in waiters { waiter.value?.objectWillChange.send() }
-            }
-        }
-        job.queuePriority = prewarm ? .low : .veryHigh
-        iconJobs[path] = job; iconQueue.addOperation(job)
-    }
-
-    /// Reads an icon for rendering only: it schedules the raster when the bitmap is
-    /// missing but never allocates a new waiter for an icon that is already tracked.
-    /// Folder previews call it for every child on every frame.
     func previewIcon(for app: InstalledApp, notifying feedback: TileDragFeedback? = nil) -> NSImage {
-        let path = app.url.path
-        if let cached = icons.object(forKey: path as NSString) { return cached.image }
-        if let feedback { registerIconWaiter(path: path, feedback: feedback) }
-        if iconJobs[path] == nil { scheduleRaster(for: app) }
-        return Self.pendingIcon
-    }
-    /// Reuse the existing waiter box for a feedback object instead of allocating a new one
-    /// on every lookup. The dictionary stores weak references, so a stale entry is harmless.
-    private func registerIconWaiter(path: String, feedback: TileDragFeedback) {
-        let key = ObjectIdentifier(feedback)
-        var waiters = iconWaiters[path] ?? [:]
-        if waiters[key] == nil { waiters[key] = WeakTileFeedback(feedback) }
-        iconWaiters[path] = waiters
-    }
-
-    /// Cached backing scale: `NSScreen.main` is an AppKit query and this runs per tile.
-    private var backingScale: CGFloat {
-        if let cached = cachedBackingScale { return cached }
-        let value = max(2, NSScreen.main?.backingScaleFactor ?? 2)
-        cachedBackingScale = value
-        return value
+        iconProvider.previewIcon(path: app.url.path, pixelSize: iconPixelSize, notifying: feedback)
     }
 
     /// Synchronous entry retained for deterministic imports/tests. UI presentation uses requestRefresh.
@@ -537,9 +513,13 @@ final class LauncherModel: ObservableObject {
     }
     func waitForCatalogRefresh() async { await catalogRefresh?.value }
     private func resetBrowsingState() {
-        keyboardSelectionActive = false
-        searchExpanded = false; openFolderID = nil; renamingFolderID = nil
-        editing = false; showingSettings = false; query = ""
+        if keyboardSelectionActive { keyboardSelectionActive = false }
+        if searchExpanded { searchExpanded = false }
+        if openFolderID != nil { openFolderID = nil }
+        if renamingFolderID != nil { renamingFolderID = nil }
+        if editing { editing = false }
+        if showingSettings { showingSettings = false }
+        if !query.isEmpty { query = "" }
         focusGeneration += 1
     }
     private func applySnapshot(_ snapshot: CatalogSnapshot, resetSearch: Bool, preparedIndex: PreparedSearchIndex? = nil) {
@@ -552,22 +532,19 @@ final class LauncherModel: ObservableObject {
             if message != warning { message = warning }
         }
         let inventoryChanged = apps != inventory
-        let imagesChanged = iconVersions != snapshot.iconVersions
         if inventoryChanged {
             clearOrganizationHistory()
             apps = inventory
             categorizedLayout = AppClassifier.layout(for: apps)
-            categoriesByID = Dictionary(uniqueKeysWithValues: apps.map { ($0.id, AppClassifier.category(for: $0)) })
+            // Keep the first entry rather than trapping if two catalog entries ever share an ID.
+            categoriesByID = Dictionary(apps.map { ($0.id, AppClassifier.category(for: $0)) }, uniquingKeysWith: { first, _ in first })
             if let preparedIndex { searchIndex.install(preparedIndex) }
             else { searchIndex.update(apps) }
-            lookup = Dictionary(uniqueKeysWithValues: apps.map { ($0.id, $0) })
+            lookup = Dictionary(apps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            iconProvider.resize(forApplicationCount: apps.count)
             cachedContainerItems = nil
         }
-        if imagesChanged {
-            iconQueue.cancelAllOperations(); iconJobs.removeAll(); iconTokens.removeAll()
-            iconWaiters = iconWaiters.filter { snapshot.iconVersions[$0.key] != nil }
-            for path in iconVersions.keys where snapshot.iconVersions[path] != iconVersions[path] { icons.removeObject(forKey: path as NSString) }
-            iconVersions = snapshot.iconVersions
+        if iconProvider.apply(versions: snapshot.iconVersions) {
             for feedback in tileFeedback.values { feedback.objectWillChange.send() }
             // Same-path application updates still invalidate visible native icon identities.
             if !inventoryChanged { objectWillChange.send() }
@@ -575,7 +552,7 @@ final class LauncherModel: ObservableObject {
         }
         var updated = layout
         updated.reconcile(with: apps.map(\.id), preservingMissing: !hasTrustedInventory)
-        if updated != layout || !FileManager.default.fileExists(atPath: store.url.path) {
+        if updated != layout || (!layoutWriter.hasPendingWrite && !FileManager.default.fileExists(atPath: store.url.path)) {
             _ = commit(updated, recordUndo: false)
         }
         if openFolderID != nil && openFolder == nil { openFolderID = nil }
@@ -589,23 +566,24 @@ final class LauncherModel: ObservableObject {
         let other = layout.otherDisplayLayout?.pages.flatMap { $0 }.map(\.id) ?? []
         let valid = Set(layout.allItems.map(\.id) + other + categorizedLayout.allItems.map(\.id) + apps.map { "app:" + $0.id })
         tileFeedback = tileFeedback.filter { valid.contains($0.key) || $0.key == draggingID }
-        iconWaiters = iconWaiters.mapValues { $0.filter { $0.value.value != nil } }
+        iconProvider.pruneWaiters()
     }
 
     private func filter() {
         let matches = searchIndex.matching(apps.filter { !preferences.hiddenAppIDs.contains($0.id) }, query: query)
         searchCategoryCounts = [:]
         for app in matches { searchCategoryCounts[categoriesByID[app.id] ?? .other, default: 0] += 1 }
-        results = searchCategory.map { category in matches.filter { categoriesByID[$0.id] == category } } ?? matches
-        pageIndex = 0
-        selectedIndex = 0
-        draggingID = nil
+        let nextResults = searchCategory.map { category in matches.filter { categoriesByID[$0.id] == category } } ?? matches
+        if results != nextResults { results = nextResults }
+        if pageIndex != 0 { pageIndex = 0 }
+        if selectedIndex != 0 { selectedIndex = 0 }
+        if draggingID != nil { draggingID = nil }
         clearDropTarget()
     }
 
     func select(_ index: Int) {
-        keyboardSelectionActive = false
-        if visibleItems.indices.contains(index) { selectedIndex = index }
+        if keyboardSelectionActive { keyboardSelectionActive = false }
+        if visibleItems.indices.contains(index), selectedIndex != index { selectedIndex = index }
     }
     func moveSelection(by offset: Int) {
         guard !containerItems.isEmpty else { return }
@@ -646,19 +624,20 @@ final class LauncherModel: ObservableObject {
         else { requestPage(pageIndex + delta) }
     }
     func goToPage(_ page: Int) {
-        pageIndex = min(max(page, 0), pageCount - 1)
-        selectedIndex = 0
+        let clamped = min(max(page, 0), pageCount - 1)
+        if pageIndex != clamped { pageIndex = clamped }
+        if selectedIndex != 0 { selectedIndex = 0 }
     }
     func open(_ folder: LayoutItem) {
         guard folder.kind == .folder else { return }
-        openFolderID = folder.id
-        query = ""
+        if openFolderID != folder.id { openFolderID = folder.id }
+        if !query.isEmpty { query = "" }
         focusGeneration += 1
     }
     func closeFolder() {
-        renamingFolderID = nil
-        openFolderID = nil
-        query = ""
+        if renamingFolderID != nil { renamingFolderID = nil }
+        if openFolderID != nil { openFolderID = nil }
+        if !query.isEmpty { query = "" }
         focusGeneration += 1
     }
     var activeArrangement: LauncherArrangement { isFullscreen ? preferences.arrangement : preferences.compactArrangement ?? .grid }
@@ -684,7 +663,7 @@ final class LauncherModel: ObservableObject {
     /// the whole root layout, then commit as a single undoable organization edit.
     private func performLayoutReorder(failureMessage: LocalizedMessage, _ transform: (inout LauncherLayout) -> Void) {
         withOrganizationEdit {
-            do { _ = try store.archiveCurrent() }
+            do { flushLayoutWrites(); _ = try store.archiveCurrent() }
             catch { message = failureMessage; return }
             var updated = layout
             transform(&updated)
@@ -698,6 +677,13 @@ final class LauncherModel: ObservableObject {
     }
 
     /// Folder children are plain app IDs, so sort by the localized name the user actually sees.
+    /// Shared localized ordering for menu-driven sorts of folder children and root items.
+    private func childNameOrder(_ lhs: String, _ rhs: String) -> Bool {
+        childName(lhs).localizedStandardCompare(childName(rhs)) == .orderedAscending
+    }
+    private func itemNameOrder(_ lhs: LayoutItem, _ rhs: LayoutItem) -> Bool {
+        name(for: lhs).localizedStandardCompare(name(for: rhs)) == .orderedAscending
+    }
     private func childName(_ appID: String) -> String {
         (lookup[appID]?.name).map { preferences.language.usesTraditionalChinese ? text($0) : $0 } ?? text("应用")
     }
@@ -710,9 +696,7 @@ final class LauncherModel: ObservableObject {
     func shuffleLayout() {
         performLayoutReorder(failureMessage: "无法备份布局，未打乱排列。") { updated in
             if let folderID = openFolderID, layout.folders.contains(where: { $0.id == folderID }) {
-                for page in updated.pages.indices {
-                    if let index = updated.pages[page].firstIndex(where: { $0.id == folderID }) { updated.pages[page][index].children.shuffle() }
-                }
+                updated.mutateFolder(folderID) { $0.children.shuffle() }
             } else {
                 updated.pages = repaginate(updated.allItems.shuffled())
             }
@@ -721,22 +705,15 @@ final class LauncherModel: ObservableObject {
     func organizeDownloadedFirst() {
         performLayoutReorder(failureMessage: "无法备份布局，未调整排列。") { updated in
             if let folderID = openFolderID, layout.folders.contains(where: { $0.id == folderID }) {
-                for page in updated.pages.indices {
-                    if let index = updated.pages[page].firstIndex(where: { $0.id == folderID }) {
-                        let children = updated.pages[page][index].children
-                        let downloaded = children.filter { self.lookup[$0]?.isSystemApplication != true }
-                            .sorted { self.childName($0).localizedStandardCompare(self.childName($1)) == .orderedAscending }
-                        let system = children.filter { self.lookup[$0]?.isSystemApplication == true }
-                            .sorted { self.childName($0).localizedStandardCompare(self.childName($1)) == .orderedAscending }
-                        updated.pages[page][index].children = downloaded + system
-                    }
+                updated.mutateFolder(folderID) { folder in
+                    let downloaded = folder.children.filter { self.lookup[$0]?.isSystemApplication != true }.sorted(by: self.childNameOrder)
+                    let system = folder.children.filter { self.lookup[$0]?.isSystemApplication == true }.sorted(by: self.childNameOrder)
+                    folder.children = downloaded + system
                 }
             } else {
                 let items = updated.allItems
-                let downloaded = items.filter { !self.isSystemItem($0) }
-                    .sorted { self.name(for: $0).localizedStandardCompare(self.name(for: $1)) == .orderedAscending }
-                let system = items.filter { self.isSystemItem($0) }
-                    .sorted { self.name(for: $0).localizedStandardCompare(self.name(for: $1)) == .orderedAscending }
+                let downloaded = items.filter { !self.isSystemItem($0) }.sorted(by: self.itemNameOrder)
+                let system = items.filter { self.isSystemItem($0) }.sorted(by: self.itemNameOrder)
                 updated.pages = self.repaginate(downloaded + system)
             }
         }
@@ -744,16 +721,29 @@ final class LauncherModel: ObservableObject {
     func sortByName() {
         performLayoutReorder(failureMessage: "无法备份布局，未调整排列。") { updated in
             if let folderID = openFolderID, layout.folders.contains(where: { $0.id == folderID }) {
-                for page in updated.pages.indices {
-                    if let index = updated.pages[page].firstIndex(where: { $0.id == folderID }) {
-                        updated.pages[page][index].children.sort { self.childName($0).localizedStandardCompare(self.childName($1)) == .orderedAscending }
-                    }
-                }
+                updated.mutateFolder(folderID) { $0.children.sort(by: self.childNameOrder) }
             } else {
-                let items = updated.allItems.sorted { self.name(for: $0).localizedStandardCompare(self.name(for: $1)) == .orderedAscending }
+                let items = updated.allItems.sorted(by: self.itemNameOrder)
                 updated.pages = self.repaginate(items)
             }
         }
+    }
+    func convertCategoriesToManualLayout() {
+        guard !importInProgress else { return }
+        guard hasTrustedInventory else {
+            message = "应用扫描尚未完成或部分应用暂时无法读取，布局未改变。请稍后刷新重试。"
+            return
+        }
+        let groups = Dictionary(grouping: apps, by: AppClassifier.category)
+        let manualFolders = AppCategory.allCases.compactMap { category -> LayoutItem? in
+            guard let members = groups[category], !members.isEmpty else { return nil }
+            return LayoutItem.folder(text(category.title), children: members.map(\.id))
+        }
+        guard !manualFolders.isEmpty else { return }
+        performLayoutReorder(failureMessage: "无法备份布局，未调整排列。") { updated in
+            updated.pages = self.repaginate(manualFolders)
+        }
+        message = .notice("已转为手动文件夹布局，可直接拖动微调；按 ⌘Z 可撤销。")
     }
     /// Enter organize mode on purpose. Only this path may start the edit jiggle.
     func beginEditing() {
@@ -764,7 +754,7 @@ final class LauncherModel: ObservableObject {
         guard !preferences.automaticCategories else { openSettings(); return }
         if editing { editing = false } else { beginEditing() }
         if isSearching { query = "" }
-        draggingID = nil
+        if draggingID != nil { draggingID = nil }
         clearDropTarget()
     }
 
@@ -779,11 +769,7 @@ final class LauncherModel: ObservableObject {
             let title = folderNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty else { message = "文件夹名称不能为空。"; return }
             var updated = layout
-            for page in updated.pages.indices {
-                if let index = updated.pages[page].firstIndex(where: { $0.id == id }) {
-                    updated.pages[page][index].title = String(title.prefix(40))
-                }
-            }
+            updated.mutateFolder(id) { $0.title = String(title.prefix(40)) }
             guard commit(updated) else { return }
         }
         renamingFolderID = nil
@@ -809,32 +795,27 @@ final class LauncherModel: ObservableObject {
     }
     func dissolve(_ folderID: String) {
         var updated = layout
-        for page in updated.pages.indices {
-            if let index = updated.pages[page].firstIndex(where: { $0.id == folderID }) {
-                let children = updated.pages[page][index].children
-                updated.pages[page].replaceSubrange(index...index, with: children.map { .app($0) })
-                if commitReconciled(updated), openFolderID == folderID { closeFolder() }
-                return
-            }
-        }
+        guard let (page, index) = updated.folderLocation(folderID) else { return }
+        let children = updated.pages[page][index].children
+        updated.pages[page].replaceSubrange(index...index, with: children.map { .app($0) })
+        if commitReconciled(updated), openFolderID == folderID { closeFolder() }
     }
     func moveApp(_ appID: String, toFolder folderID: String?) {
         var updated = layout
         guard let node = updated.remove("app:" + appID) else { return }
         if let folderID {
-            var found = false
-            for page in updated.pages.indices {
-                if let index = updated.pages[page].firstIndex(where: { $0.id == folderID }) {
-                    updated.pages[page][index].children.append(appID)
-                    found = true
-                }
-            }
-            guard found else { return }
-        } else { updated.pages[updated.pages.count - 1].append(node) }
+            guard updated.mutateFolder(folderID, { $0.children.append(appID) }) else { return }
+        } else {
+            if updated.pages.isEmpty { updated.pages = [[]] }
+            updated.pages[updated.pages.count - 1].append(node)
+        }
         _ = commitReconciled(updated)
     }
 
     func drop(_ sourceID: String, onto targetID: String, position: ItemDropPosition) {
+        // Every exit, including an unmatched target, must clear drag state; a stale
+        // draggingID would also postpone catalog refreshes indefinitely.
+        defer { endDrag() }
         guard sourceID != targetID, canOrganize else { return }
         if multiSelectionActive && selectedItemIDs.contains(sourceID) && selectedItemIDs.count > 1 {
             dropSelection(onto: targetID, position: position); return
@@ -843,15 +824,10 @@ final class LauncherModel: ObservableObject {
         guard let source = updated.remove(sourceID) else { return }
         if let folderID = openFolderID {
             guard let appID = source.appID else { return }
-            for page in updated.pages.indices {
-                if let index = updated.pages[page].firstIndex(where: { $0.id == folderID }),
-                   let target = updated.pages[page][index].children.firstIndex(where: { "app:" + $0 == targetID }) {
-                    updated.pages[page][index].children.insert(appID, at: target + (position == .after ? 1 : 0))
-                    _ = commitReconciled(updated)
-                    endDrag()
-                    return
-                }
-            }
+            guard let (page, index) = updated.folderLocation(folderID),
+                  let target = updated.pages[page][index].children.firstIndex(where: { "app:" + $0 == targetID }) else { return }
+            updated.pages[page][index].children.insert(appID, at: target + (position == .after ? 1 : 0))
+            _ = commitReconciled(updated)
             return
         }
         for page in updated.pages.indices {
@@ -874,6 +850,7 @@ final class LauncherModel: ObservableObject {
         }
     }
     func drop(_ sourceID: String, toPage requestedPage: Int) {
+        defer { endDrag() }
         guard canOrganize, requestedPage >= 0 else { return }
         if multiSelectionActive && selectedItemIDs.contains(sourceID) && selectedItemIDs.count > 1 {
             moveSelection(toPage: requestedPage); return
@@ -912,14 +889,17 @@ final class LauncherModel: ObservableObject {
         guard expectedID == nil || dropTargetID == expectedID else { return }
         setDropTarget(nil, hint: nil)
     }
-    func endDrag() { clearDropTarget(); draggingID = nil }
+    func endDrag() {
+        clearDropTarget()
+        if draggingID != nil { draggingID = nil }
+    }
 
     func openSettings() {
         finishRename()
         guard renamingFolderID == nil else { return }
-        editing = false
+        if editing { editing = false }
         endDrag()
-        showingSettings = true
+        if !showingSettings { showingSettings = true }
     }
     func closeSettings() {
         if recordingShortcut { cancelRecording() }
@@ -961,13 +941,14 @@ final class LauncherModel: ObservableObject {
         try withOrganizationEdit {
             guard hasTrustedInventory else { throw LayoutError.inventoryUnavailable }
             _ = try candidate.validated()
+            flushLayoutWrites()
             _ = try store.archiveCurrent()
             var updated = candidate
             updated.prepareDisplayMode(fullscreen: isFullscreen)
             updated.shortcut = layout.shortcut
             updated.backupPresentation = nil
             updated.reconcile(with: apps.map(\.id))
-            try store.save(updated)
+            try store.save(updated); layoutWriteVerified = true
             layout = updated
             updatePreferences {
                 $0.automaticCategories = false
@@ -1002,10 +983,13 @@ final class LauncherModel: ObservableObject {
         do {
             // Guard every write path, including organization after a partial cold-start scan.
             if !removedIDs.isEmpty || (!hasTrustedInventory && !archivedUntrustedLayout) {
+                flushLayoutWrites()
                 _ = try store.archiveCurrent()
                 if !hasTrustedInventory { archivedUntrustedLayout = true }
             }
-            try store.save(candidate); layout = candidate; pruneTileFeedback()
+            if layoutWriteVerified { layoutWriter.enqueue(candidate) }
+            else { flushLayoutWrites(); try store.save(candidate); layoutWriteVerified = true }
+            layout = candidate; pruneTileFeedback()
             if recordUndo { recordOrganizationEdit(previous) }
             return true
         }
@@ -1102,11 +1086,10 @@ extension LauncherModel {
         if let folderID {
             guard folderID != openFolderID, updated.folders.contains(where: { $0.id == folderID }) else { return }
             for id in ids { _ = updated.remove("app:" + id) }
-            for page in updated.pages.indices {
-                if let slot = updated.pages[page].firstIndex(where: { $0.id == folderID }) { updated.pages[page][slot].children += ids }
-            }
+            updated.mutateFolder(folderID) { $0.children += ids }
         } else {
             for id in ids { _ = updated.remove("app:" + id) }
+            if updated.pages.isEmpty { updated.pages = [[]] }
             updated.pages[updated.pages.count - 1] += ids.map { .app($0) }
         }
         if commitReconciled(updated) { selectedItemIDs = [] }; endDrag()
@@ -1117,12 +1100,10 @@ extension LauncherModel {
         var updated = layout
         for id in ids { _ = updated.remove("app:" + id) }
         if let folderID = openFolderID {
-            for page in updated.pages.indices {
-                if let slot = updated.pages[page].firstIndex(where: { $0.id == folderID }),
-                   let target = updated.pages[page][slot].children.firstIndex(where: { "app:" + $0 == targetID }) {
-                    updated.pages[page][slot].children.insert(contentsOf: ids, at: target + (position == .after ? 1 : 0))
-                    if commitReconciled(updated) { selectedItemIDs = [] }; endDrag(); return
-                }
+            if let (page, slot) = updated.folderLocation(folderID),
+               let target = updated.pages[page][slot].children.firstIndex(where: { "app:" + $0 == targetID }) {
+                updated.pages[page][slot].children.insert(contentsOf: ids, at: target + (position == .after ? 1 : 0))
+                if commitReconciled(updated) { selectedItemIDs = [] }; endDrag(); return
             }
         } else {
             for page in updated.pages.indices {
@@ -1138,6 +1119,7 @@ extension LauncherModel {
         endDrag()
     }
     func moveSelection(toPage page: Int) {
+        defer { endDrag() }
         let ids = selectedAppIDs
         guard canOrganize, !ids.isEmpty, page >= 0 else { return }
         var updated = layout

@@ -18,7 +18,16 @@ source_archive="$app_dir/Contents/Resources/CorrespondingSource.zip"
 rm -f "$source_archive"
 (
   cd "$project_dir"
-  /usr/bin/zip -q -r "$source_archive" Sources Scripts Assets Tests Package.swift Info.plist build.sh test.sh LICENSE THIRD_PARTY_NOTICES.md README.md CHANGELOG.md BRAND_COMPATIBILITY.md LAUNCHNEXT_CONFIG_REVIEW.md
+  source_paths=(Sources Scripts Assets Tests Package.swift Info.plist build.sh test.sh LICENSE THIRD_PARTY_NOTICES.md README.md CHANGELOG.md BRAND_COMPATIBILITY.md LAUNCHNEXT_CONFIG_REVIEW.md)
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    # Exactly the files that are built: tracked and new (non-ignored) files with their
+    # working-tree contents, never ignored local leftovers such as .DS_Store or caches.
+    git ls-files -z --cached --others --exclude-standard --deduplicate -- "${source_paths[@]}" |
+      while IFS= read -r -d '' file; do [[ -f "$file" ]] && print -r -- "$file"; done |
+      /usr/bin/zip -q "$source_archive" -@
+  else
+    /usr/bin/zip -q -r "$source_archive" "${source_paths[@]}" -x '*.DS_Store' '*/__pycache__/*' '*.pyc'
+  fi
 )
 codesign --force --sign - "$app_dir"
 codesign --verify --deep --strict "$app_dir"

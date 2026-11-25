@@ -110,6 +110,7 @@ import AppKit
             try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0).write(to: contents.appendingPathComponent("Info.plist"))
         }
         try install("first")
+        baseModel.flushLayoutWrites()
         let model = LauncherModel(catalog: AppCatalog(roots: [root], excludedRoots: []), store: baseModel.store, defaults: defaults)
         model.refresh()
         try install("second")
@@ -215,6 +216,25 @@ import AppKit
         XCTAssertFalse(HotCornerController.contains(CGPoint(x: -999, y: 829), screen: rect, corner: "off"))
         XCTAssertTrue(PreferenceChanges(from: old, to: p).contains(.navigation))
         XCTAssertTrue(PreferenceChanges(from: old, to: p).contains(.hotKeys))
+    }
+
+    func testTilePressFeedbackAndNoOpStateHygiene() {
+        let (model, _, cleanup) = fixture(); defer { cleanup() }
+        let feedback = model.dragFeedback(for: "app:press-test")
+        var modelPublishes = 0; var tilePublishes = 0
+        let modelSub = model.objectWillChange.sink { modelPublishes += 1 }
+        let tileSub = feedback.objectWillChange.sink { tilePublishes += 1 }
+        feedback.setPressed(true)
+        feedback.setPressed(true) // Same value must not re-publish
+        feedback.setPressed(false)
+        feedback.setPressed(false)
+        XCTAssertEqual(tilePublishes, 2)
+        XCTAssertEqual(modelPublishes, 0)
+        // Ending an already-idle drag or navigating to the current page must not publish.
+        model.endDrag()
+        model.goToPage(0)
+        XCTAssertEqual(modelPublishes, 0)
+        withExtendedLifetime((modelSub, tileSub)) {}
     }
 
 }

@@ -158,6 +158,21 @@ struct LauncherLayout: Codable, Equatable, Sendable {
         return nil
     }
 
+    /// Page and slot of the root-level folder with `id`, if present.
+    func folderLocation(_ id: String) -> (page: Int, index: Int)? {
+        for page in pages.indices {
+            if let index = pages[page].firstIndex(where: { $0.id == id }) { return (page, index) }
+        }
+        return nil
+    }
+    /// Applies `body` to the root-level folder with `id`. Returns false when it does not exist.
+    @discardableResult
+    mutating func mutateFolder(_ id: String, _ body: (inout LayoutItem) -> Void) -> Bool {
+        guard let (page, index) = folderLocation(id) else { return false }
+        body(&pages[page][index])
+        return true
+    }
+
     func validated() throws -> LauncherLayout {
         if let hidden = backupPresentation?.hiddenAppIDs {
             guard hidden.count <= 10_000, hidden.allSatisfy({ !$0.isEmpty && $0.count <= 2048 }) else { throw LayoutError.invalidBackup }
@@ -245,5 +260,42 @@ struct LayoutStore: Sendable {
         let target = directory.appendingPathComponent("Aplo-\(date.string(from: Date()))-\(UUID().uuidString.prefix(6)).json")
         try FileManager.default.copyItem(at: url, to: target)
         return target
+    }
+}
+
+/// Coalesces layout writes onto a background serial queue so drag, rename and free
+/// placement never block the main thread on JSON encoding and an atomic disk write.
+/// The newest pending layout wins; `flush()` writes it synchronously, and must run
+/// before any other access to the layout file (archive, restore, quit).
+final class LayoutWriter: @unchecked Sendable {
+    static let coalescingDelay: TimeInterval = 0.25
+    private let store: LayoutStore
+    private let failure: @Sendable (Error) -> Void
+    private let queue = DispatchQueue(label: "Aplo.LayoutWriter", qos: .utility)
+    private let lock = NSLock()
+    private var pending: LauncherLayout?
+    private var scheduled = false
+    init(store: LayoutStore, failure: @escaping @Sendable (Error) -> Void) {
+        self.store = store; self.failure = failure
+    }
+    var hasPendingWrite: Bool { lock.withLock { pending != nil } }
+    func enqueue(_ layout: LauncherLayout) {
+        let needsSchedule = lock.withLock { () -> Bool in
+            pending = layout
+            defer { scheduled = true }
+            return !scheduled
+        }
+        guard needsSchedule else { return }
+        queue.asyncAfter(deadline: .now() + Self.coalescingDelay) { [self] in writePending() }
+    }
+    /// Writes any pending layout before returning. Safe to call from any thread except the writer queue.
+    func flush() { queue.sync { writePending() } }
+    private func writePending() {
+        let layout = lock.withLock { () -> LauncherLayout? in
+            defer { pending = nil; scheduled = false }
+            return pending
+        }
+        guard let layout else { return }
+        do { try store.save(layout) } catch { failure(error) }
     }
 }
