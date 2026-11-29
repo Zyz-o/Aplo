@@ -244,13 +244,26 @@ import SwiftUI
     func testSettingsAndLauncherViewsLayoutAcrossCategoriesAndTextScales() {
         let (model, _, cleanup) = fixture(); defer { cleanup() }
         _ = NSApplication.shared
-        model.updatePreferences { $0.textScalePercent = 135; $0.backgroundTransparency = 0.75 }
-        for category in SettingsCategory.allCases {
-            model.lastSettingsCategory = category.rawValue
-            let hosting = NSHostingView(rootView: SettingsView(model: model))
-            hosting.frame = NSRect(x: 0, y: 0, width: 1120, height: 780)
-            hosting.layoutSubtreeIfNeeded()
-            XCTAssertEqual(hosting.bounds.size, NSSize(width: 1120, height: 780))
+        let cases: [(LauncherLanguage, ColorScheme, CGFloat, CGFloat, Double)] = [
+            (.chinese, .light, 780, 560, 100),
+            (.traditional, .light, 960, 720, 140),
+            (.english, .dark, 780, 560, 140),
+            (.english, .light, 1120, 780, 140)
+        ]
+        for (language, appearance, width, height, scale) in cases {
+            model.updatePreferences {
+                $0.language = language
+                $0.textScalePercent = scale
+                $0.backgroundTransparency = 0.75
+            }
+            for category in SettingsCategory.allCases {
+                model.lastSettingsCategory = category.rawValue
+                let view = SettingsView(model: model).environment(\.colorScheme, appearance)
+                let hosting = NSHostingView(rootView: view)
+                hosting.frame = NSRect(x: 0, y: 0, width: width, height: height)
+                hosting.layoutSubtreeIfNeeded()
+                XCTAssertEqual(hosting.bounds.size, NSSize(width: width, height: height))
+            }
         }
         let launcherHosting = NSHostingView(rootView: LauncherView(model: model) { _ in })
         launcherHosting.frame = NSRect(x: 0, y: 0, width: 960, height: 660)

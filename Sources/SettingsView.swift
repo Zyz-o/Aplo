@@ -189,8 +189,7 @@ struct SettingsView: View {
                                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                                         }
                                         .padding(12)
-                                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+                                        .modifier(SettingsCardSurface())
                                         .contentShape(Rectangle())
                                     }.buttonStyle(.plain)
                                 }
@@ -623,7 +622,6 @@ struct SettingsView: View {
                 if highlightedSection == title {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(model.accentColor.opacity(0.14))
-                        .padding(-6)
                 }
             }
     }
@@ -636,7 +634,6 @@ struct SettingsView: View {
                 if highlightedSection == title {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(model.accentColor.opacity(0.14))
-                        .padding(-6)
                 }
             }
     }
@@ -654,7 +651,6 @@ struct SettingsView: View {
                 if highlightedSection == title {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(model.accentColor.opacity(0.14))
-                        .padding(-6)
                 }
             }
     }
@@ -711,7 +707,6 @@ struct SettingsView: View {
             if highlightedSection == title {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(model.accentColor.opacity(0.14))
-                    .padding(-6)
             }
         }
     }

@@ -32,15 +32,19 @@ struct ScalePreview: View {
                 sample(title: "当前", preferences: original)
                 sample(title: "调整后", preferences: proposed)
             }
-            HStack {
-                Text(model.text("图标大小")).frame(width: 80, alignment: .leading)
-                Slider(value: $iconPercent, in: 50...150, step: 5).accessibilityLabel(model.text("图标大小"))
-                Text("\(Int(iconPercent.rounded()))%").monospacedDigit().frame(width: 48)
+            SettingsFormRow(model.text("图标大小"), controlWidth: 230) {
+                HStack(spacing: 10) {
+                    Slider(value: $iconPercent, in: 50...150, step: 5)
+                        .accessibilityLabel(model.text("图标大小"))
+                    SettingsValueBadge(text: "\(Int(iconPercent.rounded()))%")
+                }
             }
-            HStack {
-                Text(model.text("文字大小")).frame(width: 80, alignment: .leading)
-                Slider(value: $textPercent, in: 80...140, step: 5).accessibilityLabel(model.text("文字大小"))
-                Text("\(Int(textPercent.rounded()))%").monospacedDigit().frame(width: 48)
+            SettingsFormRow(model.text("文字大小"), controlWidth: 230) {
+                HStack(spacing: 10) {
+                    Slider(value: $textPercent, in: 80...140, step: 5)
+                        .accessibilityLabel(model.text("文字大小"))
+                    SettingsValueBadge(text: "\(Int(textPercent.rounded()))%")
+                }
             }
             HStack {
                 Spacer()
@@ -73,8 +77,7 @@ struct ScalePreview: View {
                 }
             }.frame(maxWidth: .infinity, minHeight: 200, alignment: .top)
         }.padding(16).frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.10)))
+            .modifier(SettingsCardSurface())
     }
 }
 

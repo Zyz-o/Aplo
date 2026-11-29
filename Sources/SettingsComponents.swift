@@ -68,6 +68,25 @@ struct SettingsSidebar: View {
     }
 }
 
+struct SettingsCardSurface: ViewModifier {
+    var highlighted = false
+    var accent: Color = .accentColor
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let borderOpacity = contrast == .increased ? 0.25 : (scheme == .dark ? 0.15 : 0.10)
+        content
+            .background(.primary.opacity(scheme == .dark ? 0.045 : 0.025), in: shape)
+            .overlay {
+                shape.strokeBorder(highlighted ? accent : .primary.opacity(borderOpacity),
+                                   lineWidth: highlighted ? 2 : 1)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
 struct SettingsGroup<Content: View>: View {
     let title: String
     let icon: String
@@ -92,10 +111,7 @@ struct SettingsGroup<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(highlighted ? model.accentColor : .primary.opacity(0.08), lineWidth: highlighted ? 2 : 1))
+        .modifier(SettingsCardSurface(highlighted: highlighted, accent: model.accentColor))
         .id(title)
     }
 }
@@ -130,7 +146,7 @@ struct SettingsFormRow<Control: View>: View {
             }.frame(minHeight: 28)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-                control.frame(maxWidth: .infinity, alignment: .leading)
+                control.frame(maxWidth: .infinity, alignment: .trailing)
             }
         }.frame(maxWidth: .infinity)
     }
@@ -145,40 +161,51 @@ struct SettingsSegmentedPicker<Value: Hashable>: View {
     let accentColor: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var segmentWidth: CGFloat {
+        let font = NSFont.systemFont(ofSize: 12.5, weight: .semibold)
+        let longest = options.map { ($0.1 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return max(54, ceil(longest) + 20)
+    }
+
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                let selected = selection == option.0
-                Button {
-                    selection = option.0
-                } label: {
-                    Text(option.1)
-                        .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? .primary : .secondary)
-                        .lineLimit(1)
-                        .padding(.horizontal, 12)
-                        .frame(minWidth: 54, maxHeight: .infinity, alignment: .center)
-                        .background {
-                            if selected {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(accentColor.opacity(0.20))
-                                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .strokeBorder(accentColor.opacity(0.55), lineWidth: 1))
-                            }
-                        }
-                        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                segments(width: segmentWidth)
+            }.fixedSize(horizontal: true, vertical: false)
+            VStack(spacing: 2) {
+                segments(width: nil)
             }
         }
         .padding(3)
-        .frame(height: 28)
         .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.primary.opacity(0.09)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(.primary.opacity(0.09)).allowsHitTesting(false))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+
+    private func segments(width: CGFloat?) -> some View {
+        ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+            let selected = selection == option.0
+            Button {
+                selection = option.0
+            } label: {
+                Text(option.1)
+                    .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? .primary : .secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 24)
+                    .padding(.vertical, 2)
+                    .frame(width: width)
+                    .background(selected ? accentColor.opacity(0.20) : .clear,
+                                in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
     }
 }
 
