@@ -20,14 +20,50 @@ final class HeaderDragView: NSView {
 }
 
 struct WindowResizeHandle: NSViewRepresentable {
-    func makeNSView(context: Context) -> CornerResizeView { CornerResizeView() }
-    func updateNSView(_ view: CornerResizeView, context: Context) {}
+    var onHoverChanged: ((Bool) -> Void)? = nil
+    func makeNSView(context: Context) -> CornerResizeView {
+        let view = CornerResizeView()
+        view.onHoverChanged = onHoverChanged
+        return view
+    }
+    func updateNSView(_ view: CornerResizeView, context: Context) {
+        view.onHoverChanged = onHoverChanged
+    }
 }
 final class CornerResizeView: NSView {
+    var onHoverChanged: ((Bool) -> Void)?
     private var startPoint = NSPoint.zero
     private var startFrame = NSRect.zero
+    private var tracking: NSTrackingArea?
+    private static let diagonalCursor: NSCursor = {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor.white.setStroke()
+            let bgPath = NSBezierPath()
+            bgPath.lineWidth = 3.2; bgPath.lineCapStyle = .round
+            bgPath.move(to: NSPoint(x: 4, y: 14)); bgPath.line(to: NSPoint(x: 14, y: 4))
+            bgPath.stroke()
+            NSColor.black.setStroke()
+            let fgPath = NSBezierPath()
+            fgPath.lineWidth = 1.6; fgPath.lineCapStyle = .round
+            fgPath.move(to: NSPoint(x: 4, y: 14)); fgPath.line(to: NSPoint(x: 14, y: 4))
+            fgPath.move(to: NSPoint(x: 4, y: 9.5)); fgPath.line(to: NSPoint(x: 4, y: 14)); fgPath.line(to: NSPoint(x: 8.5, y: 14))
+            fgPath.move(to: NSPoint(x: 9.5, y: 4)); fgPath.line(to: NSPoint(x: 14, y: 4)); fgPath.line(to: NSPoint(x: 14, y: 8.5))
+            fgPath.stroke()
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: 9, y: 9))
+    }()
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .crosshair) }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeAlways, .mouseEnteredAndExited], owner: self, userInfo: nil)
+        addTrackingArea(area); tracking = area
+    }
+    override func mouseEntered(with event: NSEvent) { onHoverChanged?(true) }
+    override func mouseExited(with event: NSEvent) { onHoverChanged?(false) }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: Self.diagonalCursor) }
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
         startPoint = window.convertPoint(toScreen: event.locationInWindow)

@@ -7,6 +7,12 @@ enum AppStrings {
     }
     private static let cache = TranslationCache()
     static let english: [String: String] = [
+        "已隐藏": "Hidden",
+        "返回": "Back",
+        "手动微调": "Manual Refinement",
+        "当前页": "Current",
+        "已拷贝": "Copied",
+        "⌃⌘F 随时切换。小窗口可拖动顶部移动、拖动右下角缩放，按屏幕记住位置。": "Switch anytime with ⌃⌘F. Drag the header to move or the bottom-right corner to resize; position is remembered per display.",
         "显示最近使用": "Show recently used",
         "清空最近使用": "Clear Recently Used",
         "从最近使用中移除": "Remove from Recently Used",

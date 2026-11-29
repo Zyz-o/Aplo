@@ -160,28 +160,82 @@ struct ApplicationInspector: View {
     @Environment(\.dismiss) private var dismiss
     @State private var details: ApplicationDetails?
     @State private var failure: String?
+    @State private var copiedPath = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
-                PreviewAppIcon(model: model, app: app).frame(width: 64, height: 64)
-                VStack(alignment: .leading, spacing: 4) { Text(app.name).font(.title2.bold()); Text(model.text("应用速览")).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 14) {
+                PreviewAppIcon(model: model, app: app).frame(width: 60, height: 60)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(app.name).font(.system(size: 19, weight: .bold)).lineLimit(2)
+                    if let bundleID = app.bundleIdentifier, !bundleID.isEmpty {
+                        Text(bundleID).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
+                    } else {
+                        Text(model.text("应用速览")).font(.system(size: 12)).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
             }
             if let details {
-                LabeledContent(model.text("版本"), value: details.version)
-                LabeledContent(model.text("架构"), value: details.architecture)
-                LabeledContent(model.text("体积"), value: (details.sizeIncomplete ? "≥ " : "") + ByteCountFormatter.string(fromByteCount: details.bytes, countStyle: .file))
+                HStack(spacing: 10) {
+                    metricCard(title: model.text("版本"), value: details.version)
+                    metricCard(title: model.text("架构"), value: details.architecture)
+                    metricCard(title: model.text("体积"), value: (details.sizeIncomplete ? "≥ " : "") + ByteCountFormatter.string(fromByteCount: details.bytes, countStyle: .file))
+                }
                 Text(model.text("体积为应用包内文件大小之和，不包含个人数据；符号链接不重复计算。"))
-                    .font(.caption).foregroundStyle(.secondary)
-            } else if let failure { Text(failure).foregroundStyle(.secondary) }
-            else { ProgressView() }
-            Text(app.url.path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-            HStack { Button(model.text("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }; Spacer(); Button(model.text("关闭")) { dismiss() }.keyboardShortcut(.cancelAction) }
-        }.padding(24).frame(width: 480, alignment: .leading)
+                    .font(.system(size: 11.5)).foregroundStyle(.secondary)
+            } else if let failure {
+                Text(failure).font(.system(size: 12.5)).foregroundStyle(.secondary)
+            } else {
+                HStack { Spacer(); ProgressView(); Spacer() }.padding(.vertical, 12)
+            }
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(app.url.path)
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                Spacer(minLength: 4)
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(app.url.path, forType: .string)
+                    copiedPath = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: copiedPath ? "checkmark" : "doc.on.doc").font(.system(size: 11))
+                        Text(model.text(copiedPath ? "已拷贝" : "拷贝路径")).font(.system(size: 11.5, weight: .medium))
+                    }
+                }.buttonStyle(.borderless)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+
+            HStack {
+                Button(model.text("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+                Spacer()
+                Button(model.text("关闭")) { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(24).frame(width: 500, alignment: .leading)
+        .tint(model.accentColor)
         .task(id: app.id) {
             let worker = Task.detached(priority: .utility) { try ApplicationDetails.read(app) }
             do { details = try await withTaskCancellationHandler(operation: { try await worker.value }, onCancel: { worker.cancel() }) }
             catch is CancellationError {} catch { failure = error.localizedDescription }
         }
+    }
+
+    private func metricCard(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(value).font(.system(size: 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
     }
 }
 

@@ -1,6 +1,7 @@
 #if SWIFT_PACKAGE
 import XCTest
 import AppKit
+import SwiftUI
 @testable import Aplo
 
 @MainActor final class RegressionTests: XCTestCase {
@@ -189,7 +190,10 @@ import AppKit
         let (model, defaults, cleanup) = fixture(); defer { cleanup() }
         model.noticeDuration = .milliseconds(20)
         model.message = .notice("计算结果已拷贝。")
-        try await Task.sleep(for: .milliseconds(60))
+        let deadline = ContinuousClock.now + .seconds(2)
+        while model.message != nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         XCTAssertNil(model.message)
         model.message = .notice("计算结果已拷贝。")
         model.message = "文件夹名称不能为空。"
@@ -235,6 +239,23 @@ import AppKit
         model.goToPage(0)
         XCTAssertEqual(modelPublishes, 0)
         withExtendedLifetime((modelSub, tileSub)) {}
+    }
+
+    func testSettingsAndLauncherViewsLayoutAcrossCategoriesAndTextScales() {
+        let (model, _, cleanup) = fixture(); defer { cleanup() }
+        _ = NSApplication.shared
+        model.updatePreferences { $0.textScalePercent = 135; $0.backgroundTransparency = 0.75 }
+        for category in SettingsCategory.allCases {
+            model.lastSettingsCategory = category.rawValue
+            let hosting = NSHostingView(rootView: SettingsView(model: model))
+            hosting.frame = NSRect(x: 0, y: 0, width: 1120, height: 780)
+            hosting.layoutSubtreeIfNeeded()
+            XCTAssertEqual(hosting.bounds.size, NSSize(width: 1120, height: 780))
+        }
+        let launcherHosting = NSHostingView(rootView: LauncherView(model: model) { _ in })
+        launcherHosting.frame = NSRect(x: 0, y: 0, width: 960, height: 660)
+        launcherHosting.layoutSubtreeIfNeeded()
+        XCTAssertEqual(launcherHosting.bounds.size, NSSize(width: 960, height: 660))
     }
 
 }

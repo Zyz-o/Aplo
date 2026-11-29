@@ -125,10 +125,12 @@ struct LauncherTile: View, Equatable {
                 Group {
                 if item.kind == .folder || previewChildren != nil {
                     ZStack {
-                        RoundedRectangle(cornerRadius: AploVisual.tileRadius)
-                            .fill(LinearGradient(colors: [model.accentColor.opacity(0.20), model.accentColor.opacity(0.075)],
+                        RoundedRectangle(cornerRadius: AploVisual.tileRadius, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                        RoundedRectangle(cornerRadius: AploVisual.tileRadius, style: .continuous)
+                            .fill(LinearGradient(colors: [model.accentColor.opacity(0.22), model.accentColor.opacity(0.06)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-                        RoundedRectangle(cornerRadius: AploVisual.tileRadius).strokeBorder(folderStroke)
+                        RoundedRectangle(cornerRadius: AploVisual.tileRadius, style: .continuous).strokeBorder(folderStroke)
                         // Plain stacks instead of a fixed VGrid: the grid runs its own
                         // column layout on every pass, while three rows of fixed frames
                         // produce the identical 3×3 preview for a fraction of the cost.
@@ -136,11 +138,18 @@ struct LauncherTile: View, Equatable {
                     }.frame(width: iconSize, height: iconSize)
                         .scaleEffect(hovered && p.magnify && !model.editing && !reduceMotion ? 1.05 : 1)
                         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: hovered)
-                        .overlay(alignment: .bottomTrailing) {
-                            if previewChildren == nil { Text("\(item.children.count)").lineLimit(1).minimumScaleFactor(0.5).font(.system(size: 8 * p.textScale / 100, weight: .semibold, design: .rounded))
-                                .padding(.horizontal, 4).padding(.vertical, 2)
-                                .frame(maxWidth: max(1, iconSize - 6))
-                                .background(.regularMaterial, in: Capsule()).padding(3) }
+                        .overlay(alignment: .topTrailing) {
+                            if previewChildren == nil {
+                                Text("\(item.children.count)")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                    .font(.system(size: max(9, 8.5 * p.textScale / 100), weight: .semibold, design: .rounded))
+                                    .monospacedDigit()
+                                    .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                    .background(.regularMaterial, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(.primary.opacity(0.14)))
+                                    .offset(x: 4, y: -4)
+                            }
                         }
                 } else if let id = item.appID, let app = model.app(for: id) {
                     Image(nsImage: model.icon(for: app, notifying: dragFeedback)).resizable().interpolation(.high).frame(width: iconSize, height: iconSize)

@@ -25,6 +25,7 @@ struct LauncherView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var resizeHandleHovered = false
     private var clearBackdrop: Bool { model.preferences.backgroundTransparency > 0.7 && !reduceTransparency }
     private var columns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: LauncherGeometry.gridSpacing), count: model.columnCount) }
 
@@ -52,14 +53,24 @@ struct LauncherView: View {
         .overlay(RoundedRectangle(cornerRadius: model.isFullscreen ? 0 : LauncherGeometry.compactCornerRadius, style: .continuous).strokeBorder(.primary.opacity(0.10)))
         .overlay(alignment: .bottomTrailing) {
             if !model.isFullscreen {
-                WindowResizeHandle().frame(width: LauncherGeometry.resizeHandleSize, height: LauncherGeometry.resizeHandleSize)
+                WindowResizeHandle { hovered in resizeHandleHovered = hovered }
+                    .frame(width: LauncherGeometry.resizeHandleSize, height: LauncherGeometry.resizeHandleSize)
                     .background {
                         Image(systemName: "arrow.up.left.and.arrow.down.right")
-                            .font(.system(size: 10)).foregroundStyle(.white)
-                            .frame(width: 24, height: 24).background(.black.opacity(0.5), in: Circle())
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(resizeHandleHovered ? Color.primary : Color.secondary.opacity(0.45))
+                            .frame(width: 22, height: 22)
+                            .background {
+                                if resizeHandleHovered {
+                                    Circle().fill(.regularMaterial)
+                                        .overlay(Circle().strokeBorder(.primary.opacity(0.16)))
+                                }
+                            }
+                            .opacity(resizeHandleHovered ? 1 : 0.45)
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: resizeHandleHovered)
                             .allowsHitTesting(false)
                     }
-                    .padding(3).help(model.text("拖动右下角调整窗口大小"))
+                    .padding(4).help(model.text("拖动右下角调整窗口大小"))
             }
         }
         .overlay(alignment: .topLeading) {
@@ -85,8 +96,8 @@ struct LauncherView: View {
                     .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
             }
             if model.preferences.toolbarPosition == .top { toolbar.padding(.bottom, 12) }
-            MessageBanner(model: model)
-            if let result = model.inlineResult { InlineResultView(model: model, result: result) }
+            MessageBanner(model: model).frame(maxWidth: model.gridWidth)
+            if let result = model.inlineResult { InlineResultView(model: model, result: result).frame(maxWidth: model.gridWidth) }
             else if !model.commandSuggestions.isEmpty { InlineCommandSuggestionsView(model: model, commands: model.commandSuggestions) }
             if model.isSearching && model.inlineResult == nil && model.commandSuggestions.isEmpty { SearchCategoryBar(model: model).padding(.bottom, 12) }
             frequentRow
@@ -107,6 +118,15 @@ struct LauncherView: View {
                             .onAppear { model.pageHeight = geometry.size.height }
                             .onChange(of: geometry.size) { model.pageHeight = $0.height }
                     }.clipped()
+                }
+            }
+            .padding(model.openFolderID != nil && !model.isSearching ? 12 : 0)
+            .background {
+                if model.openFolderID != nil && !model.isSearching {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(clearBackdrop ? AnyShapeStyle(.black.opacity(0.32)) : AnyShapeStyle(.primary.opacity(0.035)))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(clearBackdrop ? .white.opacity(0.16) : .primary.opacity(0.08)))
                 }
             }
             .id(model.openFolderID ?? "root")
@@ -141,12 +161,22 @@ struct LauncherView: View {
                 Divider()
                 Button(model.text(model.editing ? "完成整理" : "手动整理")) { model.toggleEditing() }
             } label: {
-                Label(model.text("整理"), systemImage: "square.grid.2x2")
-                    .font(.system(size: model.preferences.textPoints(12)))
-            }.menuStyle(.borderlessButton).fixedSize()
-                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
-                .accessibilityLabel(model.text("整理应用"))
-                .help(model.text(model.canOrganize ? model.dropDescription : "方向键选择   ↵ 打开   esc 返回"))
+                HStack(alignment: .center, spacing: 5) {
+                    Image(systemName: "square.grid.2x2")
+                        .font(.system(size: 12, weight: .medium))
+                    Text(model.text("整理"))
+                        .font(.system(size: 12.5, weight: .medium))
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .opacity(0.7)
+                }
+                .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 10))
+            .accessibilityLabel(model.text("整理应用"))
+            .help(model.text(model.canOrganize ? model.dropDescription : "方向键选择   ↵ 打开   esc 返回"))
             if model.multiSelectionActive {
                 Menu {
                     Button(model.text("合并所选应用")) { model.createFolderFromSelection() }.disabled(model.selectedAppIDs.count < 2 || model.openFolderID != nil)
@@ -155,13 +185,18 @@ struct LauncherView: View {
                     }
                     if model.openFolderID != nil { Button(model.text("移出文件夹")) { model.moveSelection(toFolder: nil) } }
                 } label: {
-                    HStack(spacing: 4) {
-                        Text("\(model.selectedItemIDs.count)").monospacedDigit()
+                    HStack(alignment: .center, spacing: 5) {
+                        Text("\(model.selectedItemIDs.count)")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .monospacedDigit()
                         Image(systemName: "square.on.square")
+                            .font(.system(size: 12, weight: .medium))
                     }
+                    .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
                 }
-                .menuStyle(.borderlessButton).fixedSize()
-                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
+                .buttonStyle(.plain)
+                .fixedSize()
+                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 10))
                 .accessibilityLabel(model.text("批量移动或合并"))
                 .disabled(model.selectedItemIDs.isEmpty)
                 .help(model.text("批量移动或合并"))
@@ -169,17 +204,18 @@ struct LauncherView: View {
             if model.editing {
                 Button(model.text("完成")) { model.toggleEditing() }
                     .buttonStyle(.plain)
-                    .font(.system(size: model.preferences.textPoints(12), weight: .medium))
-                    .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop))
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+                    .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 10))
             }
         }
     }
 
-    private var showsTopSearch: Bool { model.isFullscreen && model.openFolderID == nil }
+    private var showsTopSearch: Bool { model.isFullscreen }
 
     private var toolbar: some View {
         HStack(spacing: model.isFullscreen ? 10 : 6) {
-            HStack(spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
                 if !showsTopSearch && !model.editing {
                     Button {
                         model.searchExpanded.toggle()
@@ -193,7 +229,7 @@ struct LauncherView: View {
                         .accessibilityLabel(model.text("搜索应用"))
                 }
                 if model.editing {
-                    Text(model.text("正在整理")).lineLimit(1).padding(.leading, 4).help(model.text(model.dropDescription))
+                    OrganizeToolbarStatus(model: model, status: model.dragStatus, clearBackdrop: clearBackdrop)
                 } else if model.searchExpanded && !showsTopSearch {
                     searchField(inToolbar: true).frame(maxWidth: 290)
                 } else {
@@ -430,41 +466,58 @@ struct LauncherView: View {
     private var header: some View {
         ZStack {
             WindowDragHandle(enabled: !model.isFullscreen)
-            VStack(spacing: 4) {
+            if let folder = model.openFolder, !model.isSearching {
+                HStack(alignment: .center, spacing: 6) {
+                    if model.renamingFolderID != nil {
+                        NativeInput(text: $model.folderNameDraft, placeholder: "文件夹名称", focusGeneration: model.focusGeneration,
+                            identifier: "folder-title", language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
+                            .frame(width: 210, height: 28)
+                            .padding(.horizontal, 10).padding(.vertical, 3)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(model.accentColor, lineWidth: 1.5))
+                    } else {
+                        Button { model.beginRename(folder) } label: {
+                            HStack(alignment: .center, spacing: 6) {
+                                Text(model.name(for: folder))
+                                    .font(.system(size: max(15, model.preferences.brandNamePoints * 0.9), weight: .semibold))
+                                    .lineLimit(1)
+                                if !model.preferences.automaticCategories {
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundStyle(clearBackdrop ? Color.white.opacity(0.7) : Color.secondary)
+                                }
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+                            .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 2, y: 1)
+                            .background {
+                                if clearBackdrop { Capsule().fill(.black.opacity(0.45)) }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.preferences.automaticCategories)
+                        .accessibilityLabel(model.text(model.preferences.automaticCategories ? "分类名称" : "重命名文件夹"))
+                    }
+                }.frame(maxWidth: 320)
+            } else {
                 Text("Aplo").font(.system(size: model.preferences.brandNamePoints, weight: .semibold))
                     .padding(.horizontal, clearBackdrop ? 7 : 0)
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
                     .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 2, y: 1)
-            }.allowsHitTesting(false)
+                    .allowsHitTesting(false)
+            }
             HStack(alignment: .center) {
-                if let folder = model.openFolder, !model.isSearching {
-                    HStack(spacing: 6) {
-                        Button { model.closeFolder() } label: {
-                            Image(systemName: "chevron.left")
-                                .frame(width: 28, height: 28)
-                                .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, minHeight: 28, restingFill: false))
-                        }.buttonStyle(.plain).accessibilityLabel(model.text("返回全部应用"))
-                        if model.renamingFolderID != nil {
-                            NativeInput(text: $model.folderNameDraft, placeholder: "文件夹名称", focusGeneration: 0,
-                                identifier: "folder-title", language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
-                                .frame(width: 170, height: 30)
-                        } else {
-                            Button { model.beginRename(folder) } label: {
-                                Text(model.name(for: folder))
-                                    .font(.system(size: model.preferences.textPoints(13), weight: .medium))
-                                    .lineLimit(2)
-                                    .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 1.5, y: 1)
-                            }.buttonStyle(.plain).disabled(model.preferences.automaticCategories)
-                                .accessibilityLabel(model.text(model.preferences.automaticCategories ? "分类名称" : "重命名文件夹"))
+                if model.openFolder != nil && !model.isSearching {
+                    Button { model.closeFolder() } label: {
+                        HStack(alignment: .center, spacing: 4) {
+                            Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
+                            Text(model.text("返回")).font(.system(size: 12.5, weight: .medium))
                         }
+                        .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 10, minHeight: 28, restingFill: clearBackdrop))
                     }
-                    .padding(.horizontal, clearBackdrop ? 6 : 0)
-                    .padding(.vertical, clearBackdrop ? 2 : 0)
-                    .background {
-                        if clearBackdrop { Capsule().fill(.black.opacity(0.45)) }
-                    }
+                    .buttonStyle(.plain)
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                    .frame(maxWidth: 240, alignment: .leading)
+                    .accessibilityLabel(model.text("返回全部应用"))
                 }
                 Spacer()
                 HStack(spacing: 4) {
@@ -589,44 +642,90 @@ struct LauncherView: View {
     }
 
     private var pagination: some View {
-        HStack(spacing: 10) {
-            Button { model.changePage(by: -1) } label: { Image(systemName: model.navigationDirection == .vertical ? "chevron.up" : "chevron.left").frame(width: 20, height: 22) }
-                .buttonStyle(.plain).disabled(model.pageIndex == 0).accessibilityLabel(model.text("上一页"))
+        HStack(alignment: .center, spacing: 8) {
+            Button { model.changePage(by: -1) } label: {
+                Image(systemName: model.navigationDirection == .vertical ? "chevron.up" : "chevron.left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 24, height: 24)
+                    .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, minHeight: 24, restingFill: false))
+            }
+            .buttonStyle(.plain)
+            .disabled(model.pageIndex == 0)
+            .opacity(model.pageIndex == 0 ? 0.35 : 1)
+            .accessibilityLabel(model.text("上一页"))
             if model.pageCount > 0 {
                 ForEach(visiblePageRange, id: \.self) { page in
                     Button { model.requestPage(page) } label: {
-                        Capsule().fill(page == model.pageIndex ? model.accentColor : Color.primary.opacity(0.20))
-                            // The active pill expands instead of jumping, so the eye can
-                            // follow the page change without counting dots.
-                            .frame(width: page == model.pageIndex ? 14 : 6, height: 6)
+                        Capsule()
+                            .fill(page == model.pageIndex
+                                  ? model.accentColor
+                                  : (clearBackdrop ? Color.white.opacity(0.38) : Color.primary.opacity(0.22)))
+                            .frame(width: page == model.pageIndex ? 16 : 6, height: 6)
                             .animation(model.preferences.animationsEnabled && !reduceMotion
                                        ? .spring(response: 0.28, dampingFraction: 0.8) : nil,
                                        value: model.pageIndex)
-                            .frame(width: 28, height: 24).contentShape(Rectangle())
+                            .frame(width: 24, height: 24).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel(model.pageTitle(page))
                         .accessibilityAddTraits(page == model.pageIndex ? .isSelected : [])
                         .overlay { if model.canOrganize { NativePageDropTarget(model: model, page: page) } }
                 }
             }
             if model.pageCount > 7 {
-                Text("\(model.pageIndex + 1)/\(model.pageCount)").font(.system(size: model.preferences.textPoints(10), design: .monospaced)).foregroundStyle(.secondary)
+                Text("\(model.pageIndex + 1)/\(model.pageCount)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(clearBackdrop ? Color.white.opacity(0.82) : Color.secondary)
             }
-            Button { model.changePage(by: 1) } label: { Image(systemName: model.navigationDirection == .vertical ? "chevron.down" : "chevron.right").frame(width: 20, height: 22) }
-                .buttonStyle(.plain).disabled(model.pageIndex == model.pageCount - 1).accessibilityLabel(model.text("下一页"))
+            Button { model.changePage(by: 1) } label: {
+                Image(systemName: model.navigationDirection == .vertical ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 24, height: 24)
+                    .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, minHeight: 24, restingFill: false))
+            }
+            .buttonStyle(.plain)
+            .disabled(model.pageIndex == model.pageCount - 1)
+            .opacity(model.pageIndex == model.pageCount - 1 ? 0.35 : 1)
+            .accessibilityLabel(model.text("下一页"))
             if model.canOrganize {
                 if model.openFolderID == nil && !model.customGridEnabled {
-                    Text(model.text("新一页")).font(.system(size: model.preferences.textPoints(10))).foregroundStyle(.secondary)
-                        .padding(.horizontal, 7).padding(.vertical, 4)
-                        .background(.primary.opacity(0.05), in: Capsule())
+                    Text(model.text("新一页")).font(.system(size: 11))
+                        .foregroundStyle(clearBackdrop ? Color.white.opacity(0.88) : Color.secondary)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(clearBackdrop ? .white.opacity(0.14) : .primary.opacity(0.06), in: Capsule())
                         .overlay { NativePageDropTarget(model: model, page: model.browsingLayout.pages.count) }
                 } else if model.openFolderID != nil {
-                    Text(model.text("拖到此处移出文件夹")).font(.system(size: model.preferences.textPoints(10))).foregroundStyle(.secondary)
-                        .padding(.horizontal, 7).padding(.vertical, 4)
-                        .background(.primary.opacity(0.05), in: Capsule())
+                    Text(model.text("拖到此处移出文件夹")).font(.system(size: 11))
+                        .foregroundStyle(clearBackdrop ? Color.white.opacity(0.88) : Color.secondary)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(clearBackdrop ? .white.opacity(0.14) : .primary.opacity(0.06), in: Capsule())
                         .overlay { NativePageDropTarget(model: model, page: model.rootDisplayPages.count - 1) }
                 }
             }
-        }.foregroundStyle(.secondary).frame(maxWidth: .infinity).frame(height: 24)
+        }
+        .padding(.horizontal, clearBackdrop ? 10 : 0)
+        .padding(.vertical, clearBackdrop ? 2 : 0)
+        .background {
+            if clearBackdrop { Capsule().fill(.black.opacity(0.48)) }
+        }
+        .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
+        .frame(maxWidth: .infinity)
+        .frame(height: 28)
+    }
+}
 
+private struct OrganizeToolbarStatus: View {
+    let model: LauncherModel
+    @ObservedObject var status: DragStatusPresentation
+    let clearBackdrop: Bool
+    var body: some View {
+        let detail = model.usesFreePlacement
+            ? "拖动图标自由放置 · 整理菜单可返回网格"
+            : (status.hint ?? (model.openFolder == nil ? "拖到图标中心分组，边缘排序" : "拖放排序 · 右键可移出文件夹"))
+        HStack(alignment: .center, spacing: 6) {
+            Circle().fill(model.accentColor).frame(width: 6, height: 6)
+            Text(model.text("正在整理")).fontWeight(.semibold)
+            Text("·").foregroundStyle(clearBackdrop ? Color.white.opacity(0.55) : Color.secondary)
+            Text(model.text(detail))
+                .foregroundStyle(clearBackdrop ? Color.white.opacity(0.85) : Color.secondary)
+        }.lineLimit(1).padding(.leading, 6)
     }
 }

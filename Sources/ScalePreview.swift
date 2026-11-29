@@ -49,7 +49,6 @@ struct ScalePreview: View {
                     model.updatePreferences { $0.iconScalePercent = iconPercent; $0.textScalePercent = textPercent }
                     dismiss()
                 }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
-                    .foregroundStyle(Color(nsColor: .windowBackgroundColor))
             }
         }.font(.system(size: 13)).padding(26).frame(width: 740)
             .tint(model.accentColor)
@@ -90,35 +89,60 @@ struct PreviewAppIcon: View {
 
 struct AppearanceLivePreview: View {
     @ObservedObject var model: LauncherModel
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var body: some View {
         let preferences = model.preferences
-        let iconSize = preferences.iconPoints(fullscreen: model.isFullscreen) * 0.72
+        let iconSize = min(56, preferences.iconPoints(fullscreen: model.isFullscreen) * 0.68)
         let clearBackdrop = preferences.backgroundTransparency > 0.7 && !reduceTransparency
-        HStack(spacing: 10) {
-            ForEach(Array(model.apps.prefix(3))) { app in
-                VStack(spacing: 6) {
-                    PreviewAppIcon(model: model, app: app)
-                        .frame(width: iconSize, height: iconSize)
-                    if preferences.showNames {
-                        Text(app.name).font(model.applicationLabelFont).foregroundStyle(model.applicationLabelColor)
-                            .lineLimit(1)
-                            .shadow(color: clearBackdrop
-                                    ? LauncherModel.applicationLabelShadow(color: preferences.labelColor, hex: preferences.labelColorHex) : .clear,
-                                    radius: 1, y: 1)
-                    }
-                }.frame(maxWidth: .infinity)
+        ZStack {
+            // Simulated desktop wallpaper backdrop so transparency & glass adjustments are clearly visible.
+            LinearGradient(
+                colors: scheme == .dark
+                    ? [Color(red: 0.11, green: 0.20, blue: 0.34), Color(red: 0.22, green: 0.14, blue: 0.30), Color(red: 0.09, green: 0.24, blue: 0.24)]
+                    : [Color(red: 0.72, green: 0.85, blue: 0.98), Color(red: 0.86, green: 0.80, blue: 0.96), Color(red: 0.75, green: 0.92, blue: 0.88)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(model.accentColor.opacity(scheme == .dark ? 0.30 : 0.25))
+                .frame(width: 96, height: 96)
+                .blur(radius: 18)
+                .offset(x: -48, y: -22)
+
+            HStack(spacing: 10) {
+                ForEach(Array(model.apps.prefix(3))) { app in
+                    VStack(spacing: 6) {
+                        PreviewAppIcon(model: model, app: app)
+                            .frame(width: iconSize, height: iconSize)
+                        if preferences.showNames {
+                            Text(app.name)
+                                .font(model.applicationLabelFont)
+                                .foregroundStyle(model.applicationLabelColor)
+                                .lineLimit(1)
+                                .shadow(color: clearBackdrop
+                                        ? LauncherModel.applicationLabelShadow(color: preferences.labelColor, hex: preferences.labelColorHex) : .clear,
+                                        radius: 1, y: 1)
+                        }
+                    }.frame(maxWidth: .infinity)
+                }
             }
+            .padding(.horizontal, 12).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 108)
+            .background {
+                ZStack {
+                    if preferences.backgroundStyle == .glass && !reduceTransparency { VisualEffectBackground() }
+                    Color(nsColor: .windowBackgroundColor)
+                        .opacity(preferences.backgroundStyle == .glass && !reduceTransparency ? 1 - preferences.backgroundTransparency : 1)
+                }.opacity(reduceTransparency ? 1 : 1 - preferences.backgroundTransparency)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(scheme == .dark ? 0.14 : 0.35)))
+            .shadow(color: preferences.windowShadowEnabled ? .black.opacity(0.18) : .clear, radius: 8, y: 3)
+            .padding(12)
         }
-        .padding(12).frame(maxWidth: .infinity, minHeight: 120)
-        .background {
-            ZStack {
-                if preferences.backgroundStyle == .glass && !reduceTransparency { VisualEffectBackground() }
-                Color(nsColor: .windowBackgroundColor)
-                    .opacity(preferences.backgroundStyle == .glass && !reduceTransparency ? 1 - preferences.backgroundTransparency : 1)
-            }.opacity(reduceTransparency ? 1 : 1 - preferences.backgroundTransparency)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.10)))
+        .frame(height: 168)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.primary.opacity(0.10)))
     }
 }

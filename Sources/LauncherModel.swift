@@ -12,6 +12,15 @@ final class PagePresentation: ObservableObject {
     @Published var active = false
 }
 
+/// Isolates live drop-hint text from LauncherModel so fast drags never invalidate the app grid.
+@MainActor
+final class DragStatusPresentation: ObservableObject {
+    @Published private(set) var hint: String?
+    func setHint(_ value: String?) {
+        if hint != value { hint = value }
+    }
+}
+
 /// Drag destination changes invalidate only the tiles whose appearance actually changes.
 enum TileDropIndicator: Equatable { case merge, before, after }
 
@@ -175,9 +184,9 @@ final class LauncherModel: ObservableObject {
         }
     }
     private(set) var dropTargetID: String?
-    private var currentDropHint: String?
+    let dragStatus = DragStatusPresentation()
     var dropHint: String? {
-        get { currentDropHint }
+        get { dragStatus.hint }
         set { setDropTarget(newValue == nil ? nil : dropTargetID, hint: newValue) }
     }
     private var tileFeedback: [String: TileDragFeedback] = [:]
@@ -878,9 +887,10 @@ final class LauncherModel: ObservableObject {
         endDrag()
     }
     private func setDropTarget(_ id: String?, hint: String?, indicator: TileDropIndicator? = nil) {
-        guard dropTargetID != id || currentDropHint != hint || id.flatMap({ tileFeedback[$0]?.indicator }) != indicator else { return }
+        guard dropTargetID != id || dragStatus.hint != hint || id.flatMap({ tileFeedback[$0]?.indicator }) != indicator else { return }
         let previous = dropTargetID
-        dropTargetID = id; currentDropHint = hint
+        dropTargetID = id
+        dragStatus.setHint(hint)
         if let previous, previous != id { tileFeedback[previous]?.setIndicator(nil) }
         if let id { dragFeedback(for: id).setIndicator(indicator) }
     }

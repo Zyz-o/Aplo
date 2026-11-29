@@ -57,7 +57,8 @@ struct NativeInput: NSViewRepresentable {
     func makeNSView(context: Context) -> NSTextField {
         let field = LauncherTextField(string: text)
         field.placeholderString = AppStrings.text(placeholder, language: language)
-        field.font = NSFont.systemFont(ofSize: (identifier == "folder-title" ? 17 : 15) * textScale)
+        field.font = NSFont.systemFont(ofSize: (identifier == "folder-title" ? 16 : 15) * textScale, weight: identifier == "folder-title" ? .semibold : .regular)
+        field.alignment = identifier == "folder-title" ? .center : .natural
         field.isBezeled = false
         field.drawsBackground = false
         field.focusRingType = .none
@@ -67,7 +68,8 @@ struct NativeInput: NSViewRepresentable {
         return field
     }
     func updateNSView(_ field: NSTextField, context: Context) {
-        field.font = NSFont.systemFont(ofSize: (identifier == "folder-title" ? 17 : 15) * textScale)
+        field.font = NSFont.systemFont(ofSize: (identifier == "folder-title" ? 16 : 15) * textScale, weight: identifier == "folder-title" ? .semibold : .regular)
+        field.alignment = identifier == "folder-title" ? .center : .natural
         field.placeholderString = AppStrings.text(placeholder, language: language)
         field.setAccessibilityLabel(AppStrings.text(identifier == "folder-title" ? "文件夹名称" : "搜索应用", language: language))
         context.coordinator.text = $text

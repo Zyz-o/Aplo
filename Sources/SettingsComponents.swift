@@ -8,46 +8,47 @@ struct SettingsSidebar: View {
     @Binding var query: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(nsImage: appIcon).resizable().frame(width: 24, height: 24)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 9) {
+                Image(nsImage: appIcon).resizable().frame(width: 26, height: 26)
                     .accessibilityHidden(true)
-                Text("Aplo").font(.system(size: model.preferences.textPoints(15), weight: .semibold))
-            }.padding(.horizontal, 6)
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.caption).foregroundStyle(.secondary)
-                TextField(model.text("搜索设置"), text: $query).textFieldStyle(.plain)
+                Text("Aplo").font(.system(size: 16, weight: .semibold))
+            }.padding(.horizontal, 6).padding(.top, 2)
+            HStack(alignment: .center, spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
+                TextField(model.text("搜索设置"), text: $query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12.5))
                 if !query.isEmpty {
                     Button { query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").font(.caption).foregroundStyle(.tertiary)
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 12)).foregroundStyle(.tertiary)
                     }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.primary.opacity(0.12)))
+            .padding(.horizontal, 9).frame(height: 28)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.12)))
             ScrollView {
-                VStack(spacing: 2) {
+                VStack(spacing: 3) {
                     ForEach(SettingsCategory.allCases, id: \.self) { section in
                         Button {
                             if model.recordingShortcut { model.cancelRecording() }
                             category = section
                         } label: {
-                            HStack(spacing: 8) {
+                            HStack(alignment: .center, spacing: 9) {
                                 Image(systemName: section.icon)
-                                    .frame(width: 18)
+                                    .font(.system(size: 13, weight: .medium))
+                                    .frame(width: 18, height: 18, alignment: .center)
                                     .foregroundStyle(section == category ? model.accentColor : .secondary)
                                 Text(model.text(section.title))
-                                    .fontWeight(section == category ? .semibold : .regular)
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .font(.system(size: 13, weight: section == category ? .semibold : .regular))
+                                    .lineLimit(1)
                                 Spacer(minLength: 0)
                             }
-                            .font(.system(size: model.preferences.textPoints(13)))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .background(section == category ? model.accentColor.opacity(0.14) : .clear,
-                                        in: RoundedRectangle(cornerRadius: 7))
+                            .padding(.horizontal, 9)
+                            .frame(minHeight: 31)
+                            .background(section == category ? model.accentColor.opacity(0.15) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                             .accessibilityLabel(model.text(section.title) + " · " + model.text("设置"))
@@ -56,7 +57,7 @@ struct SettingsSidebar: View {
                 }
             }.scrollIndicators(.automatic)
             Text(model.text("设置自动保存"))
-                .font(.system(size: model.preferences.textPoints(10)))
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6)
         }
@@ -76,42 +77,108 @@ struct SettingsGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon).frame(width: 18, height: 18).accessibilityHidden(true)
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(model.accentColor)
+                    .frame(width: 18, height: 18, alignment: .center)
+                    .accessibilityHidden(true)
                 Text(model.text(title))
+                    .font(.system(size: 14, weight: .semibold))
             }
-                .font(.system(size: model.preferences.textPoints(14), weight: .semibold))
-            content.font(.system(size: model.preferences.textPoints(12)))
+            // Keep standard macOS 13pt metrics inside native AppKit-backed controls so
+            // popup and segmented labels remain vertically centered inside their cells.
+            content.font(.system(size: 13)).controlSize(.regular)
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: .controlBackgroundColor),
-                    in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10)
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
             .strokeBorder(highlighted ? model.accentColor : .primary.opacity(0.08), lineWidth: highlighted ? 2 : 1))
         .id(title)
     }
 }
 
+struct SettingsDivider: View {
+    var body: some View {
+        Rectangle().fill(.primary.opacity(0.07)).frame(height: 1)
+    }
+}
+
 struct SettingsFormRow<Control: View>: View {
     let title: String
+    var controlWidth: CGFloat? = nil
     let control: Control
-    init(_ title: String, @ViewBuilder control: () -> Control) {
+    init(_ title: String, controlWidth: CGFloat? = nil, @ViewBuilder control: () -> Control) {
         self.title = title
+        self.controlWidth = controlWidth
         self.control = control()
     }
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) {
-                Text(title).fixedSize()
-                Spacer(minLength: 12)
-                control.frame(width: 240)
-            }
+            HStack(alignment: .center, spacing: 16) {
+                Text(title)
+                    .font(.system(size: 13))
+                    .fixedSize()
+                Spacer(minLength: 16)
+                if let controlWidth {
+                    control.frame(width: controlWidth, alignment: .trailing)
+                } else {
+                    control.fixedSize(horizontal: true, vertical: false)
+                }
+            }.frame(minHeight: 28)
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).fixedSize(horizontal: false, vertical: true)
-                control.frame(maxWidth: .infinity)
+                Text(title).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+                control.frame(maxWidth: .infinity, alignment: .leading)
             }
         }.frame(maxWidth: .infinity)
+    }
+}
+
+/// Pure SwiftUI segmented control with guaranteed horizontal & vertical text centering
+/// and compact sizing instead of full-width AppKit segmented bars.
+struct SettingsSegmentedPicker<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+    let accentColor: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                let selected = selection == option.0
+                Button {
+                    selection = option.0
+                } label: {
+                    Text(option.1)
+                        .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? .primary : .secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .frame(minWidth: 54, maxHeight: .infinity, alignment: .center)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(accentColor.opacity(0.20))
+                                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .strokeBorder(accentColor.opacity(0.55), lineWidth: 1))
+                            }
+                        }
+                        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .frame(height: 28)
+        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.primary.opacity(0.09)))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
 
@@ -119,10 +186,10 @@ struct SettingsValueBadge: View {
     let text: String
     var body: some View {
         Text(text).font(.system(size: 12, weight: .medium, design: .monospaced)).monospacedDigit().lineLimit(1)
-            .frame(minWidth: 48, minHeight: 24)
-            .padding(.horizontal, 4)
-            .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.10)))
+            .frame(minWidth: 50, minHeight: 24, alignment: .center)
+            .padding(.horizontal, 5)
+            .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.primary.opacity(0.10)))
     }
 }
 
@@ -140,23 +207,25 @@ struct ShortcutKeycaps: View {
         return result
     }
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(alignment: .center, spacing: 5) {
             if model.recordingShortcut {
-                Text(model.text("请按下新快捷键…")).padding(.horizontal, 10)
+                Text(model.text("请按下新快捷键…"))
+                    .font(.system(size: 13, weight: .medium))
+                    .padding(.horizontal, 10)
             } else {
                 ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
-                    Text(key).font(.system(size: model.preferences.textPoints(14), weight: .medium))
-                        .frame(minWidth: 28, minHeight: 32)
-                        .padding(.horizontal, 5)
-                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.16)))
+                    Text(key).font(.system(size: 13.5, weight: .medium))
+                        .frame(minWidth: 28, minHeight: 30, alignment: .center)
+                        .padding(.horizontal, 6)
+                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.primary.opacity(0.16)))
                         .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
                 }
             }
         }
-        .frame(minHeight: 36).padding(6)
-        .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9)
+        .frame(minHeight: 34).padding(5)
+        .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
             .strokeBorder(model.recordingShortcut ? model.accentColor.opacity(glowing ? 1 : 0.4) : .clear, lineWidth: 2))
         .onChange(of: model.recordingShortcut) { recording in
             glowing = false

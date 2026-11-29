@@ -10,28 +10,86 @@ struct HiddenApplicationsView: View {
         return (model.apps.map { ($0.id, $0.name) } + missing).filter { (!onlyHidden || model.preferences.hiddenAppIDs.contains($0.0)) && (query.isEmpty || $0.1.localizedCaseInsensitiveContains(query)) }
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(model.text("隐藏仅影响显示和搜索，原分组及位置会保留。"))
-                .font(.callout).foregroundStyle(.secondary)
-            TextField(model.text("搜索应用"), text: $query).textFieldStyle(.roundedBorder)
-            HStack {
-                Text(model.text("隐藏应用") + "：\(model.preferences.hiddenAppIDs.count)").foregroundStyle(.secondary)
-                Spacer()
-                Toggle(model.text("仅看已隐藏"), isOn: $onlyHidden).toggleStyle(.checkbox)
-                Button(model.text("显示全部应用")) { model.showAllApplications() }.disabled(model.preferences.hiddenAppIDs.isEmpty || model.importInProgress)
-            }
-            LazyVStack(spacing: 8) {
-                ForEach(applications, id: \.0) { id, name in
-                    HStack {
-                        if let app = model.app(for: id) { PreviewAppIcon(model: model, app: app).frame(width: 28, height: 28) }
-                        else { Image(systemName: "app.dashed").frame(width: 28, height: 28).foregroundStyle(.secondary) }
-                        Text(name).lineLimit(1)
-                        Spacer()
-                        Button(model.text(model.preferences.hiddenAppIDs.contains(id) ? "显示应用" : "隐藏应用")) {
-                            model.setAppHidden(id, hidden: !model.preferences.hiddenAppIDs.contains(id))
-                        }.disabled(model.importInProgress)
-                    }.padding(.vertical, 5)
+                .font(.system(size: 11.5)).foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 10) {
+                HStack(alignment: .center, spacing: 6) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
+                    TextField(model.text("搜索应用"), text: $query)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12.5))
+                    if !query.isEmpty {
+                        Button { query = "" } label: {
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 12)).foregroundStyle(.tertiary)
+                        }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
+                    }
                 }
+                .padding(.horizontal, 9).frame(height: 28)
+                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.10)))
+
+                Toggle(model.text("仅看已隐藏"), isOn: $onlyHidden)
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 12.5))
+                    .fixedSize()
+            }
+            HStack(alignment: .center) {
+                Text(model.text("隐藏应用") + "：\(model.preferences.hiddenAppIDs.count)")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                Spacer()
+                Button(model.text("显示全部应用")) { model.showAllApplications() }
+                    .controlSize(.small)
+                    .disabled(model.preferences.hiddenAppIDs.isEmpty || model.importInProgress)
+            }
+            if applications.isEmpty {
+                Text(model.text("没有匹配的应用"))
+                    .font(.system(size: 12.5)).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 20)
+                    .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(applications.enumerated()), id: \.element.0) { index, entry in
+                            let id = entry.0, name = entry.1
+                            let isHidden = model.preferences.hiddenAppIDs.contains(id)
+                            if index > 0 { SettingsDivider() }
+                            HStack(alignment: .center, spacing: 10) {
+                                if let app = model.app(for: id) {
+                                    PreviewAppIcon(model: model, app: app)
+                                        .frame(width: 26, height: 26)
+                                        .opacity(isHidden ? 0.48 : 1)
+                                } else {
+                                    Image(systemName: "app.dashed")
+                                        .frame(width: 26, height: 26)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Text(name)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(isHidden ? .secondary : .primary)
+                                    .lineLimit(1)
+                                if isHidden {
+                                    Text(model.text("已隐藏"))
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 6).padding(.vertical, 2)
+                                        .background(.primary.opacity(0.07), in: Capsule())
+                                }
+                                Spacer()
+                                Button(model.text(isHidden ? "显示应用" : "隐藏应用")) {
+                                    model.setAppHidden(id, hidden: !isHidden)
+                                }
+                                .controlSize(.small)
+                                .disabled(model.importInProgress)
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 7)
+                        }
+                    }
+                }
+                .frame(maxHeight: 300)
+                .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.primary.opacity(0.08)))
             }
         }
     }
@@ -45,8 +103,8 @@ struct BackupHistoryView: View {
     @State private var busy = false
     @State private var status = ""
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
                 Button(model.text("保存快照")) { saveSnapshot() }
                 Button(model.text("刷新列表")) { Task { await reload() } }
                 Spacer()
@@ -54,21 +112,44 @@ struct BackupHistoryView: View {
                     .disabled(records.filter(\.automatic).count <= 20)
             }.disabled(busy || model.importInProgress)
             Text(model.text("保留最近 20 份自动备份；手动快照不参与清理。旧备份移至废纸篓。"))
-                .font(.callout).foregroundStyle(.secondary)
-            if !status.isEmpty { Text(status).font(.callout).foregroundStyle(.secondary) }
-            if records.isEmpty { Text(model.text("暂无备份历史")).foregroundStyle(.secondary) }
-            LazyVStack(spacing: 10) {
-                ForEach(records) { record in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack { Text(record.date, style: .date); Text(record.date, style: .time) }
-                            Text(model.text(record.automatic ? "自动备份" : "手动备份") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.bytes), countStyle: .file))
-                                .font(.caption).foregroundStyle(.secondary)
+                .font(.system(size: 11.5)).foregroundStyle(.secondary)
+            if !status.isEmpty { Text(status).font(.system(size: 12)).foregroundStyle(.secondary) }
+            if records.isEmpty {
+                Text(model.text("暂无备份历史"))
+                    .font(.system(size: 12.5)).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 18)
+                    .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
+                            if index > 0 { SettingsDivider() }
+                            HStack(alignment: .center, spacing: 10) {
+                                Image(systemName: record.automatic ? "clock.arrow.circlepath" : "bookmark.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(record.automatic ? Color.secondary : model.accentColor)
+                                    .frame(width: 20, alignment: .center)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(record.date, style: .date)
+                                        Text(record.date, style: .time)
+                                    }.font(.system(size: 12.5, weight: .medium))
+                                    Text(model.text(record.automatic ? "自动备份" : "手动备份") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.bytes), countStyle: .file))
+                                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button(model.text("预览与恢复")) { preview = record }
+                                    .controlSize(.small)
+                                    .disabled(model.importInProgress)
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 8)
                         }
-                        Spacer()
-                        Button(model.text("预览与恢复")) { preview = record }.disabled(model.importInProgress)
                     }
                 }
+                .frame(maxHeight: 280)
+                .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.primary.opacity(0.08)))
             }
         }
         .task { await reload() }
@@ -162,18 +243,38 @@ private struct BackupPreviewView: View {
         let items = profile.pages.flatMap { $0 }
         let folders = items.filter { $0.kind == .folder }
         let count = items.reduce(0) { $0 + ($1.kind == .folder ? $1.children.count : 1) }
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
-            Text("\(count) " + model.text("个应用") + " · \(folders.count) " + model.text("个文件夹") + " · \(profile.pages.count) " + model.text("页"))
-                .foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 5) {
-                ForEach(Array(items.prefix(6))) { item in
-                    if item.kind == .folder { Text("▦ " + (item.title ?? model.text("新建文件夹")) + " (\(item.children.count))").lineLimit(1) }
-                    else { Text(model.app(for: item.appID ?? "")?.name ?? item.appID ?? item.id).lineLimit(1) }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                Text(title).font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Text("\(count) " + model.text("个应用") + " · \(folders.count) " + model.text("个文件夹") + " · \(profile.pages.count) " + model.text("页"))
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 7) {
+                ForEach(Array(items.prefix(8))) { item in
+                    HStack(alignment: .center, spacing: 7) {
+                        if item.kind == .folder {
+                            Image(systemName: "square.grid.2x2")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(model.accentColor)
+                                .frame(width: 20, height: 20)
+                                .background(model.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            Text((item.title ?? model.text("新建文件夹")) + " (\(item.children.count))").lineLimit(1)
+                        } else if let id = item.appID, let app = model.app(for: id) {
+                            PreviewAppIcon(model: model, app: app).frame(width: 20, height: 20)
+                            Text(app.name).lineLimit(1)
+                        } else {
+                            Image(systemName: "app.dashed").frame(width: 20, height: 20).foregroundStyle(.secondary)
+                            Text(item.appID ?? item.id).lineLimit(1)
+                        }
+                    }.font(.system(size: 12.5))
                 }
-            }.font(.callout)
-            if items.count > 6 { Text("…").foregroundStyle(.secondary) }
+            }
+            if items.count > 8 { Text("…").font(.system(size: 12)).foregroundStyle(.secondary) }
         }
+        .padding(12)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
     }
 }
 

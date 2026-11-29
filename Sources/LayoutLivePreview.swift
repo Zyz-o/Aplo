@@ -29,13 +29,19 @@ struct LayoutLivePreview: View {
         let rowHeight = iconSize + labelHeight + 18
         let gridHeight = CGFloat(sampleRows) * (rowHeight + spacing) - spacing
 
-        VStack(alignment: .leading, spacing: 8) {
-            Picker(model.text("布局预览"), selection: $fullscreen) {
-                Text(model.text("小窗口")).tag(false)
-                Text(model.text("全屏")).tag(true)
-            }.pickerStyle(.segmented)
-            Text(model.text("列数") + " \(columns)")
-                .font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center) {
+                Text(model.text("布局预览") + " · " + model.text("列数") + " \(columns)")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                SettingsSegmentedPicker(
+                    title: model.text("布局预览"),
+                    selection: $fullscreen,
+                    options: [(false, model.text("小窗口")), (true, model.text("全屏"))],
+                    accentColor: model.accentColor
+                )
+            }
             if samples.isEmpty {
                 Text(model.text("没有找到已安装的应用")).font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 48)

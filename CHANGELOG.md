@@ -1,3 +1,14 @@
+# 3.17.4 — 2026-11-29
+
+- Refresh the launcher, settings controls, app inspector, backup previews, and page organizer.
+- Add Command-1 through Command-9 quick launch, recent-app management, and slash command suggestions with Chinese aliases.
+- Preserve folder edits when switching from automatic grouping, and improve layout saving and installer checks.
+
+<!-- summary-zh -->
+- 调整启动台、设置控件、应用速览、备份预览和页面排序的界面。
+- 支持 ⌘1–⌘9 快速启动、最近使用管理和带中文别名的斜杠命令提示。
+- 自动分类可转为手动文件夹并撤销，改进布局保存与安装校验。
+
 # 3.17.3 — 2026-11-10
 
 - Unify settings cards, keycap shortcuts, numeric badges, and adaptive control rows.
