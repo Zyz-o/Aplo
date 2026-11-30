@@ -328,6 +328,7 @@ final class LauncherModel: ObservableObject {
         guard !recentIDs.isEmpty else { return }
         preferencesStore.defaults.removeObject(forKey: "aplo.recentLaunchIDs.v1")
         recentLaunchIDs = []
+        if showingSettings { message = .notice("最近使用记录已清空。") }
     }
     func isSystemItem(_ item: LayoutItem) -> Bool {
         if let id = item.appID { return lookup[id]?.isSystemApplication == true }
@@ -656,7 +657,7 @@ final class LauncherModel: ObservableObject {
             if isFullscreen { $0.arrangement = arrangement } else { $0.compactArrangement = arrangement }
             $0.automaticCategories = false
         }
-        beginEditing()
+        if !showingSettings { beginEditing() }
     }
     func freePositionKey(_ id: String) -> String {
         (openFolderID ?? "root") + ":" + preferences.pagingDirection.rawValue + ":" + id

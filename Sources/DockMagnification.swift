@@ -266,20 +266,28 @@ final class PointerSurface: NSView {
     static func applicationLabelFont(_ preferences: LauncherPreferences) -> Font {
         let size = preferences.textPoints(14)
         return LabelFontCache.resolve(key: "\(preferences.labelFontFamily)|\(preferences.labelWeight)|\(size)") {
-        let weight: Font.Weight
-        let nativeWeight: Int
-        switch preferences.labelWeight {
-        case .light: weight = .light; nativeWeight = 3
-        case .regular: weight = .regular; nativeWeight = 5
-        case .medium: weight = .medium; nativeWeight = 6
-        case .semibold: weight = .semibold; nativeWeight = 8
-        case .bold: weight = .bold; nativeWeight = 9
-        }
-        if !preferences.labelFontFamily.isEmpty,
-           let font = NSFontManager.shared.font(withFamily: preferences.labelFontFamily, traits: [], weight: nativeWeight, size: size) {
-            return .custom(font.fontName, size: size)
-        }
-        return .system(size: size, weight: weight)
+            let weight: Font.Weight
+            let nativeWeight: Int
+            switch preferences.labelWeight {
+            case .light: weight = .light; nativeWeight = 3
+            case .regular: weight = .regular; nativeWeight = 5
+            case .medium: weight = .medium; nativeWeight = 6
+            case .semibold: weight = .semibold; nativeWeight = 8
+            case .bold: weight = .bold; nativeWeight = 9
+            }
+            let family = preferences.labelFontFamily
+            if !family.isEmpty {
+                if let exact = NSFontManager.shared.font(withFamily: family, traits: [], weight: nativeWeight, size: size) {
+                    return Font(exact as CTFont)
+                }
+                let fallback = NSFontManager.shared.font(withFamily: family, traits: [], weight: 5, size: size)
+                    ?? (NSFontManager.shared.availableMembers(ofFontFamily: family)?.first?.first as? String).flatMap { NSFont(name: $0, size: size) }
+                    ?? NSFont(name: family, size: size)
+                if let fallback {
+                    return Font(fallback as CTFont).weight(weight)
+                }
+            }
+            return .system(size: size, weight: weight)
         }
     }
     var applicationLabelColor: Color { Self.applicationLabelColor(preferences) }

@@ -7,6 +7,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let model: LauncherModel
     private let defaults: UserDefaults
 
+    private static let canvasBackgroundColor = NSColor(name: nil) { appearance in
+        let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return isDark
+            ? NSColor(srgbRed: 0.086, green: 0.096, blue: 0.118, alpha: 1)
+            : NSColor(srgbRed: 0.953, green: 0.961, blue: 0.978, alpha: 1)
+    }
+
     init(model: LauncherModel, defaults: UserDefaults) {
         self.model = model
         self.defaults = defaults
@@ -15,6 +22,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                               backing: .buffered, defer: false)
         super.init(window: window)
         window.isReleasedWhenClosed = false
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = Self.canvasBackgroundColor
         window.minSize = NSSize(width: 780, height: 560)
         window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         let hosting = NSHostingView(rootView: SettingsView(model: model))
@@ -50,6 +59,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     func windowDidResize(_ notification: Notification) { saveFrame() }
     func windowDidMove(_ notification: Notification) { saveFrame() }
+    func windowDidResignKey(_ notification: Notification) {
+        if model.recordingShortcut { model.cancelRecording() }
+    }
     private func saveFrame() {
         if let window { defaults.set(NSStringFromRect(window.frame), forKey: "aplo.settingsWindow.frame") }
     }

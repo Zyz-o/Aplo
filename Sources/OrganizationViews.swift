@@ -3,51 +3,103 @@ import SwiftUI
 
 struct HiddenApplicationsView: View {
     @ObservedObject var model: LauncherModel
+    @Environment(\.colorScheme) private var scheme
+    @FocusState private var searchFocused: Bool
     @State private var query = ""
     @State private var onlyHidden = false
+
     private var applications: [(String, String)] {
         let missing = model.preferences.hiddenAppIDs.subtracting(model.apps.map(\.id)).sorted().map { ($0, $0) }
-        return (model.apps.map { ($0.id, $0.name) } + missing).filter { (!onlyHidden || model.preferences.hiddenAppIDs.contains($0.0)) && (query.isEmpty || $0.1.localizedCaseInsensitiveContains(query)) }
+        return (model.apps.map { ($0.id, $0.name) } + missing).filter {
+            (!onlyHidden || model.preferences.hiddenAppIDs.contains($0.0))
+                && (query.isEmpty || $0.1.localizedCaseInsensitiveContains(query))
+        }
     }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 11) {
             Text(model.text("隐藏仅影响显示和搜索，原分组及位置会保留。"))
-                .font(.system(size: 11.5)).foregroundStyle(.secondary)
-            HStack(alignment: .center, spacing: 10) {
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+
+            HStack(alignment: .center, spacing: 8) {
                 HStack(alignment: .center, spacing: 6) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(searchFocused ? model.accentColor : .secondary)
                     TextField(model.text("搜索应用"), text: $query)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
+                        .focused($searchFocused)
                     if !query.isEmpty {
                         Button { query = "" } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 12)).foregroundStyle(.tertiary)
-                        }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(model.text("清空搜索"))
                     }
                 }
-                .padding(.horizontal, 9).frame(height: 28)
-                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.10)))
+                .padding(.horizontal, 10)
+                .frame(height: 29)
+                .background(
+                    scheme == .dark ? Color.white.opacity(0.055) : Color.black.opacity(0.04),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            searchFocused ? model.accentColor.opacity(0.65) : .primary.opacity(0.11),
+                            lineWidth: searchFocused ? 1.5 : 1
+                        )
+                )
 
-                Toggle(model.text("仅看已隐藏"), isOn: $onlyHidden)
-                    .toggleStyle(.checkbox)
-                    .font(.system(size: 12.5))
-                    .fixedSize()
+                Button {
+                    onlyHidden.toggle()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: onlyHidden ? "checkmark.circle.fill" : "line.3.horizontal.decrease.circle")
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Text(model.text("仅看已隐藏"))
+                    }
+                }
+                .settingsButton(onlyHidden ? .accent(model.accentColor) : .secondary)
+                .fixedSize()
             }
+
             HStack(alignment: .center) {
-                Text(model.text("隐藏应用") + "：\(model.preferences.hiddenAppIDs.count)")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                SettingsStatusPill(
+                    text: model.text("隐藏应用") + "：\(model.preferences.hiddenAppIDs.count)",
+                    icon: "eye.slash",
+                    tint: model.preferences.hiddenAppIDs.isEmpty ? nil : model.accentColor
+                )
                 Spacer()
-                Button(model.text("显示全部应用")) { model.showAllApplications() }
-                    .controlSize(.small)
-                    .disabled(model.preferences.hiddenAppIDs.isEmpty || model.importInProgress)
+                Button {
+                    model.showAllApplications()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "eye").font(.system(size: 10.5, weight: .semibold))
+                        Text(model.text("显示全部应用"))
+                    }
+                }
+                .settingsButton(.secondary, compact: true)
+                .disabled(model.preferences.hiddenAppIDs.isEmpty || model.importInProgress)
             }
+
             if applications.isEmpty {
-                Text(model.text("没有匹配的应用"))
-                    .font(.system(size: 12.5)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-                    .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                VStack(spacing: 6) {
+                    Image(systemName: onlyHidden ? "eye" : "magnifyingglass")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(.tertiary)
+                    Text(model.text("没有匹配的应用"))
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 22)
+                .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -55,43 +107,59 @@ struct HiddenApplicationsView: View {
                             let id = entry.0, name = entry.1
                             let isHidden = model.preferences.hiddenAppIDs.contains(id)
                             if index > 0 { SettingsDivider() }
-                            HStack(alignment: .center, spacing: 10) {
-                                if let app = model.app(for: id) {
-                                    PreviewAppIcon(model: model, app: app)
-                                        .frame(width: 26, height: 26)
-                                        .opacity(isHidden ? 0.48 : 1)
-                                } else {
-                                    Image(systemName: "app.dashed")
-                                        .frame(width: 26, height: 26)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Text(name)
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(isHidden ? .secondary : .primary)
-                                    .lineLimit(1)
-                                if isHidden {
-                                    Text(model.text("已隐藏"))
-                                        .font(.system(size: 10.5, weight: .medium))
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 6).padding(.vertical, 2)
-                                        .background(.primary.opacity(0.07), in: Capsule())
-                                }
-                                Spacer()
-                                Button(model.text(isHidden ? "显示应用" : "隐藏应用")) {
-                                    model.setAppHidden(id, hidden: !isHidden)
-                                }
-                                .controlSize(.small)
-                                .disabled(model.importInProgress)
-                            }
-                            .padding(.horizontal, 10).padding(.vertical, 7)
+                            HiddenApplicationRow(
+                                model: model,
+                                id: id,
+                                name: name,
+                                isHidden: isHidden
+                            )
                         }
                     }
                 }
                 .frame(maxHeight: 300)
-                .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+                .background(.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.09)))
             }
         }
+    }
+}
+
+private struct HiddenApplicationRow: View {
+    @ObservedObject var model: LauncherModel
+    let id: String
+    let name: String
+    let isHidden: Bool
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            if let app = model.app(for: id) {
+                PreviewAppIcon(model: model, app: app)
+                    .frame(width: 26, height: 26)
+                    .opacity(isHidden ? 0.45 : 1)
+            } else {
+                Image(systemName: "app.dashed")
+                    .frame(width: 26, height: 26)
+                    .foregroundStyle(.secondary)
+            }
+            Text(name)
+                .font(.system(size: 13, weight: isHidden ? .regular : .medium))
+                .foregroundStyle(isHidden ? .secondary : .primary)
+                .lineLimit(1)
+            if isHidden {
+                SettingsStatusPill(text: model.text("已隐藏"), icon: "eye.slash.fill")
+            }
+            Spacer()
+            Button(model.text(isHidden ? "显示应用" : "隐藏应用")) {
+                model.setAppHidden(id, hidden: !isHidden)
+            }
+            .settingsButton(isHidden ? .accent(model.accentColor) : .secondary, compact: true)
+            .disabled(model.importInProgress)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+        .background(hovered ? Color.primary.opacity(0.04) : .clear)
+        .onHover { hovered = $0 }
     }
 }
 
@@ -102,54 +170,85 @@ struct BackupHistoryView: View {
     @State private var cleaning = false
     @State private var busy = false
     @State private var status = ""
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .center, spacing: 8) {
-                Button(model.text("保存快照")) { saveSnapshot() }
-                Button(model.text("刷新列表")) { Task { await reload() } }
+                Button {
+                    saveSnapshot()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "plus.circle.fill").font(.system(size: 11.5, weight: .semibold))
+                        Text(model.text("保存快照"))
+                    }
+                }
+                .settingsButton(.accent(model.accentColor))
+
+                Button {
+                    Task {
+                        busy = true
+                        await reload()
+                        busy = false
+                        status = model.text("备份列表已刷新。")
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .semibold))
+                        Text(model.text("刷新列表"))
+                    }
+                }
+                .settingsButton(.secondary)
+
                 Spacer()
-                Button(model.text("清理旧自动备份")) { cleaning = true }
-                    .disabled(records.filter(\.automatic).count <= 20)
-            }.disabled(busy || model.importInProgress)
+
+                Button {
+                    cleaning = true
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "trash").font(.system(size: 11, weight: .semibold))
+                        Text(model.text("清理旧自动备份"))
+                    }
+                }
+                .settingsButton(.destructive, compact: true)
+                .disabled(records.filter(\.automatic).count <= 20)
+            }
+            .disabled(busy || model.importInProgress)
+
             Text(model.text("保留最近 20 份自动备份；手动快照不参与清理。旧备份移至废纸篓。"))
-                .font(.system(size: 11.5)).foregroundStyle(.secondary)
-            if !status.isEmpty { Text(status).font(.system(size: 12)).foregroundStyle(.secondary) }
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+
+            if !status.isEmpty {
+                SettingsStatusPill(text: status, icon: "checkmark.circle.fill", tint: model.accentColor)
+            }
+
             if records.isEmpty {
-                Text(model.text("暂无备份历史"))
-                    .font(.system(size: 12.5)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 18)
-                    .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                VStack(spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(.tertiary)
+                    Text(model.text("暂无备份历史"))
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 20)
+                .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
                             if index > 0 { SettingsDivider() }
-                            HStack(alignment: .center, spacing: 10) {
-                                Image(systemName: record.automatic ? "clock.arrow.circlepath" : "bookmark.fill")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(record.automatic ? Color.secondary : model.accentColor)
-                                    .frame(width: 20, alignment: .center)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(record.date, style: .date)
-                                        Text(record.date, style: .time)
-                                    }.font(.system(size: 12.5, weight: .medium))
-                                    Text(model.text(record.automatic ? "自动备份" : "手动备份") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.bytes), countStyle: .file))
-                                        .font(.system(size: 11)).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button(model.text("预览与恢复")) { preview = record }
-                                    .controlSize(.small)
-                                    .disabled(model.importInProgress)
+                            BackupRecordRow(model: model, record: record) {
+                                preview = record
                             }
-                            .padding(.horizontal, 10).padding(.vertical, 8)
                         }
                     }
                 }
                 .frame(maxHeight: 280)
-                .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+                .background(.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.09)))
             }
         }
         .task { await reload() }
@@ -175,11 +274,13 @@ struct BackupHistoryView: View {
             Button(model.text("取消"), role: .cancel) {}
         }
     }
+
     private func reload() async {
         let store = model.store
         do { records = try await Task.detached(priority: .utility) { try store.history() }.value }
         catch { status = error.localizedDescription }
     }
+
     private func saveSnapshot() {
         busy = true
         Task {
@@ -193,17 +294,77 @@ struct BackupHistoryView: View {
     }
 }
 
+private struct BackupRecordRow: View {
+    @ObservedObject var model: LauncherModel
+    let record: LayoutBackupRecord
+    let onPreview: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill((record.automatic ? Color.primary : model.accentColor).opacity(record.automatic ? 0.07 : 0.15))
+                Image(systemName: record.automatic ? "clock.arrow.circlepath" : "bookmark.fill")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(record.automatic ? Color.secondary : model.accentColor)
+            }
+            .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(record.date, style: .date)
+                    Text(record.date, style: .time)
+                }
+                .font(.system(size: 12.5, weight: .medium))
+                Text(model.text(record.automatic ? "自动备份" : "手动备份") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.bytes), countStyle: .file))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(model.text("预览与恢复"), action: onPreview)
+                .settingsButton(.secondary, compact: true)
+                .disabled(model.importInProgress)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .background(hovered ? Color.primary.opacity(0.04) : .clear)
+        .onHover { hovered = $0 }
+    }
+}
+
 private struct BackupPreviewView: View {
     @ObservedObject var model: LauncherModel
     let record: LayoutBackupRecord
     @Environment(\.dismiss) private var dismiss
     @State private var layout: LauncherLayout?
     @State private var failure: String?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(model.text("备份预览")).font(.title2.bold())
-            HStack { Text(record.date, style: .date); Text(record.date, style: .time) }
-            Text(record.id).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.text("备份预览")).font(.system(size: 20, weight: .bold))
+                    HStack(spacing: 6) {
+                        Text(record.date, style: .date)
+                        Text(record.date, style: .time)
+                    }
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                }
+                Spacer()
+                SettingsStatusPill(
+                    text: model.text(record.automatic ? "自动备份" : "手动备份"),
+                    icon: record.automatic ? "clock.arrow.circlepath" : "bookmark.fill",
+                    tint: record.automatic ? nil : model.accentColor
+                )
+            }
+
+            Text(record.id)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+
             if let layout {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -212,23 +373,47 @@ private struct BackupPreviewView: View {
                             profile(other, title: model.text(layout.activeLayoutIsFullscreen == true ? "小窗口布局" : "全屏布局"))
                         }
                     }
-                }.frame(minHeight: 260, maxHeight: .infinity)
-            } else if let failure { Text(failure).foregroundStyle(.secondary) }
-            else { ProgressView() }
-            Text(model.text("恢复前会自动备份当前布局；扫描不完整时不会覆盖。"))
-                .font(.callout).foregroundStyle(.secondary)
-            HStack {
-                Button(model.text("取消")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Spacer()
-                Button(model.text("恢复此备份")) { model.onRestoreHistory?(record.url); dismiss() }
-                    .disabled(layout == nil || model.importInProgress || model.onRestoreHistory == nil)
+                }
+                .frame(minHeight: 260, maxHeight: .infinity)
+            } else if let failure {
+                Text(failure).foregroundStyle(.secondary)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 160)
             }
-        }.padding(24).frame(minWidth: 520, idealWidth: 600, maxWidth: .infinity, minHeight: 500, idealHeight: 620, maxHeight: .infinity)
+
+            Text(model.text("恢复前会自动备份当前布局；扫描不完整时不会覆盖。"))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+
+            HStack {
+                Button(model.text("取消")) { dismiss() }
+                    .settingsButton(.secondary)
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(model.text("恢复此备份")) {
+                    let url = record.url
+                    dismiss()
+                    DispatchQueue.main.async { model.onRestoreHistory?(url) }
+                }
+                .settingsButton(.accent(model.accentColor))
+                .keyboardShortcut(.defaultAction)
+                .disabled(layout == nil || model.importInProgress || model.onRestoreHistory == nil)
+            }
+        }
+        .padding(24)
+        .frame(minWidth: 520, idealWidth: 600, maxWidth: .infinity, minHeight: 500, idealHeight: 620, maxHeight: .infinity)
+        .background { SettingsBackdropView(accentColor: model.accentColor) }
         .background(ResizableSheet(minimum: NSSize(width: 520, height: 500)))
         .overlay(alignment: .bottomTrailing) {
             WindowResizeHandle().frame(width: 22, height: 22)
-                .background { Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 9)).foregroundStyle(.secondary).allowsHitTesting(false) }
-                .padding(3).help(model.text("拖动右下角调整窗口大小"))
+                .background {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .allowsHitTesting(false)
+                }
+                .padding(3)
+                .help(model.text("拖动右下角调整窗口大小"))
         }
         .task(id: record.id) {
             let file = record.url
@@ -239,16 +424,18 @@ private struct BackupPreviewView: View {
             } catch is CancellationError {} catch { failure = error.localizedDescription }
         }
     }
+
     private func profile(_ profile: DisplayLayoutProfile, title: String) -> some View {
         let items = profile.pages.flatMap { $0 }
         let folders = items.filter { $0.kind == .folder }
         let count = items.reduce(0) { $0 + ($1.kind == .folder ? $1.children.count : 1) }
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center) {
                 Text(title).font(.system(size: 14, weight: .semibold))
                 Spacer()
-                Text("\(count) " + model.text("个应用") + " · \(folders.count) " + model.text("个文件夹") + " · \(profile.pages.count) " + model.text("页"))
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                SettingsStatusPill(
+                    text: "\(count) " + model.text("个应用") + " · \(folders.count) " + model.text("个文件夹") + " · \(profile.pages.count) " + model.text("页")
+                )
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 7) {
                 ForEach(Array(items.prefix(8))) { item in
@@ -267,14 +454,14 @@ private struct BackupPreviewView: View {
                             Image(systemName: "app.dashed").frame(width: 20, height: 20).foregroundStyle(.secondary)
                             Text(item.appID ?? item.id).lineLimit(1)
                         }
-                    }.font(.system(size: 12.5))
+                    }
+                    .font(.system(size: 12.5))
                 }
             }
             if items.count > 8 { Text("…").font(.system(size: 12)).foregroundStyle(.secondary) }
         }
-        .padding(12)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+        .padding(13)
+        .modifier(SettingsCardSurface())
     }
 }
 

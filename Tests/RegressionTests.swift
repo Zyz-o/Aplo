@@ -271,5 +271,48 @@ import SwiftUI
         XCTAssertEqual(launcherHosting.bounds.size, NSSize(width: 960, height: 660))
     }
 
+    func testSettingsArrangementFontAndShortcutRecordingFixes() throws {
+        let (model, defaults, cleanup) = fixture(); defer { cleanup() }
+        _ = NSApplication.shared
+        model.openSettings()
+        XCTAssertTrue(model.showingSettings)
+        model.chooseArrangement(.free)
+        XCTAssertEqual(model.activeArrangement, .free)
+        XCTAssertFalse(model.preferences.automaticCategories)
+        // Choosing arrangement inside Settings must not leave icons jiggling in edit mode.
+        XCTAssertFalse(model.editing)
+        XCTAssertFalse(model.organizesExplicitly)
+
+        model.closeSettings()
+        model.chooseArrangement(.grid)
+        XCTAssertTrue(model.editing)
+        model.editing = false
+
+        // Resigning key on SettingsWindowController must cancel active shortcut recording.
+        let controller = SettingsWindowController(model: model, defaults: defaults)
+        let window = try XCTUnwrap(controller.window)
+        model.openSettings()
+        model.beginRecording()
+        XCTAssertTrue(model.recordingShortcut)
+        controller.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: window))
+        XCTAssertFalse(model.recordingShortcut)
+
+        // Clearing recent launches inside Settings posts confirmation notice.
+        model.recordRecentLaunch("com.apple.Finder")
+        model.clearRecentLaunches()
+        XCTAssertEqual(model.message?.template, "最近使用记录已清空。")
+
+        // Custom font resolution across all weights must resolve cleanly without crashing.
+        let sampleFamilies = Array(NSFontManager.shared.availableFontFamilies.prefix(8)) + ["Menlo", "Helvetica Neue", "NonexistentFontFamilyXYZ"]
+        for family in sampleFamilies {
+            for weight in LauncherLabelWeight.allCases {
+                var prefs = model.preferences
+                prefs.labelFontFamily = family
+                prefs.labelWeight = weight
+                _ = LauncherModel.applicationLabelFont(prefs)
+            }
+        }
+    }
+
 }
 #endif

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A scaled sample of the launcher grid, based on the selected window mode.
 struct LayoutLivePreview: View {
-    let model: LauncherModel
+    @ObservedObject var model: LauncherModel
     @State private var fullscreen: Bool
 
     init(model: LauncherModel) {
@@ -20,20 +20,24 @@ struct LayoutLivePreview: View {
         let columns = configuredColumns == 0
             ? LauncherGeometry.columnCount(displayWidth: displayWidth, fullscreen: fullscreen) : configuredColumns
         let configuredRows = fullscreen ? preferences.fullscreenGridRows : preferences.compactGridRows
+        let previewRows = configuredRows == 0 ? 2 : min(4, configuredRows)
         let spacing = LauncherGeometry.gridSpacing
         let tileWidth = max(1, (gridWidth - CGFloat(columns - 1) * spacing) / CGFloat(columns))
         let iconSize = min(preferences.iconPoints(fullscreen: fullscreen), max(24, tileWidth - 18))
-        let samples = Array(model.apps.prefix(columns * (configuredRows == 1 ? 1 : 2)))
+        let samples = Array(model.apps.prefix(columns * previewRows))
         let sampleRows = max(1, (samples.count + columns - 1) / columns)
-        let labelHeight = preferences.labelHeight
-        let rowHeight = iconSize + labelHeight + 18
+        let labelHeight = preferences.showNames ? preferences.labelHeight : 0
+        let rowHeight = iconSize + labelHeight + (preferences.showNames ? 18 : 8)
         let gridHeight = CGFloat(sampleRows) * (rowHeight + spacing) - spacing
+        let rowsLabel = configuredRows == 0 ? model.text("自动") : String(configuredRows)
 
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center) {
-                Text(model.text("布局预览") + " · " + model.text("列数") + " \(columns)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 8) {
+                SettingsStatusPill(
+                    text: model.text("列数") + " \(columns) · " + model.text("行数") + " \(rowsLabel)",
+                    icon: "square.grid.3x3",
+                    tint: model.accentColor
+                )
                 Spacer()
                 SettingsSegmentedPicker(
                     title: model.text("布局预览"),
@@ -43,12 +47,15 @@ struct LayoutLivePreview: View {
                 )
             }
             if samples.isEmpty {
-                Text(model.text("没有找到已安装的应用")).font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                Text(model.text("没有找到已安装的应用"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             } else {
                 GeometryReader { geometry in
-                    let scale = min(0.72, max(0, geometry.size.width - 16) / gridWidth,
-                                    max(0, geometry.size.height - 16) / gridHeight)
+                    let scale = min(0.72, max(0, geometry.size.width - 20) / gridWidth,
+                                    max(0, geometry.size.height - 16) / max(1, gridHeight))
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: spacing), count: columns),
                               alignment: .leading, spacing: spacing) {
                         ForEach(samples) { app in
@@ -56,20 +63,25 @@ struct LayoutLivePreview: View {
                                 PreviewAppIcon(model: model, app: app)
                                     .frame(width: iconSize, height: iconSize)
                                 if preferences.showNames {
-                                    Text(app.name).font(model.applicationLabelFont)
-                                        .lineLimit(2).multilineTextAlignment(.center)
+                                    Text(app.name)
+                                        .font(model.applicationLabelFont)
+                                        .foregroundStyle(model.applicationLabelColor)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.center)
                                         .frame(height: labelHeight, alignment: .top)
                                 }
-                            }.frame(width: tileWidth, height: rowHeight, alignment: .top)
+                            }
+                            .frame(width: tileWidth, height: rowHeight, alignment: .top)
                         }
                     }
                     .frame(width: gridWidth)
                     .scaleEffect(scale, anchor: .topLeading)
                     .offset(x: (geometry.size.width - gridWidth * scale) / 2, y: 8)
                 }
-                .frame(height: min(155, gridHeight * 0.72) + 16)
-                .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
-                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .frame(height: min(176, max(78, gridHeight * 0.72)) + 16)
+                .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.09)))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
             }
         }

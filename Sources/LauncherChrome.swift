@@ -7,19 +7,41 @@ struct MessageBanner: View {
     var body: some View {
       Group {
         if let message = model.message {
-            HStack(spacing: 5) {
-                if model.importInProgress { ProgressView().controlSize(.small) }
-                else { Image(systemName: "info.circle") }
-                Text(message.localized(language: model.preferences.language)).lineLimit(2)
-                Spacer(minLength: 0)
+            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            HStack(alignment: .center, spacing: 8) {
                 if model.importInProgress {
-                    Button(model.text("取消导入")) { model.onCancelImport?() }.buttonStyle(.plain)
-                } else { Button { model.message = nil } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.plain).accessibilityLabel(model.text("关闭提示")) }
-            }.font(.system(size: model.preferences.textPoints(11))).foregroundStyle(.primary)
-                .padding(9).background(model.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
-                .padding(.bottom, 6)
-                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: message.presentation == .notice ? "checkmark.circle.fill" : "info.circle.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(model.accentColor)
+                }
+                Text(message.localized(language: model.preferences.language))
+                    .lineLimit(2)
+                Spacer(minLength: 4)
+                if model.importInProgress {
+                    Button(model.text("取消导入")) { model.onCancelImport?() }
+                        .settingsButton(.secondary, compact: true)
+                } else {
+                    Button { model.message = nil } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 20, height: 20)
+                            .background(.primary.opacity(0.06), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.text("关闭提示"))
+                }
+            }
+            .font(.system(size: model.preferences.textPoints(12), weight: .medium))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(model.accentColor.opacity(0.11), in: shape)
+            .overlay(shape.strokeBorder(model.accentColor.opacity(0.28), lineWidth: 1))
+            .padding(.bottom, 4)
+            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         }
       }.animation(model.preferences.animationsEnabled && !reduceMotion ? .easeInOut(duration: LauncherGeometry.messageTransitionDuration) : nil, value: model.message)
 

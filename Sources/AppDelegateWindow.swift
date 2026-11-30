@@ -59,12 +59,17 @@ extension AppDelegate {
 
     @objc func toggleDisplayMode() {
         guard !presentingSystemDialog, !model.recordingShortcut, model.draggingID == nil, !model.importInProgress else { return }
+        let previousMode = model.isFullscreen
         saveCompactPosition()
         resetPageMotion()
         model.isFullscreen.toggle()
+        guard model.isFullscreen != previousMode else { return }
         runtimeDefaults.set(model.isFullscreen, forKey: "fullscreenMode")
         if !model.isFullscreen { restorePresentation() }
-        if panel.isVisible {
+        if model.showingSettings {
+            applyDisplayFrame(screen: settingsController?.window?.screen ?? panel.screen ?? NSScreen.main)
+            model.message = model.isFullscreen ? .notice("已切换为全屏启动台。") : .notice("已切换为居中小面板。")
+        } else if panel.isVisible {
             applyDisplayFrame(screen: panel.screen ?? NSScreen.main)
             updatePresentation()
             model.focusGeneration += 1

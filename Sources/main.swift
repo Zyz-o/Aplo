@@ -250,14 +250,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.onExport = { [weak self] in self?.exportBackup() }
         model.onRestore = { [weak self] in self?.restoreBackup() }
         model.onResetWindowPosition = { [weak self] in
-            guard let self, !self.model.isFullscreen, let screen = self.panel.screen ?? NSScreen.main else { return }
+            guard let self, !self.model.isFullscreen,
+                  let screen = self.settingsController?.window?.screen ?? self.panel.screen ?? NSScreen.main else { return }
             self.positionSaveWork?.cancel()
             self.placementStore.reset(screenID: self.screenIdentifier(screen))
             let frame = LauncherGeometry.compactFrame(in: screen.visibleFrame)
-            guard self.panel.frame != frame else { return }
-            self.applyingDisplayFrame = true
-            self.panel.setFrame(frame, display: true)
-            self.applyingDisplayFrame = false
+            if self.model.displayWidth != frame.width { self.model.displayWidth = frame.width }
+            if self.model.displayHeight != frame.height { self.model.displayHeight = frame.height }
+            if self.panel.frame != frame {
+                self.applyingDisplayFrame = true
+                self.panel.setFrame(frame, display: true)
+                self.applyingDisplayFrame = false
+            }
+            self.model.message = .notice("小面板位置与大小已重置。")
         }
         model.onDisplayModeRequested = { [weak self] in self?.toggleDisplayMode() }
         model.onLegacyImport = { [weak self] in self?.importLegacy() }

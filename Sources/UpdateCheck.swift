@@ -48,39 +48,101 @@ enum UpdateCheck {
 }
 
 struct UpdateCheckView: View {
-    let model: LauncherModel
+    @ObservedObject var model: LauncherModel
     let version: String
     @State private var checking = false
-    @State private var failed = false
+    @State private var networkFailed = false
+    @State private var noPublishedPackage = false
     @State private var latest: UpdateCheck.Release?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Button(model.text("检查更新")) { Task { await check() } }.disabled(checking)
-                if checking { ProgressView().controlSize(.small) }
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .center, spacing: 10) {
+                Button {
+                    Task { await check() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if checking {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        Text(model.text("检查更新"))
+                    }
+                }
+                .settingsButton(.accent(model.accentColor))
+                .disabled(checking)
+
+                if noPublishedPackage {
+                    SettingsStatusPill(
+                        text: model.text("当前没有可用的新版。"),
+                        icon: "checkmark.circle.fill",
+                        tint: model.accentColor
+                    )
+                } else if networkFailed {
+                    SettingsStatusPill(
+                        text: model.text("暂时无法检查更新，请稍后重试。"),
+                        icon: "wifi.exclamationmark"
+                    )
+                }
             }
-            Text(model.text("仅在点击时联网，不会自动下载或安装。")).foregroundStyle(.secondary)
-            if failed { Text(model.text("暂时无法检查更新，请稍后重试。")).foregroundStyle(.secondary) }
+
+            Text(model.text("仅在点击时联网，不会自动下载或安装。"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+
             if let latest, let remote = UpdateCheck.version(latest.tag_name), let local = UpdateCheck.version(version) {
                 if local.lexicographicallyPrecedes(remote) {
-                    HStack {
-                        Text(model.text(latest.prerelease ? "发现新预览版" : "发现新版本") + " · " + latest.tag_name).fontWeight(.semibold)
-                        Spacer()
-                        if let url = latest.downloadPage { Link(model.text("前往 GitHub 下载"), destination: url) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .center) {
+                            SettingsStatusPill(
+                                text: model.text(latest.prerelease ? "发现新预览版" : "发现新版本") + " · " + latest.tag_name,
+                                icon: "sparkles",
+                                tint: model.accentColor
+                            )
+                            Spacer()
+                            if let url = latest.downloadPage {
+                                Link(destination: url) {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "arrow.down.circle.fill").font(.system(size: 11.5))
+                                        Text(model.text("前往 GitHub 下载"))
+                                    }
+                                }
+                                .settingsButton(.accent(model.accentColor), compact: true)
+                            }
+                        }
+                        if let body = latest.body, !body.isEmpty {
+                            let parts = body.components(separatedBy: "<!-- summary-zh -->")
+                            Text(verbatim: String((model.preferences.language.isEnglish ? parts.first : parts.last)?.prefix(4500) ?? ""))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
                     }
-                    if let body = latest.body, !body.isEmpty {
-                        let parts = body.components(separatedBy: "<!-- summary-zh -->")
-                        Text(verbatim: String((model.preferences.language.isEnglish ? parts.first : parts.last)?.prefix(4500) ?? "")).textSelection(.enabled)
-                    }
-                } else { Text(model.text("当前没有可用的新版。")) }
+                    .padding(12)
+                    .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                } else {
+                    SettingsStatusPill(
+                        text: model.text("当前没有可用的新版。"),
+                        icon: "checkmark.circle.fill",
+                        tint: model.accentColor
+                    )
+                }
             }
         }
     }
+
     private func check() async {
         guard !checking else { return }
-        checking = true; failed = false; latest = nil
+        checking = true; networkFailed = false; noPublishedPackage = false; latest = nil
         defer { checking = false }
-        do { latest = try await UpdateCheck.fetch() }
-        catch { failed = true }
+        do {
+            latest = try await UpdateCheck.fetch()
+        } catch let error as URLError where error.code == .resourceUnavailable {
+            noPublishedPackage = true
+        } catch {
+            networkFailed = true
+        }
     }
 }

@@ -49,10 +49,18 @@ final class LocalizationTests: XCTestCase {
             "从最近使用中移除", "隐藏最近使用栏", "将自动分类转为手动文件夹", "⌘1–⌘9 快速打开前九项",
             "已转为手动文件夹布局，可直接拖动微调；按 ⌘Z 可撤销。",
             "已隐藏", "返回", "手动微调", "当前页", "已拷贝",
-            "⌃⌘F 随时切换。小窗口可拖动顶部移动、拖动右下角缩放，按屏幕记住位置。"
+            "⌃⌘F 随时切换。小窗口可拖动顶部移动、拖动右下角缩放，按屏幕记住位置。",
+            "窗口模式、程序坞入口与界面语言", "毛玻璃背景、主题配色与应用名称字体",
+            "图标文字比例、排列方式与网格密度", "全局呼出键、滚动手势、动效与界面音效",
+            "卸载工具、自动分类与隐藏应用管理", "自动备份历史、布局快照导出与旧版导入",
+            "版本检查、开源许可与更新记录", "当前窗口模式",
+            "已切换为全屏启动台。", "已切换为居中小面板。", "小面板位置与大小已重置。",
+            "最近使用记录已清空。", "已恢复本页默认设置。", "备份列表已刷新。"
         ] {
             XCTAssertNotEqual(AppStrings.text(key, language: .english), key)
         }
+        let refreshed: LocalizedMessage = "应用列表已刷新，共发现 \(42) 个应用。"
+        XCTAssertEqual(refreshed.localized(language: .english), "App list refreshed. Found 42 apps.")
         let page: LocalizedMessage = "第 \(3) 页"
         XCTAssertEqual(page.localized(language: .english), "Page 3")
     }
