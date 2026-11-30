@@ -116,7 +116,13 @@ private struct TileDropDelegate: DropDelegate {
         if p == .center && model.openFolderID == nil {
             hint = target.kind == .folder ? "松开移入文件夹" : "松开组成文件夹"
         } else { hint = p == .after ? "松开放在后面" : "松开放在前面" }
-        model.updateDropTarget(target.id, hint: hint, indicator: p == .center ? .merge : p == .before ? .before : .after)
+        let nextIndicator: TileDropIndicator = p == .center ? .merge : p == .before ? .before : .after
+        let previousTarget = model.dropTargetID
+        let previousIndicator = previousTarget.flatMap { model.dragFeedback(for: $0).indicator }
+        if previousTarget != target.id || previousIndicator != nextIndicator {
+            LauncherHaptics.tap(nextIndicator == .merge ? .levelChange : .alignment, enabled: model.preferences.hapticFeedbackEnabled)
+        }
+        model.updateDropTarget(target.id, hint: hint, indicator: nextIndicator)
         return DropProposal(operation: .move)
     }
     func dropExited(info: DropInfo) {
@@ -124,6 +130,7 @@ private struct TileDropDelegate: DropDelegate {
     }
     func performDrop(info: DropInfo) -> Bool {
         guard validateDrop(info: info) else { return false }
+        LauncherHaptics.tap(.generic, enabled: model.preferences.hapticFeedbackEnabled)
         let position = position(info)
         if let source = model.draggingID { model.drop(source, onto: target.id, position: position) }
         else if let provider = info.itemProviders(for: [launcherDragType]).first {

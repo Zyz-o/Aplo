@@ -29,7 +29,12 @@ final class PageDropView: NSView {
               value.utf8.count < 4096 else { return nil }
         return value
     }
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if let model, source(sender) != nil {
+            LauncherHaptics.tap(.alignment, enabled: model.preferences.hapticFeedbackEnabled)
+        }
+        return draggingUpdated(sender)
+    }
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
         guard source(sender) != nil else { return [] }
         model?.dropHint = "松开移至第 \(page + 1) 页"
@@ -39,6 +44,7 @@ final class PageDropView: NSView {
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { source(sender) != nil }
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         guard let source = source(sender), let model else { return false }
+        LauncherHaptics.tap(.generic, enabled: model.preferences.hapticFeedbackEnabled)
         model.drop(source, toPage: page)
         return true
     }

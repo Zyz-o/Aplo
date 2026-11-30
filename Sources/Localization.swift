@@ -7,6 +7,8 @@ enum AppStrings {
     }
     private static let cache = TranslationCache()
     static let english: [String: String] = [
+        "触控板震动反馈": "Trackpad haptic feedback",
+        "开启时提供面板丝滑过渡与拖拽合并时的触控板物理微震动反馈，遵循系统减少动态效果设置。": "Provides smooth panel transitions and subtle trackpad haptic clicks when dragging or grouping apps, respecting Reduce Motion.",
         "窗口模式、程序坞入口与界面语言": "Window mode, Dock access points, and interface language",
         "毛玻璃背景、主题配色与应用名称字体": "Frosted glass backdrop, theme colors, and app label typography",
         "图标文字比例、排列方式与网格密度": "Icon and label scaling, arrangement style, and grid density",

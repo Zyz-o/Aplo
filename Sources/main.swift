@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var presentingSystemDialog = false
     var launchingApplication = false
     var launchGeneration = UUID()
+    var hideGeneration = UUID()
+    var closingPanel = false
     var launchAnimationFinished = false
     var launchOpenFinished = false
     let hotCornerController = HotCornerController()
@@ -278,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func togglePanel() {
         if presentingSystemDialog || model.recordingShortcut { return }
-        if panel.isVisible && !panel.isMiniaturized { hidePanel(restorePrevious: true) } else { showPanel() }
+        if panel.isVisible && !closingPanel && !panel.isMiniaturized { hidePanel(restorePrevious: true) } else { showPanel() }
     }
 
     func launch(_ app: InstalledApp) {

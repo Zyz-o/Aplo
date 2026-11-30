@@ -124,33 +124,72 @@ struct LauncherTile: View, Equatable {
                                   wiggling: wigglesInEditMode && draggingID == nil && p.animate && !reduceMotion) {
                 Group {
                 if item.kind == .folder || previewChildren != nil {
+                    let folderRadius = AploVisual.folderRadius(for: iconSize)
+                    let folderShape = RoundedRectangle(cornerRadius: folderRadius, style: .continuous)
+                    let isMerging = previewChildren != nil
                     ZStack {
-                        RoundedRectangle(cornerRadius: AploVisual.tileRadius, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                        RoundedRectangle(cornerRadius: AploVisual.tileRadius, style: .continuous)
-                            .fill(LinearGradient(colors: [model.accentColor.opacity(0.22), model.accentColor.opacity(0.06)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-                        RoundedRectangle(cornerRadius: AploVisual.tileRadius, style: .continuous).strokeBorder(folderStroke)
+                        folderShape.fill(.ultraThinMaterial)
+                        folderShape.fill(
+                            LinearGradient(
+                                colors: [
+                                    model.accentColor.opacity(colorScheme == .dark ? 0.24 : 0.16),
+                                    model.accentColor.opacity(colorScheme == .dark ? 0.06 : 0.04)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        folderShape.fill(
+                            LinearGradient(
+                                colors: [.white.opacity(colorScheme == .dark ? 0.14 : 0.48), .clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+                        folderShape.strokeBorder(
+                            isMerging
+                                ? AnyShapeStyle(model.accentColor.opacity(0.90))
+                                : AnyShapeStyle(LinearGradient(
+                                    colors: [.white.opacity(colorScheme == .dark ? 0.34 : 0.78), folderStroke],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )),
+                            lineWidth: isMerging ? 1.8 : 1
+                        )
                         // Plain stacks instead of a fixed VGrid: the grid runs its own
                         // column layout on every pass, while three rows of fixed frames
                         // produce the identical 3×3 preview for a fraction of the cost.
                         folderPreview(previewChildren ?? item.children)
-                    }.frame(width: iconSize, height: iconSize)
-                        .scaleEffect(hovered && p.magnify && !model.editing && !reduceMotion ? 1.05 : 1)
-                        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: hovered)
-                        .overlay(alignment: .topTrailing) {
-                            if previewChildren == nil {
-                                Text("\(item.children.count)")
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.5)
-                                    .font(.system(size: max(9, 8.5 * p.textScale / 100), weight: .semibold, design: .rounded))
-                                    .monospacedDigit()
-                                    .padding(.horizontal, 5).padding(.vertical, 1.5)
-                                    .background(.regularMaterial, in: Capsule())
-                                    .overlay(Capsule().strokeBorder(.primary.opacity(0.14)))
-                                    .offset(x: 4, y: -4)
-                            }
+                    }
+                    .frame(width: iconSize, height: iconSize)
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.22 : 0.08), radius: 4, y: 2)
+                    .scaleEffect(isMerging && !reduceMotion ? 1.07 : (hovered && p.magnify && !model.editing && !reduceMotion ? 1.05 : 1))
+                    .animation(.spring(response: 0.24, dampingFraction: 0.78), value: hovered)
+                    .animation(.spring(response: 0.24, dampingFraction: 0.76), value: isMerging)
+                    .overlay(alignment: .topTrailing) {
+                        if !isMerging {
+                            Text("\(item.children.count)")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .font(.system(size: max(9, 8.5 * p.textScale / 100), weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .padding(.horizontal, 5.5)
+                                .padding(.vertical, 1.5)
+                                .background(.regularMaterial, in: Capsule())
+                                .overlay(
+                                    Capsule().strokeBorder(
+                                        LinearGradient(
+                                            colors: [.white.opacity(colorScheme == .dark ? 0.28 : 0.75), .primary.opacity(0.14)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        ),
+                                        lineWidth: 1
+                                    )
+                                )
+                                .shadow(color: .black.opacity(0.16), radius: 2, y: 1)
+                                .offset(x: 4, y: -4)
                         }
+                    }
                 } else if let id = item.appID, let app = model.app(for: id) {
                     Image(nsImage: model.icon(for: app, notifying: dragFeedback)).resizable().interpolation(.high).frame(width: iconSize, height: iconSize)
                 }
@@ -192,23 +231,45 @@ struct LauncherTile: View, Equatable {
                         .allowsHitTesting(false)
                 }
             } else if keyboardSelected {
-                // Two rings: a crisp inner stroke plus a soft outer halo, so keyboard
-                // selection never looks like the mouse hover lift.
+                // Soft translucent halo pad + crisp inner accent ring.
+                let ringShape = RoundedRectangle(cornerRadius: AploVisual.highlightRadius, style: .continuous)
                 ZStack {
-                    RoundedRectangle(cornerRadius: AploVisual.highlightRadius)
-                        .strokeBorder(model.accentColor.opacity(0.95), lineWidth: 1.8)
+                    ringShape
+                        .fill(model.accentColor.opacity(colorScheme == .dark ? 0.10 : 0.07))
                         .padding(3)
-                    RoundedRectangle(cornerRadius: AploVisual.highlightRadius + 2)
-                        .strokeBorder(model.accentColor.opacity(0.30), lineWidth: 1)
-                }.allowsHitTesting(false)
+                    ringShape
+                        .strokeBorder(model.accentColor.opacity(0.95), lineWidth: 1.7)
+                        .padding(3)
+                    RoundedRectangle(cornerRadius: AploVisual.highlightRadius + 2.5, style: .continuous)
+                        .strokeBorder(model.accentColor.opacity(0.28), lineWidth: 1)
+                }
+                .allowsHitTesting(false)
             }
         }
         .overlay(alignment: .topTrailing) {
             if keyboardSelected && model.isSearching && dragging == nil && !editing {
-                Text(model.text("↵ 打开")).font(.system(size: 10, weight: .semibold))
-                    .lineLimit(1).padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(.regularMaterial, in: Capsule())
-                    .padding(5).allowsHitTesting(false).accessibilityHidden(true)
+                let capShape = RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                Text(model.text("↵ 打开"))
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.regularMaterial, in: capShape)
+                    .overlay(
+                        capShape.strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(colorScheme == .dark ? 0.30 : 0.80), model.accentColor.opacity(0.38)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+                    .padding(5)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .scaleEffect(keyboardSelected && p.animate && !reduceMotion ? 1.08 : 1)

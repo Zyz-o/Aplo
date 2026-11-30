@@ -106,6 +106,7 @@ struct SettingsView: View {
             SearchResult(title: "图标悬停放大", category: .shortcuts, section: "图标悬停放大", keywords: "外观与行为 Dock 放大 hover magnify"),
             SearchResult(title: "界面动画", category: .shortcuts, section: "界面动画", keywords: "动态效果 过渡 淡入 animations motion"),
             SearchResult(title: "整理时轻晃图标", category: .shortcuts, section: "整理时轻晃图标", keywords: "抖动 摇晃 wiggle jiggle"),
+            SearchResult(title: "触控板震动反馈", category: .shortcuts, section: "触控板震动反馈", keywords: "触觉 震动 触控板 拖拽 卡扣 haptic trackpad vibration"),
             SearchResult(title: "启用音效", category: .shortcuts, section: "启用音效", keywords: "界面音效 音量 声音 sound audio volume"),
             SearchResult(title: "选择音效", category: .shortcuts, section: "选择音效", keywords: "打开面板 收起面板 选择与翻页 试听 preview sound"),
             SearchResult(title: "键盘操作", category: .shortcuts, section: "键盘操作", keywords: "⌘1 ⌘9 数字快捷键 方向键 回车 keyboard number shortcuts"),
@@ -610,7 +611,9 @@ struct SettingsView: View {
                 SettingsDivider()
                 switchRow("整理时轻晃图标", key: \.organizeWiggleEnabled)
                     .disabled(!model.preferences.animationsEnabled)
-                note("开启时显示面板淡入与悬停过渡，遵循系统减少动态效果设置。")
+                SettingsDivider()
+                switchRow("触控板震动反馈", key: \.hapticFeedbackEnabled)
+                note("开启时提供面板丝滑过渡与拖拽合并时的触控板物理微震动反馈，遵循系统减少动态效果设置。")
             }
             card("界面音效", icon: "speaker.wave.2") {
                 switchRow("启用音效", key: \.soundEffectsEnabled)
@@ -940,7 +943,7 @@ struct SettingsView: View {
                 p.windowShadowEnabled = defaults.windowShadowEnabled
             case .shortcuts:
                 p.magnificationEnabled = defaults.magnificationEnabled; p.animationsEnabled = defaults.animationsEnabled
-                p.organizeWiggleEnabled = defaults.organizeWiggleEnabled
+                p.organizeWiggleEnabled = defaults.organizeWiggleEnabled; p.hapticFeedbackEnabled = defaults.hapticFeedbackEnabled
                 p.f4ShortcutEnabled = defaults.f4ShortcutEnabled; p.hotCorner = "off"; p.folderNavigation = "inherit"
                 p.swipeEnabled = defaults.swipeEnabled; p.reversePaging = defaults.reversePaging
                 p.pagingDirection = defaults.pagingDirection; p.navigationStyle = defaults.navigationStyle

@@ -30,6 +30,51 @@ enum AploVisual {
     static let hoverShadowRadius: CGFloat = 4
     /// Glow around the keyboard selection.
     static let focusShadowRadius: CGFloat = 12
+
+    /// Proportional Apple-style squircle corner radius for folder icons at any scale.
+    static func folderRadius(for iconSize: CGFloat) -> CGFloat {
+        max(8, (iconSize * 0.225).rounded(.toNearestOrEven))
+    }
+}
+
+/// Smoked optical glass capsule used in high-transparency launcher mode instead of flat black bars.
+struct SmokedGlassCapsule: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    var body: some View {
+        let shape = Capsule()
+        ZStack {
+            if !reduceTransparency {
+                shape.fill(.ultraThinMaterial)
+            }
+            shape.fill(Color.black.opacity(reduceTransparency ? 0.72 : 0.34))
+        }
+        .overlay(
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [.white.opacity(0.30), .white.opacity(0.10)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
+        )
+        .shadow(color: .black.opacity(0.20), radius: 6, y: 2)
+    }
+}
+
+/// Native MacBook trackpad haptic detent feedback with built-in cooldown and active-window guard.
+@MainActor
+enum LauncherHaptics {
+    private static var lastTimestamp: TimeInterval = 0
+
+    static func tap(_ pattern: NSHapticFeedbackManager.FeedbackPattern = .alignment, enabled: Bool) {
+        guard enabled, NSApp != nil, NSApp.isActive,
+              NSApp.windows.contains(where: \.isVisible) else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastTimestamp >= 0.045 else { return }
+        lastTimestamp = now
+        NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .default)
+    }
 }
 
 /// Reads accessibility display options once and refreshes them when the user changes

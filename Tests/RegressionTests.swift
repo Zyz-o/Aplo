@@ -211,6 +211,9 @@ import SwiftUI
         let restoredTool = try JSONDecoder().decode(LauncherPreferences.self, from: JSONEncoder().encode(withTool))
         XCTAssertEqual(restoredTool.uninstallerPath, withTool.uninstallerPath)
         XCTAssertFalse(old.f4ShortcutEnabled); XCTAssertEqual(old.hotCorner, "off")
+        XCTAssertTrue(old.hapticFeedbackEnabled)
+        XCTAssertEqual(AploVisual.folderRadius(for: 72), 16)
+        XCTAssertGreaterThan(AploVisual.folderRadius(for: 108), AploVisual.folderRadius(for: 60))
         XCTAssertEqual(old.folderNavigation, "inherit"); XCTAssertEqual(old.compactGridColumns, 0)
         var p = old; p.hotCorner = "bottomRight"; p.folderNavigation = "continuous"; p.f4ShortcutEnabled = true; p.compactGridRows = 5
         XCTAssertEqual(try JSONDecoder().decode(LauncherPreferences.self, from: JSONEncoder().encode(p)), p)
@@ -269,6 +272,17 @@ import SwiftUI
         launcherHosting.frame = NSRect(x: 0, y: 0, width: 960, height: 660)
         launcherHosting.layoutSubtreeIfNeeded()
         XCTAssertEqual(launcherHosting.bounds.size, NSSize(width: 960, height: 660))
+
+        let organizerHosting = NSHostingView(rootView: PageOrganizer(model: model))
+        organizerHosting.frame = NSRect(x: 0, y: 0, width: 720, height: 540)
+        organizerHosting.layoutSubtreeIfNeeded()
+        XCTAssertEqual(organizerHosting.bounds.size, NSSize(width: 720, height: 540))
+
+        let sampleApp = InstalledApp(id: "com.apple.Finder", name: "Finder", url: URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"), bundleIdentifier: "com.apple.Finder")
+        let inspectorHosting = NSHostingView(rootView: ApplicationInspector(model: model, app: sampleApp))
+        inspectorHosting.frame = NSRect(x: 0, y: 0, width: 520, height: 420)
+        inspectorHosting.layoutSubtreeIfNeeded()
+        XCTAssertEqual(inspectorHosting.bounds.width, 520)
     }
 
     func testSettingsArrangementFontAndShortcutRecordingFixes() throws {

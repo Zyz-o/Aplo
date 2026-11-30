@@ -36,25 +36,30 @@ private struct SearchCategoryChip: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .center, spacing: 5) {
-                if selected { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
-                Text(title)
-                    .font(.system(size: fontSize, weight: selected ? .semibold : .regular))
-                    .lineLimit(1)
-            }
+            Text(title)
+                .font(.system(size: fontSize, weight: .medium))
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .overlay(alignment: .leading) {
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                }
             .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 7)
             .frame(height: 28)
             .background {
                 if selected {
-                    Capsule().fill(accent.opacity(clearBackdrop ? 0.45 : 0.20))
+                    Capsule().fill(accent.opacity(clearBackdrop ? 0.50 : 0.22))
                 } else if clearBackdrop {
-                    Capsule().fill(.black.opacity(hovered ? 0.58 : 0.44))
+                    SmokedGlassCapsule()
                 } else {
                     Capsule().fill(.primary.opacity(hovered ? 0.10 : 0.055))
                 }
             }
-            .overlay(Capsule().strokeBorder(selected ? accent.opacity(0.65) : (clearBackdrop ? .white.opacity(0.18) : .primary.opacity(0.08))))
+            .overlay(Capsule().strokeBorder(selected ? accent.opacity(0.68) : (clearBackdrop ? .clear : .primary.opacity(0.09))))
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }

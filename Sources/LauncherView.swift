@@ -37,20 +37,39 @@ struct LauncherView: View {
         .padding(LauncherGeometry.contentInset(fullscreen: model.isFullscreen))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            ZStack {
-              if model.preferences.backgroundStyle == .glass && !reduceTransparency {
-                VisualEffectBackground()
-                Color(nsColor: .windowBackgroundColor).opacity(1 - model.preferences.backgroundTransparency)
-                LinearGradient(colors: [model.accentColor.opacity(scheme == .dark ? 0.035 : 0.025), .clear],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                RadialGradient(colors: [model.accentColor.opacity(0.025), .clear],
-                               center: .topLeading, startRadius: 0, endRadius: 340)
-              } else { Color(nsColor: .windowBackgroundColor) }
-            }.opacity(reduceTransparency ? 1 : 1 - model.preferences.backgroundTransparency)
+            LauncherBackdrop(style: model.preferences.backgroundStyle,
+                             transparency: model.preferences.backgroundTransparency)
         }
         .background { MagnificationSurface(enabled: model.preferences.magnificationEnabled && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) }
         .clipShape(RoundedRectangle(cornerRadius: model.isFullscreen ? 0 : LauncherGeometry.compactCornerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: model.isFullscreen ? 0 : LauncherGeometry.compactCornerRadius, style: .continuous).strokeBorder(.primary.opacity(0.10)))
+        .overlay {
+            if !model.isFullscreen {
+                let rimShape = RoundedRectangle(cornerRadius: LauncherGeometry.compactCornerRadius, style: .continuous)
+                ZStack {
+                    rimShape.strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                clearBackdrop ? .white.opacity(0.42) : .white.opacity(scheme == .dark ? 0.28 : 0.78),
+                                .primary.opacity(scheme == .dark ? 0.14 : 0.10),
+                                .black.opacity(scheme == .dark ? 0.34 : 0.12)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                    rimShape.inset(by: 1).strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(scheme == .dark ? 0.06 : 0.30), .clear],
+                            startPoint: .top,
+                            endPoint: .center
+                        ),
+                        lineWidth: 1
+                    )
+                }
+                .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if !model.isFullscreen {
                 WindowResizeHandle { hovered in resizeHandleHovered = hovered }
@@ -120,18 +139,35 @@ struct LauncherView: View {
                     }.clipped()
                 }
             }
-            .padding(model.openFolderID != nil && !model.isSearching ? 12 : 0)
+            .padding(model.openFolderID != nil && !model.isSearching ? 14 : 0)
             .background {
                 if model.openFolderID != nil && !model.isSearching {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(clearBackdrop ? AnyShapeStyle(.black.opacity(0.32)) : AnyShapeStyle(.primary.opacity(0.035)))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(clearBackdrop ? .white.opacity(0.16) : .primary.opacity(0.08)))
+                    let shape = RoundedRectangle(cornerRadius: AploVisual.windowRadius, style: .continuous)
+                    ZStack {
+                        if !reduceTransparency {
+                            shape.fill(.ultraThinMaterial)
+                        }
+                        shape.fill(clearBackdrop ? .black.opacity(0.28) : .primary.opacity(scheme == .dark ? 0.045 : 0.025))
+                    }
+                    .overlay {
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(clearBackdrop ? 0.32 : (scheme == .dark ? 0.20 : 0.65)),
+                                    .primary.opacity(0.10)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                    }
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.22 : 0.06), radius: 10, y: 4)
                 }
             }
             .id(model.openFolderID ?? "root")
-            .transition(.opacity)
-            .animation(model.preferences.animationsEnabled ? .easeInOut(duration: 0.15) : nil, value: model.openFolderID)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.975)))
+            .animation(model.preferences.animationsEnabled && !reduceMotion ? .spring(response: 0.24, dampingFraction: 0.86) : nil, value: model.openFolderID)
             if !model.isContinuousScrolling && !model.usesFreePlacement {
                 PageInteractionLock(motion: model.pageMotion) { pagination }
                     .padding(.top, model.isFullscreen ? 16 : 4)
@@ -250,7 +286,7 @@ struct LauncherView: View {
         .font(.system(size: model.preferences.textPoints(11)))
         .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
         .background {
-            if clearBackdrop { Capsule().fill(.black.opacity(0.64)) }
+            if clearBackdrop { SmokedGlassCapsule() }
         }
         .frame(maxWidth: model.gridWidth)
         .frame(height: LauncherGeometry.toolbarHeight)
@@ -371,7 +407,17 @@ struct LauncherView: View {
                                 .modifier(RecentAppContextMenuModifier(model: model, app: app))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain).accessibilityLabel(model.text("最近使用"))
-                    Divider()
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            (clearBackdrop ? Color.white : Color.primary).opacity(clearBackdrop ? 0.28 : 0.13),
+                            .clear
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(height: 1)
+                    .padding(.top, 2)
                 }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.bottom, 8)
                     .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
             }
@@ -476,25 +522,14 @@ struct LauncherView: View {
                             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(model.accentColor, lineWidth: 1.5))
                     } else {
-                        Button { model.beginRename(folder) } label: {
-                            HStack(alignment: .center, spacing: 6) {
-                                Text(model.name(for: folder))
-                                    .font(.system(size: max(15, model.preferences.brandNamePoints * 0.9), weight: .semibold))
-                                    .lineLimit(1)
-                                if !model.preferences.automaticCategories {
-                                    Image(systemName: "pencil")
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(clearBackdrop ? Color.white.opacity(0.7) : Color.secondary)
-                                }
-                            }
-                            .padding(.horizontal, 10).padding(.vertical, 4)
-                            .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                            .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 2, y: 1)
-                            .background {
-                                if clearBackdrop { Capsule().fill(.black.opacity(0.45)) }
-                            }
+                        FolderTitlePill(
+                            title: model.name(for: folder),
+                            fontSize: max(15, model.preferences.brandNamePoints * 0.9),
+                            editable: !model.preferences.automaticCategories,
+                            clearBackdrop: clearBackdrop
+                        ) {
+                            model.beginRename(folder)
                         }
-                        .buttonStyle(.plain)
                         .disabled(model.preferences.automaticCategories)
                         .accessibilityLabel(model.text(model.preferences.automaticCategories ? "分类名称" : "重命名文件夹"))
                     }
@@ -538,7 +573,7 @@ struct LauncherView: View {
                 .padding(.horizontal, clearBackdrop ? 4 : 0)
                 .padding(.vertical, clearBackdrop ? 2 : 0)
                 .background {
-                    if clearBackdrop { Capsule().fill(.black.opacity(0.45)) }
+                    if clearBackdrop { SmokedGlassCapsule() }
                 }
                 .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
             }.frame(maxHeight: .infinity, alignment: .center)
@@ -558,36 +593,61 @@ struct LauncherView: View {
                         identifier: "app-search", requestsFocus: model.searchExpanded && !model.editing && model.renamingFolderID == nil, language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
                 .frame(height: inToolbar ? 22 : model.preferences.textPoints(24))
             if !model.query.isEmpty {
+                if model.inlineResult == nil && model.commandSuggestions.isEmpty {
+                    Text("\(model.results.count)")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(model.accentColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(model.accentColor.opacity(scheme == .dark ? 0.18 : 0.12), in: Capsule())
+                        .accessibilityHidden(true)
+                }
                 Button { model.query = ""; model.focusGeneration += 1 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(inToolbar && clearBackdrop ? Color.white.opacity(0.65) : Color.secondary)
+                        .foregroundStyle(inToolbar && clearBackdrop ? Color.white.opacity(0.72) : Color.secondary)
                 }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
             }
         }
-        if inToolbar {
-            content
-                .padding(.horizontal, 11)
-                .frame(height: 34)
-                .background {
-                    if clearBackdrop {
-                        Capsule().fill(.white.opacity(0.12))
-                    } else {
-                        Capsule().fill(.regularMaterial)
-                    }
+        let shape = RoundedRectangle(cornerRadius: inToolbar ? 17 : AploVisual.panelRadius, style: .continuous)
+        let active = model.searchExpanded
+        content
+            .padding(.horizontal, inToolbar ? 11 : 13)
+            .padding(.vertical, inToolbar ? 0 : 8)
+            .frame(height: inToolbar ? 34 : nil)
+            .background {
+                if reduceTransparency {
+                    shape.fill(Color(nsColor: .controlBackgroundColor))
+                } else if inToolbar && clearBackdrop {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(.black.opacity(0.22))
+                } else {
+                    shape.fill(.regularMaterial)
                 }
-                .overlay(Capsule().strokeBorder(model.accentColor.opacity(0.65), lineWidth: 1.2))
-        } else {
-            content
-                .padding(.horizontal, 13).padding(.vertical, 8)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AploVisual.panelRadius))
-                .overlay(RoundedRectangle(cornerRadius: AploVisual.panelRadius)
-                    .strokeBorder(model.accentColor.opacity(AploVisual.panelStroke(dark: scheme == .dark,
-                                                                                 increaseContrast: AploAccessibility.increasesContrast,
-                                                                                 active: model.searchExpanded)),
-                                  lineWidth: model.searchExpanded ? 1.5 : 1))
-                .shadow(color: model.searchExpanded ? model.accentColor.opacity(0.2) : .clear, radius: 8)
-                .animation(.easeOut(duration: 0.18), value: model.searchExpanded)
-        }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    active
+                        ? AnyShapeStyle(model.accentColor.opacity(AploVisual.panelStroke(
+                            dark: scheme == .dark, increaseContrast: AploAccessibility.increasesContrast, active: true
+                        )))
+                        : AnyShapeStyle(LinearGradient(
+                            colors: [
+                                .white.opacity(scheme == .dark ? 0.22 : 0.72),
+                                .primary.opacity(AploAccessibility.increasesContrast ? 0.55 : 0.14)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )),
+                    lineWidth: active ? 1.5 : 1
+                )
+                .allowsHitTesting(false)
+            }
+            .shadow(
+                color: active ? model.accentColor.opacity(scheme == .dark ? 0.20 : 0.12) : .black.opacity(scheme == .dark ? 0.16 : 0.04),
+                radius: active ? 10 : 4,
+                y: active ? 2 : 1
+            )
+            .animation(reduceMotion || !model.preferences.animationsEnabled ? nil : .easeOut(duration: 0.16), value: active)
     }
 
     @ViewBuilder private func tile(_ item: LayoutItem, index: Int, interactive: Bool = true) -> some View {
@@ -611,21 +671,37 @@ struct LauncherView: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if interactive && model.preferences.numberShortcutsEnabled && !model.editing
+            let showQuickKey = interactive && model.preferences.numberShortcutsEnabled && !model.editing
                 && model.draggingID == nil && index >= 0 && index < 9
-                && (model.commandModifierHeld || model.isSearching) {
+                && (model.commandModifierHeld || model.isSearching)
+            if showQuickKey {
+                let capShape = RoundedRectangle(cornerRadius: 5.5, style: .continuous)
                 Text("⌘\(index + 1)")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(.regularMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.primary.opacity(0.12)))
+                    .padding(.horizontal, 5.5)
+                    .padding(.vertical, 2)
+                    .background(.regularMaterial, in: capShape)
+                    .overlay(
+                        capShape.strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(scheme == .dark ? 0.30 : 0.80), .primary.opacity(0.16)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.20), radius: 1.5, y: 1)
                     .padding(5)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
         }
+        .animation(reduceMotion || !model.preferences.animationsEnabled ? nil : .easeOut(duration: 0.10), value: model.commandModifierHeld)
         .overlay(alignment: .topTrailing) {
             if model.multiSelectionActive, model.selectedItemIDs.contains(item.id) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, model.accentColor)
@@ -704,11 +780,54 @@ struct LauncherView: View {
         .padding(.horizontal, clearBackdrop ? 10 : 0)
         .padding(.vertical, clearBackdrop ? 2 : 0)
         .background {
-            if clearBackdrop { Capsule().fill(.black.opacity(0.48)) }
+            if clearBackdrop { SmokedGlassCapsule() }
         }
         .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
         .frame(maxWidth: .infinity)
         .frame(height: 28)
+    }
+}
+
+private struct FolderTitlePill: View {
+    let title: String
+    let fontSize: CGFloat
+    let editable: Bool
+    let clearBackdrop: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 6) {
+                Text(title)
+                    .font(.system(size: fontSize, weight: .semibold))
+                    .lineLimit(1)
+                if editable {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(clearBackdrop ? Color.white.opacity(0.85) : Color.secondary)
+                        .opacity(hovered ? 1 : 0.35)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+            .shadow(color: clearBackdrop ? .black.opacity(0.65) : .clear, radius: 2, y: 1)
+            .background {
+                if clearBackdrop {
+                    SmokedGlassCapsule()
+                } else if hovered && editable {
+                    Capsule().fill(.primary.opacity(0.06))
+                }
+            }
+            .overlay {
+                if !clearBackdrop && hovered && editable {
+                    Capsule().strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
     }
 }
 

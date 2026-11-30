@@ -158,38 +158,65 @@ struct ApplicationInspector: View {
     let model: LauncherModel
     let app: InstalledApp
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @State private var details: ApplicationDetails?
     @State private var failure: String?
     @State private var copiedPath = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 14) {
-                PreviewAppIcon(model: model, app: app).frame(width: 60, height: 60)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(app.name).font(.system(size: 19, weight: .bold)).lineLimit(2)
-                    if let bundleID = app.bundleIdentifier, !bundleID.isEmpty {
-                        Text(bundleID).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
-                    } else {
-                        Text(model.text("应用速览")).font(.system(size: 12)).foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 16) {
+                ZStack {
+                    Circle()
+                        .fill(model.accentColor.opacity(scheme == .dark ? 0.24 : 0.15))
+                        .frame(width: 70, height: 70)
+                        .blur(radius: 12)
+                    PreviewAppIcon(model: model, app: app)
+                        .frame(width: 62, height: 62)
+                        .shadow(color: .black.opacity(0.22), radius: 5, y: 2)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(app.name)
+                        .font(.system(size: 19, weight: .bold))
+                        .lineLimit(2)
+                    HStack(alignment: .center, spacing: 6) {
+                        if let bundleID = app.bundleIdentifier, !bundleID.isEmpty {
+                            SettingsStatusPill(text: bundleID, icon: "shippingbox")
+                        } else {
+                            SettingsStatusPill(text: model.text("应用速览"), icon: "app")
+                        }
                     }
                 }
                 Spacer(minLength: 0)
             }
+            .padding(16)
+            .modifier(SettingsCardSurface())
+
             if let details {
                 HStack(spacing: 10) {
-                    metricCard(title: model.text("版本"), value: details.version)
-                    metricCard(title: model.text("架构"), value: details.architecture)
-                    metricCard(title: model.text("体积"), value: (details.sizeIncomplete ? "≥ " : "") + ByteCountFormatter.string(fromByteCount: details.bytes, countStyle: .file))
+                    metricCard(title: model.text("版本"), value: details.version, icon: "tag.fill")
+                    metricCard(title: model.text("架构"), value: details.architecture, icon: "cpu")
+                    metricCard(
+                        title: model.text("体积"),
+                        value: (details.sizeIncomplete ? "≥ " : "") + ByteCountFormatter.string(fromByteCount: details.bytes, countStyle: .file),
+                        icon: "internaldrive"
+                    )
                 }
                 Text(model.text("体积为应用包内文件大小之和，不包含个人数据；符号链接不重复计算。"))
-                    .font(.system(size: 11.5)).foregroundStyle(.secondary)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
             } else if let failure {
                 Text(failure).font(.system(size: 12.5)).foregroundStyle(.secondary)
             } else {
-                HStack { Spacer(); ProgressView(); Spacer() }.padding(.vertical, 12)
+                HStack { Spacer(); ProgressView(); Spacer() }
+                    .padding(.vertical, 16)
+                    .modifier(SettingsCardSurface())
             }
+
             HStack(alignment: .center, spacing: 8) {
-                Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(.secondary)
+                Image(systemName: "folder.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(model.accentColor)
                 Text(app.url.path)
                     .font(.system(size: 11.5, design: .monospaced))
                     .foregroundStyle(.secondary)
@@ -203,22 +230,37 @@ struct ApplicationInspector: View {
                     copiedPath = true
                 } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: copiedPath ? "checkmark" : "doc.on.doc").font(.system(size: 11))
-                        Text(model.text(copiedPath ? "已拷贝" : "拷贝路径")).font(.system(size: 11.5, weight: .medium))
+                        Image(systemName: copiedPath ? "checkmark" : "doc.on.doc").font(.system(size: 10.5, weight: .semibold))
+                        Text(model.text(copiedPath ? "已拷贝" : "拷贝路径"))
                     }
-                }.buttonStyle(.borderless)
+                }
+                .settingsButton(copiedPath ? .accent(model.accentColor) : .secondary, compact: true)
             }
-            .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .modifier(SettingsCardSurface())
 
             HStack {
-                Button(model.text("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([app.url])
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "arrow.up.forward.app").font(.system(size: 11.5, weight: .semibold))
+                        Text(model.text("在访达中显示"))
+                    }
+                }
+                .settingsButton(.secondary)
+
                 Spacer()
-                Button(model.text("关闭")) { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(.borderedProminent)
+
+                Button(model.text("关闭")) { dismiss() }
+                    .settingsButton(.accent(model.accentColor))
+                    .keyboardShortcut(.cancelAction)
             }
         }
-        .padding(24).frame(width: 500, alignment: .leading)
+        .padding(24)
+        .frame(width: 520, alignment: .leading)
+        .background { SettingsBackdropView(accentColor: model.accentColor) }
         .tint(model.accentColor)
         .task(id: app.id) {
             let worker = Task.detached(priority: .utility) { try ApplicationDetails.read(app) }
@@ -227,62 +269,207 @@ struct ApplicationInspector: View {
         }
     }
 
-    private func metricCard(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+    private func metricCard(title: String, value: String, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(model.accentColor)
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            Text(value)
+                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .padding(10)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+        .modifier(SettingsCardSurface())
     }
 }
 
 struct InlineCommandSuggestionsView: View {
     let model: LauncherModel
     let commands: [SystemCommand]
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var clearBackdrop: Bool { model.preferences.backgroundTransparency > 0.7 && !reduceTransparency }
+
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(commands, id: \.rawValue) { command in
-                    Button {
-                        model.query = "/" + command.rawValue
-                        model.focusGeneration += 1
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "terminal").font(.caption).foregroundStyle(model.accentColor)
-                            Text("/" + command.rawValue).font(.system(size: model.preferences.textPoints(11), weight: .semibold, design: .monospaced))
-                            Text(model.text(command.title)).font(.system(size: model.preferences.textPoints(11))).foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(.regularMaterial, in: Capsule())
-                        .overlay(Capsule().strokeBorder(.primary.opacity(0.10)))
-                    }.buttonStyle(.plain)
+                    CommandSuggestionChip(model: model, command: command, clearBackdrop: clearBackdrop)
                 }
-            }.padding(.vertical, 2)
-        }.scrollIndicators(.hidden).frame(maxWidth: model.gridWidth).padding(.bottom, 10)
+            }
+            .padding(.vertical, 3)
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxWidth: model.gridWidth)
+        .padding(.bottom, 10)
+    }
+}
+
+private struct CommandSuggestionChip: View {
+    let model: LauncherModel
+    let command: SystemCommand
+    let clearBackdrop: Bool
+    @State private var hovered = false
+
+    private var iconName: String {
+        switch command {
+        case .lock: return "lock.fill"
+        case .sleep: return "moon.stars.fill"
+        case .trash: return "trash.fill"
+        }
+    }
+
+    var body: some View {
+        let tint: Color = command == .trash ? .red : model.accentColor
+        Button {
+            model.query = "/" + command.rawValue
+            model.focusGeneration += 1
+        } label: {
+            HStack(alignment: .center, spacing: 7) {
+                ZStack {
+                    Circle().fill(tint.opacity(0.20))
+                    Image(systemName: iconName)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(tint)
+                }
+                .frame(width: 20, height: 20)
+
+                Text("/" + command.rawValue)
+                    .font(.system(size: model.preferences.textPoints(11.5), weight: .semibold, design: .monospaced))
+                    .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+                Text(model.text(command.title))
+                    .font(.system(size: model.preferences.textPoints(11)))
+                    .foregroundStyle(clearBackdrop ? Color.white.opacity(0.78) : Color.secondary)
+            }
+            .padding(.leading, 7)
+            .padding(.trailing, 12)
+            .frame(height: 30)
+            .background {
+                if clearBackdrop {
+                    SmokedGlassCapsule()
+                } else {
+                    Capsule().fill(.regularMaterial)
+                }
+            }
+            .overlay(
+                Capsule().strokeBorder(
+                    hovered ? tint.opacity(0.55) : .primary.opacity(clearBackdrop ? 0 : 0.12),
+                    lineWidth: 1
+                )
+            )
+            .scaleEffect(hovered ? 1.02 : 1)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
     }
 }
 
 struct InlineResultView: View {
     let model: LauncherModel
     let result: InlineResult
+    @Environment(\.colorScheme) private var scheme
+    @State private var copied = false
+
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(model.accentColor)
-            VStack(alignment: .leading, spacing: 4) {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let isDestructive: Bool = {
+            if case .command(.trash) = result { return true }
+            return false
+        }()
+        let tint: Color = isDestructive ? .red : model.accentColor
+
+        HStack(alignment: .center, spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(tint.opacity(scheme == .dark ? 0.22 : 0.14))
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(tint.opacity(0.32), lineWidth: 1)
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(tint)
+            }
+            .frame(width: 40, height: 40)
+
+            VStack(alignment: .leading, spacing: 3) {
                 switch result {
-                case .calculation(let value): Text("= " + value).font(.title2.monospacedDigit()); Text(model.text("回车或点击拷贝结果")).font(.caption).foregroundStyle(.secondary)
-                case .command(let command): Text(model.text(command.title)).font(.headline); Text(model.text(command.explanation)).font(.caption).foregroundStyle(.secondary)
+                case .calculation(let value):
+                    Text("= " + value)
+                        .font(.system(size: 21, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text(model.text("回车或点击拷贝结果"))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                case .command(let command):
+                    Text(model.text(command.title))
+                        .font(.system(size: 15, weight: .semibold))
+                    Text(model.text(command.explanation))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
             }
-            Spacer()
-            Button(model.text(buttonTitle)) { model.performInlineResult(result) }
-        }.padding(16).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14)).padding(.bottom, 12)
+
+            Spacer(minLength: 8)
+
+            Button {
+                model.performInlineResult(result)
+                if case .calculation = result {
+                    copied = true
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: actionIcon).font(.system(size: 11, weight: .semibold))
+                    Text(model.text(copied ? "已拷贝" : buttonTitle))
+                }
+            }
+            .settingsButton(isDestructive ? .destructive : .accent(model.accentColor))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+        .background(.regularMaterial, in: shape)
+        .overlay(
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [tint.opacity(0.42), .primary.opacity(0.12)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 1
+            )
+        )
+        .shadow(color: .black.opacity(scheme == .dark ? 0.24 : 0.08), radius: 8, y: 3)
+        .padding(.bottom, 12)
+        .onChange(of: result) { _ in copied = false }
     }
-    private var symbol: String { if case .calculation = result { return "equal.square" }; return "terminal" }
-    private var buttonTitle: String { if case .calculation = result { return "拷贝结果" }; return "继续…" }
+
+    private var symbol: String {
+        switch result {
+        case .calculation: return "equal"
+        case .command(.lock): return "lock.fill"
+        case .command(.sleep): return "moon.stars.fill"
+        case .command(.trash): return "trash.fill"
+        }
+    }
+
+    private var actionIcon: String {
+        if copied { return "checkmark" }
+        switch result {
+        case .calculation: return "doc.on.doc"
+        case .command: return "play.fill"
+        }
+    }
+
+    private var buttonTitle: String {
+        if case .calculation = result { return "拷贝结果" }
+        return "继续…"
+    }
 }
 
 enum ConfirmedSystemActions {

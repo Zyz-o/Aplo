@@ -1,59 +1,43 @@
 import AppKit
 import SwiftUI
 
-/// Multi-layered atmospheric backdrop for the Settings window and sheets:
-/// cool slate-obsidian with subtle jewel-toned ambient light in Dark Mode,
-/// and airy frosted-porcelain mist in Light Mode.
+enum SettingsPalette {
+    static func canvas(dark: Bool) -> NSColor {
+        rgb(dark ? 0x181C22 : 0xF3F5F7)
+    }
+
+    static func sidebar(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x14181E : 0xE9EEF2))
+    }
+
+    static func card(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x222830 : 0xFAFBFC))
+    }
+
+    private static func rgb(_ hex: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((hex >> 16) & 255) / 255,
+                green: CGFloat((hex >> 8) & 255) / 255,
+                blue: CGFloat(hex & 255) / 255, alpha: 1)
+    }
+}
+
 struct SettingsBackdropView: View {
     let accentColor: Color
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: scheme == .dark
-                    ? [
-                        Color(red: 0.092, green: 0.102, blue: 0.128),
-                        Color(red: 0.078, green: 0.086, blue: 0.108),
-                        Color(red: 0.068, green: 0.075, blue: 0.095)
-                    ]
-                    : [
-                        Color(red: 0.962, green: 0.969, blue: 0.985),
-                        Color(red: 0.946, green: 0.956, blue: 0.976),
-                        Color(red: 0.934, green: 0.946, blue: 0.970)
-                    ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            if !reduceTransparency {
-                RadialGradient(
-                    colors: [
-                        accentColor.opacity(scheme == .dark ? 0.14 : 0.09),
-                        accentColor.opacity(scheme == .dark ? 0.045 : 0.028),
-                        .clear
-                    ],
-                    center: UnitPoint(x: 0.88, y: 0.06),
-                    startRadius: 10,
-                    endRadius: 560
-                )
-                .allowsHitTesting(false)
-
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.28, green: 0.44, blue: 0.78).opacity(scheme == .dark ? 0.10 : 0.06),
-                        accentColor.opacity(scheme == .dark ? 0.035 : 0.02),
-                        .clear
-                    ],
-                    center: UnitPoint(x: 0.24, y: 0.94),
-                    startRadius: 16,
-                    endRadius: 500
-                )
-                .allowsHitTesting(false)
+        Color(nsColor: SettingsPalette.canvas(dark: scheme == .dark))
+            .overlay {
+                if !reduceTransparency {
+                    RadialGradient(
+                        colors: [accentColor.opacity(scheme == .dark ? 0.09 : 0.06), .clear],
+                        center: .topTrailing, startRadius: 0, endRadius: 480
+                    )
+                    .allowsHitTesting(false)
+                }
             }
-        }
-        .ignoresSafeArea()
+            .ignoresSafeArea()
     }
 }
 
@@ -65,7 +49,6 @@ struct SettingsSidebar: View {
     @Binding var query: String
     @FocusState private var searchFocused: Bool
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -182,41 +165,14 @@ struct SettingsSidebar: View {
         .frame(width: 210)
         .frame(maxHeight: .infinity)
         .background {
-            ZStack(alignment: .topLeading) {
-                LinearGradient(
-                    colors: scheme == .dark
-                        ? [
-                            Color(red: 0.114, green: 0.126, blue: 0.156).opacity(reduceTransparency ? 1 : 0.86),
-                            Color(red: 0.094, green: 0.104, blue: 0.130).opacity(reduceTransparency ? 1 : 0.92)
-                        ]
-                        : [
-                            Color(red: 0.924, green: 0.936, blue: 0.962).opacity(reduceTransparency ? 1 : 0.84),
-                            Color(red: 0.908, green: 0.922, blue: 0.952).opacity(reduceTransparency ? 1 : 0.90)
-                        ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                if !reduceTransparency {
-                    RadialGradient(
-                        colors: [model.accentColor.opacity(scheme == .dark ? 0.10 : 0.065), .clear],
-                        center: .topLeading,
-                        startRadius: 4,
-                        endRadius: 180
-                    )
-                }
-            }
-            .ignoresSafeArea()
+            SettingsPalette.sidebar(dark: scheme == .dark).ignoresSafeArea()
         }
         .overlay(alignment: .trailing) {
-            LinearGradient(
-                colors: scheme == .dark
-                    ? [.white.opacity(0.11), .white.opacity(0.06), .white.opacity(0.03)]
-                    : [.black.opacity(0.08), .black.opacity(0.065), .black.opacity(0.05)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(width: 1)
-            .ignoresSafeArea()
+            Rectangle()
+                .fill(.primary.opacity(scheme == .dark ? 0.10 : 0.08))
+                .frame(width: 1)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
         }
     }
 }
@@ -286,59 +242,15 @@ struct SettingsCardSurface: ViewModifier {
     var accent: Color = .accentColor
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        let topBorder = contrast == .increased ? 0.28 : (scheme == .dark ? 0.16 : 0.085)
-        let bottomBorder = contrast == .increased ? 0.22 : (scheme == .dark ? 0.065 : 0.065)
+        let border = Color.primary.opacity(contrast == .increased ? 0.27 : (scheme == .dark ? 0.13 : 0.09))
         content
-            .background {
-                ZStack {
-                    shape.fill(
-                        LinearGradient(
-                            colors: scheme == .dark
-                                ? [
-                                    Color(red: 0.148, green: 0.162, blue: 0.196).opacity(reduceTransparency ? 1 : 0.84),
-                                    Color(red: 0.126, green: 0.138, blue: 0.168).opacity(reduceTransparency ? 1 : 0.88)
-                                ]
-                                : [
-                                    Color.white.opacity(reduceTransparency ? 1 : 0.96),
-                                    Color(red: 0.988, green: 0.991, blue: 0.998).opacity(reduceTransparency ? 1 : 0.92)
-                                ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    if highlighted {
-                        shape.fill(accent.opacity(scheme == .dark ? 0.08 : 0.05))
-                    }
-                }
-                .shadow(
-                    color: scheme == .dark
-                        ? .black.opacity(0.26)
-                        : Color(red: 0.08, green: 0.14, blue: 0.28).opacity(0.055),
-                    radius: scheme == .dark ? 7 : 8,
-                    y: 2
-                )
-            }
+            .background(SettingsPalette.card(dark: scheme == .dark), in: shape)
             .overlay {
-                if highlighted {
-                    shape.strokeBorder(accent, lineWidth: 2).allowsHitTesting(false)
-                } else {
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                scheme == .dark ? .white.opacity(topBorder) : .black.opacity(bottomBorder),
-                                scheme == .dark ? .white.opacity(bottomBorder) : .black.opacity(topBorder)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 1
-                    )
+                shape.strokeBorder(highlighted ? accent : border, lineWidth: highlighted ? 2 : 1)
                     .allowsHitTesting(false)
-                }
             }
     }
 }

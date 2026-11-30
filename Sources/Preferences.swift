@@ -164,6 +164,7 @@ struct LauncherPreferences: Codable, Equatable {
     var numberShortcutsEnabled = true
     var animationsEnabled = true
     var organizeWiggleEnabled = true
+    var hapticFeedbackEnabled = true
     var windowShadowEnabled = true
     /// Diagnostics overlay: live frame rate and frame time. Off by default.
     var showFrameStats = false
@@ -188,7 +189,7 @@ struct LauncherPreferences: Codable, Equatable {
         case verticalPaging, gestureSensitivity, backgroundTransparency, pagingDirection, navigationStyle
         case animationsEnabled, organizeWiggleEnabled, windowShadowEnabled, soundEffectsEnabled, soundOpen, soundClose, soundNavigation, soundVolume
         case showRecentApps, numberShortcutsEnabled
-        case showFrameStats
+        case showFrameStats, hapticFeedbackEnabled
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -249,6 +250,7 @@ struct LauncherPreferences: Codable, Equatable {
         numberShortcutsEnabled = try c.decodeIfPresent(Bool.self, forKey: .numberShortcutsEnabled) ?? true
         animationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .animationsEnabled) ?? true
         organizeWiggleEnabled = try c.decodeIfPresent(Bool.self, forKey: .organizeWiggleEnabled) ?? true
+        hapticFeedbackEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticFeedbackEnabled) ?? true
         windowShadowEnabled = try c.decodeIfPresent(Bool.self, forKey: .windowShadowEnabled) ?? true
         showFrameStats = try c.decodeIfPresent(Bool.self, forKey: .showFrameStats) ?? false
         soundEffectsEnabled = try c.decodeIfPresent(Bool.self, forKey: .soundEffectsEnabled) ?? false

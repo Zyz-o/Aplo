@@ -187,12 +187,7 @@ struct AppearanceLivePreview: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 118)
             .background {
-                ZStack {
-                    if preferences.backgroundStyle == .glass && !reduceTransparency { VisualEffectBackground() }
-                    Color(nsColor: .windowBackgroundColor)
-                        .opacity(preferences.backgroundStyle == .glass && !reduceTransparency ? 1 - preferences.backgroundTransparency : 1)
-                }
-                .opacity(reduceTransparency ? 1 : 1 - preferences.backgroundTransparency)
+                LauncherBackdrop(style: preferences.backgroundStyle, transparency: preferences.backgroundTransparency)
             }
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(scheme == .dark ? 0.16 : 0.40)))

@@ -9,9 +9,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     private static let canvasBackgroundColor = NSColor(name: nil) { appearance in
         let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        return isDark
-            ? NSColor(srgbRed: 0.086, green: 0.096, blue: 0.118, alpha: 1)
-            : NSColor(srgbRed: 0.953, green: 0.961, blue: 0.978, alpha: 1)
+        return SettingsPalette.canvas(dark: isDark)
     }
 
     init(model: LauncherModel, defaults: UserDefaults) {
@@ -75,7 +73,7 @@ extension AppDelegate {
             if settingsController == nil {
                 settingsController = SettingsWindowController(model: model, defaults: runtimeDefaults)
             }
-            if panel.isVisible && !panel.isMiniaturized { reopenPanelAfterSettings = true }
+            if panel.isVisible && !closingPanel && !panel.isMiniaturized { reopenPanelAfterSettings = true }
             hidePanel()
             settingsController?.present(appearance: panel.appearance)
         } else {

@@ -48,6 +48,26 @@ struct MessageBanner: View {
     }
 }
 
+struct LauncherBackdrop: View {
+    let style: LauncherBackground
+    let transparency: Double
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if style == .glass && !reduceTransparency {
+                VisualEffectBackground()
+                Color(nsColor: .windowBackgroundColor).opacity(scheme == .dark ? 0.26 : 0.18)
+            } else {
+                Color(nsColor: .windowBackgroundColor)
+            }
+        }
+        .opacity(reduceTransparency ? 1 : 1 - transparency)
+        .allowsHitTesting(false)
+    }
+}
+
 struct VisualEffectBackground: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()

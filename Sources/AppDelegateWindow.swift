@@ -155,9 +155,13 @@ extension AppDelegate {
             reopenPanelAfterSettings = false
             model.closeSettings()
         }
+        hideGeneration = UUID()
+        let wasClosing = closingPanel
+        closingPanel = false
+        panel.contentView?.layer?.removeAnimation(forKey: "aplo.close")
         trace("show visible=\(panel.isVisible) preserveMessage=\(preservingMessage)")
-        let wasVisible = panel.isVisible && !panel.isMiniaturized
-        if !panel.isVisible { previousApplication = NSWorkspace.shared.frontmostApplication }
+        let wasVisible = panel.isVisible && !panel.isMiniaturized && !wasClosing
+        if !wasVisible { previousApplication = NSWorkspace.shared.frontmostApplication }
         launchGeneration = UUID(); launchingApplication = false
         if !preservingMessage {
             model.message = model.shortcutAvailable ? nil : "快捷键可能已被其他应用占用，请从菜单栏打开面板。"
@@ -174,12 +178,13 @@ extension AppDelegate {
         if animateOpen {
             panel.contentView?.wantsLayer = true
             let scale = CABasicAnimation(keyPath: "transform.scale")
-            scale.fromValue = 0.97; scale.toValue = 1
-            scale.duration = 0.2
-            scale.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            scale.fromValue = 0.965; scale.toValue = 1
+            scale.duration = 0.22
+            scale.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
             panel.contentView?.layer?.add(scale, forKey: "aplo.open")
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.16
+                context.duration = 0.17
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 panel.animator().alphaValue = 1
             }
         }
@@ -193,15 +198,45 @@ extension AppDelegate {
         trace("hide visible=\(panel.isVisible) restore=\(restorePrevious)")
         if model.commandModifierHeld { model.commandModifierHeld = false }
         resetPageMotion()
-        let wasVisible = panel.isVisible
+        let wasVisible = panel.isVisible && !closingPanel
         saveCompactPosition()
-        panel.orderOut(nil)
         if wasVisible { SoundManager.shared.play(.launchpadClose) }
         restorePresentation()
         if restorePrevious, let previousApplication, previousApplication.bundleIdentifier != Bundle.main.bundleIdentifier {
             previousApplication.activate()
         }
         previousApplication = nil
+
+        let animateClose = wasVisible && !model.showingSettings && !launchingApplication
+            && model.preferences.animationsEnabled && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        guard animateClose else {
+            hideGeneration = UUID()
+            closingPanel = false
+            panel.orderOut(nil)
+            panel.alphaValue = 1
+            return
+        }
+        let generation = UUID()
+        hideGeneration = generation
+        closingPanel = true
+        panel.contentView?.wantsLayer = true
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 1; scale.toValue = 0.978
+        scale.duration = 0.11
+        scale.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        panel.contentView?.layer?.add(scale, forKey: "aplo.close")
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.11
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.hideGeneration == generation else { return }
+                self.closingPanel = false
+                self.panel.orderOut(nil)
+                self.panel.alphaValue = 1
+            }
+        })
     }
 
     func windowDidResignKey(_ notification: Notification) {
