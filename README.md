@@ -4,6 +4,8 @@ A native macOS application launcher built with Swift, SwiftUI and AppKit.
 
 原生 Mac 应用启动台，原名「简启」。支持全屏浏览和可移动、可调整尺寸的小窗口。
 
+🌐 **项目主页 / Live Website**：[https://zyz-o.github.io/Aplo/](https://zyz-o.github.io/Aplo/) · 📦 **下载预览版 / Releases**：[GitHub Releases](https://github.com/Zyz-o/Aplo/releases)
+
 ## 功能
 
 - 全屏与小窗口保留独立排列，支持网格、自由摆放、拖动排序和文件夹。
