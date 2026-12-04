@@ -143,11 +143,14 @@ extension AppDelegate {
         case .visible:
             options.subtract([.hideDock, .autoHideDock, .hideMenuBar, .autoHideMenuBar])
         }
-        NSApp.presentationOptions = options
+        if NSApp.presentationOptions != options { NSApp.presentationOptions = options }
     }
 
     func restorePresentation() {
-        if let previousPresentation { NSApp.presentationOptions = previousPresentation; self.previousPresentation = nil }
+        if let previousPresentation {
+            if NSApp.presentationOptions != previousPresentation { NSApp.presentationOptions = previousPresentation }
+            self.previousPresentation = nil
+        }
     }
 
     func showPanel(preservingMessage: Bool = false) {
@@ -164,7 +167,8 @@ extension AppDelegate {
         if !wasVisible { previousApplication = NSWorkspace.shared.frontmostApplication }
         launchGeneration = UUID(); launchingApplication = false
         if !preservingMessage {
-            model.message = model.shortcutAvailable ? nil : "快捷键可能已被其他应用占用，请从菜单栏打开面板。"
+            let message: LocalizedMessage? = model.shortcutAvailable ? nil : "快捷键可能已被其他应用占用，请从菜单栏打开面板。"
+            if model.message != message { model.message = message }
         }
         model.requestRefresh(minimumInterval: 20)
         let point = NSEvent.mouseLocation

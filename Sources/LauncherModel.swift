@@ -85,7 +85,17 @@ final class LauncherModel: ObservableObject {
     var onResetWindowPosition: (() -> Void)?
     var onDisplayModeRequested: (() -> Void)?
     var onMinimize: (() -> Void)?
-    @Published var query = "" { didSet { if !isSearching { searchCategory = nil }; cachedContainerItems = nil; filter() } }
+    @Published var query = "" {
+        didSet {
+            guard query != oldValue else { return }
+            isSearching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            inlineResult = isSearching ? InlineResult.parse(query) : nil
+            commandSuggestions = inlineResult == nil && isSearching ? SystemCommand.suggestions(for: query) : []
+            if !isSearching { searchCategory = nil }
+            cachedContainerItems = nil
+            filter()
+        }
+    }
     @Published private(set) var initialDiscoveryPending = true
     @Published private(set) var apps: [InstalledApp] = []
     @Published private(set) var searchCategory: AppCategory?
@@ -119,8 +129,8 @@ final class LauncherModel: ObservableObject {
     var onSystemCommand: ((SystemCommand) -> Void)?
     var onChooseUninstaller: (() -> Void)?
     var onTrashApplication: ((InstalledApp) -> Void)?
-    var inlineResult: InlineResult? { InlineResult.parse(query) }
-    var commandSuggestions: [SystemCommand] { SystemCommand.suggestions(for: query) }
+    private(set) var inlineResult: InlineResult?
+    private(set) var commandSuggestions: [SystemCommand] = []
     func performInlineResult(_ result: InlineResult) {
         switch result {
         case .calculation(let value):
@@ -212,7 +222,6 @@ final class LauncherModel: ObservableObject {
     // Native scrolling owns the frame budget; no published changes per event.
     private var scrollBusyUntil: TimeInterval = 0
     func noteScrollInteraction() { scrollBusyUntil = ProcessInfo.processInfo.systemUptime + 0.15 }
-    private var scrollInteractionActive: Bool { ProcessInfo.processInfo.systemUptime < scrollBusyUntil }
     private var catalogRefresh: Task<Void, Never>?
     private var refreshGeneration: UInt64 = 0
     private var lastCompletedScan: TimeInterval?
@@ -285,7 +294,7 @@ final class LauncherModel: ObservableObject {
     }
 
     var visibleApplicationCount: Int { apps.filter { !preferences.hiddenAppIDs.contains($0.id) }.count }
-    var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private(set) var isSearching = false
     var browsingLayout: LauncherLayout {
         if let cachedBrowsingLayout { return cachedBrowsingLayout }
         var visible = preferences.automaticCategories ? categorizedLayout : layout
@@ -334,7 +343,10 @@ final class LauncherModel: ObservableObject {
         if let id = item.appID { return lookup[id]?.isSystemApplication == true }
         return !item.children.isEmpty && item.children.allSatisfy { lookup[$0]?.isSystemApplication == true }
     }
-    var openFolder: LayoutItem? { browsingLayout.folders.first { $0.id == openFolderID } }
+    var openFolder: LayoutItem? {
+        guard let openFolderID else { return nil }
+        return browsingLayout.pages.lazy.flatMap { $0 }.first { $0.kind == .folder && $0.id == openFolderID }
+    }
     var containerItems: [LayoutItem] {
         if let cachedContainerItems { return cachedContainerItems }
         let items: [LayoutItem]
@@ -376,15 +388,18 @@ final class LauncherModel: ObservableObject {
     func items(onPage page: Int) -> [LayoutItem] {
         guard page >= 0 else { return [] }
         if !isSearching && openFolder == nil {
-            return rootDisplayPages.indices.contains(page) ? rootDisplayPages[page] : []
+            let pages = rootDisplayPages
+            return pages.indices.contains(page) ? pages[page] : []
         }
         let items = containerItems
-        let start = page * displayPageCapacity
-        guard start < items.count else { return [] }
-        return Array(items[start..<min(start + displayPageCapacity, items.count)])
+        let capacity = displayPageCapacity
+        guard !items.isEmpty, page <= (items.count - 1) / capacity else { return [] }
+        let start = page * capacity
+        return Array(items[start..<(start + min(capacity, items.count - start))])
     }
     var selectedItem: LayoutItem? {
-        visibleItems.indices.contains(selectedIndex) ? visibleItems[selectedIndex] : nil
+        let items = visibleItems
+        return items.indices.contains(selectedIndex) ? items[selectedIndex] : nil
     }
     var selectedApp: InstalledApp? { selectedItem?.appID.flatMap { lookup[$0] } }
     var canBeginIconDrag: Bool { !preferences.automaticCategories && !isSearching && !showingSettings && !usesFreePlacement && !importInProgress }
@@ -510,8 +525,12 @@ final class LauncherModel: ObservableObject {
             let (snapshot, preparedIndex) = await withTaskCancellationHandler(operation: { await scan.value }, onCancel: { scan.cancel() })
             guard !Task.isCancelled, let self, self.refreshGeneration == generation else { return }
             // A completed scan must not replace drag sources or rebuild an animating page.
-            while self.draggingID != nil || self.pageTransitionActive || self.scrollInteractionActive {
-                try? await Task.sleep(for: .milliseconds(16))
+            while true {
+                let scrollDelay = self.scrollBusyUntil - ProcessInfo.processInfo.systemUptime
+                let animationDelay = self.draggingID != nil || self.pageTransitionActive ? 0.016 : 0
+                let delay = max(scrollDelay, animationDelay)
+                guard delay > 0 else { break }
+                try? await Task.sleep(for: .seconds(delay))
                 guard !Task.isCancelled, self.refreshGeneration == generation else { return }
             }
             self.applySnapshot(snapshot, resetSearch: false, preparedIndex: preparedIndex)

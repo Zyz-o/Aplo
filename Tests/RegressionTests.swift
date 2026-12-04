@@ -101,6 +101,34 @@ import SwiftUI
         XCTAssertNil(orphan.value)
     }
 
+    func testSearchPresentationAndPageBoundsFollowQuery() async {
+        let (model, _, cleanup) = fixture(); defer { cleanup() }
+        model.query = "/sl"
+        XCTAssertTrue(model.isSearching)
+        XCTAssertNil(model.inlineResult)
+        XCTAssertEqual(model.commandSuggestions, [.sleep])
+        XCTAssertTrue(model.items(onPage: Int.max).isEmpty)
+
+        model.query = "= (12+8)*6"
+        XCTAssertEqual(model.inlineResult, .calculation("120"))
+        XCTAssertTrue(model.commandSuggestions.isEmpty)
+        model.query = "  "
+        XCTAssertFalse(model.isSearching)
+        XCTAssertNil(model.inlineResult)
+        XCTAssertTrue(model.commandSuggestions.isEmpty)
+    }
+
+    func testSearchIndexToleratesDuplicateIDs() {
+        let url = URL(fileURLWithPath: "/Test.app")
+        let first = InstalledApp(id: "test", name: "First", url: url, bundleIdentifier: "test")
+        let duplicate = InstalledApp(id: "test", name: "Duplicate", url: url, bundleIdentifier: "test")
+        let prepared = IntegratedSearch.prepare([first, duplicate], reusing: [:])
+        XCTAssertEqual(prepared.appEntries["test"]?.count, 1)
+        let search = IntegratedSearch()
+        search.install(prepared)
+        XCTAssertEqual(search.matching([first], query: "First"), [first])
+    }
+
     func testImportBypassesScanThrottle() async throws {
         let (baseModel, defaults, cleanup) = fixture(); defer { cleanup() }
         let root = baseModel.store.url.deletingLastPathComponent().appendingPathComponent("Apps")

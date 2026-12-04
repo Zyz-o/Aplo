@@ -24,9 +24,9 @@ struct PreparedSearchIndex: Sendable {
                 next[name] = entries[name] ?? SearchIndexEntry(displayName: name, prepareTransliteration: true)
             }
         }
-        let appEntries = Dictionary(uniqueKeysWithValues: apps.map { app in
+        let appEntries = Dictionary(apps.map { app in
             (app.id, ([app.name] + app.searchAliases).compactMap { next[$0] })
-        })
+        }, uniquingKeysWith: { first, _ in first })
         return PreparedSearchIndex(entries: next, appEntries: appEntries)
     }
 
