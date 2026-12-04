@@ -1,4 +1,48 @@
 (() => {
+  // Same operators and precedence as the Mac app. This parser never executes code.
+  function calculate(input) {
+    const query = input.trim().normalize("NFKC");
+    if (query.length > 257 || (!query.startsWith("=") && !/[+*/×÷^%-]/.test(query))) return null;
+    const source = query.replace(/^=/, "").replace(/×/g, "*").replace(/÷/g, "/");
+    const tokens = source.match(/\d+(?:\.\d*)?|\.\d+|\S/g) ?? [];
+    const precedence = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2, "^": 3 };
+    const operations = {
+      "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b,
+      "/": (a, b) => a / b, "%": (a, b) => a % b, "^": (a, b) => a ** b
+    };
+    let position = 0;
+
+    function read(minimum = 1, depth = 0) {
+      if (depth >= 32) return NaN;
+      const token = tokens[position++];
+      let value;
+      if (token === "+" || token === "-") {
+        value = read(3, depth + 1) * (token === "-" ? -1 : 1);
+      } else if (token === "(") {
+        value = read(1, depth + 1);
+        if (tokens[position++] !== ")") return NaN;
+      } else {
+        value = /^\d|^\.\d/.test(token ?? "") ? Number(token) : NaN;
+      }
+
+      while (Number.isFinite(value) && precedence[tokens[position]] >= minimum) {
+        const operator = tokens[position++];
+        const right = read(precedence[operator] + (operator === "^" ? 0 : 1), depth + 1);
+        if (!Number.isFinite(right)) return NaN;
+        value = operations[operator](value, right);
+      }
+      return value;
+    }
+
+    const value = read();
+    return position === tokens.length && Number.isFinite(value) ? String(Number(value.toPrecision(14))) : null;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { calculate };
+    return;
+  }
+
   const APPS = [
     { id: "xcode", zh: "开发工作台", en: "Studio IDE", py: "kaifagongzuotai kfgzt studio ide xcode", cat: "dev", color: "linear-gradient(145deg, #2563eb, #1d4ed8)", icon: "⌘" },
     { id: "term", zh: "终端", en: "Terminal", py: "zhongduan zd terminal shell", cat: "dev", color: "linear-gradient(145deg, #1e293b, #0f172a)", icon: ">_" },
@@ -76,320 +120,341 @@
     }
   };
 
-  let lang = "zh";
-  let activeTab = "launcher";
-  let isFullscreen = false;
-  let showCmdBadges = false;
-  let openFolderId = null;
-  let selectedCat = "all";
-  let activeSettingsCat = "appearance";
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+  const root = document.documentElement;
+  const input = $("#demoSearchInput");
+  const grid = $("#demoGrid");
+  const chips = $("#demoChips");
+  const inlineCard = $("#demoInlineCard");
+  const inlineAction = $("#demoInlineAction");
+  const back = $("#demoBackBtn");
+  const clear = $("#demoClearBtn");
+  const tabs = $$("[data-stage-tab]");
+  const settingsNav = $$(".sim-nav-item");
+  const translations = $$("[data-en], [data-placeholder-zh], [data-label-zh]").map((element) => ({
+    element,
+    chinese: element.dataset.zh ?? element.textContent.trim(),
+    markup: element.childElementCount ? [...element.childNodes] : null
+  }));
+  const categories = {
+    all: ["全部", "All"], dev: ["开发工具", "Developer"], prod: ["效率办公", "Productivity"],
+    design: ["创意设计", "Creative"], sys: ["系统实用", "Utilities"]
+  };
+  const normalize = (value) => value.normalize("NFKC").toLowerCase();
+  const apps = APPS.flatMap((item) => item.children ?? item);
+  const index = apps.map((app) => ({ app, terms: [app.zh, app.en, app.py].map(normalize) }));
 
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  let english = false;
+  let folder = null;
+  let category = "all";
+  let settingsPage = "appearance";
+  let lastQuery = "";
+  let result = {};
+  let renderedItems;
+  const t = (zh, en) => english ? en : zh;
+  const name = (app) => t(app.zh, app.en);
 
-  function evalSafeMath(expr) {
-    const cleaned = expr.replace(/^=/, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
-    if (!cleaned || !/^[0-9+\-*/().%^]+$/.test(cleaned) || !/[0-9]/.test(cleaned)) return null;
-    if (!expr.trim().startsWith("=") && !/[+\-*/×÷^%]/.test(expr)) return null;
+  function resolve(query) {
+    const token = query.slice(1).trim();
+    const key = query.startsWith("/") && token
+      ? Object.keys(COMMANDS).find((command) => command.startsWith(token))
+      : Object.keys(COMMANDS).find((command) => command === query);
+    if (key) return { key, command: COMMANDS[key] };
+    const value = calculate(query);
+    if (value !== null) return { value };
+    const matches = index.filter(({ terms }) => terms.some((term) => term.includes(query))).map(({ app }) => app);
+    return { matches };
+  }
+
+  async function copy(text) {
     try {
-      const jsExpr = cleaned.replace(/\^/g, "**");
-      const val = Function(`"use strict"; return (${jsExpr});`)();
-      if (typeof val === "number" && Number.isFinite(val)) {
-        return Number(val.toPrecision(12)).toString();
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderInline() {
+    const { command, key, value } = result;
+    inlineCard.hidden = !command && value === undefined;
+    if (inlineCard.hidden) return;
+    $("#demoInlineSymbol").textContent = command ? "/" : "=";
+    $("#demoInlineTitle").textContent = command ? `/${key} · ${t(command.zhTitle, command.enTitle)}` : `= ${value}`;
+    $("#demoInlineSub").textContent = command
+      ? t("网页仅预览，系统操作请在 Mac 应用内使用。", "Browser preview only. Run system actions in the Mac app.")
+      : t("按回车或点击按钮复制结果。", "Press Return or click Copy.");
+    inlineAction.textContent = command ? t("确认预览", "Preview confirmation") : t("复制结果", "Copy");
+  }
+
+  function tileFor(app) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "demo-tile";
+    tile.dataset.app = app.id;
+    const icon = document.createElement("span");
+    icon.className = app.children ? "demo-folder-icon" : "demo-app-icon";
+    icon.setAttribute("aria-hidden", "true");
+    if (app.children) {
+      for (const child of app.children) {
+        const dot = document.createElement("span");
+        dot.className = "mini-dot";
+        dot.style.background = child.color;
+        icon.append(dot);
       }
-    } catch (_) {}
-    return null;
+      const count = document.createElement("span");
+      count.className = "folder-count-badge";
+      count.textContent = app.children.length;
+      icon.append(count);
+    } else {
+      icon.style.background = app.color;
+      icon.textContent = app.icon;
+    }
+    const rank = document.createElement("span");
+    rank.className = "cmd-badge";
+    rank.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.className = "demo-app-name";
+    tile.append(rank, icon, label);
+    return { app, tile, rank, label };
+  }
+
+  const tiles = new Map([...apps, ...APPS.filter((app) => app.children)].map((app) => [app.id, tileFor(app)]));
+  const chipButtons = new Map(Object.keys(categories).map((key) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "demo-chip";
+    button.dataset.category = key;
+    chips.append(button);
+    return [key, button];
+  }));
+
+  function renderChips(matches) {
+    chips.hidden = !matches?.length;
+    if (chips.hidden) return;
+    const counts = { all: matches.length };
+    for (const app of matches) counts[app.cat] = (counts[app.cat] ?? 0) + 1;
+    for (const [key, button] of chipButtons) {
+      button.hidden = !counts[key];
+      button.classList.toggle("active", key === category);
+      button.setAttribute("aria-pressed", String(key === category));
+      button.textContent = `${t(...categories[key])} · ${counts[key] ?? 0}`;
+    }
   }
 
   function renderLauncher() {
-    const queryInput = $("#demoSearchInput");
-    const clearBtn = $("#demoClearBtn");
-    const raw = queryInput.value.trim();
-    clearBtn.style.display = raw ? "inline-flex" : "none";
+    const matches = lastQuery ? result.matches : undefined;
+    const open = !lastQuery && folder;
+    const items = lastQuery
+      ? (category === "all" ? matches : matches?.filter((app) => app.cat === category))
+      : open ? folder.children : APPS;
 
-    const inlineCard = $("#demoInlineCard");
-    const chipsBar = $("#demoChips");
-    const gridWrap = $("#demoGridWrap");
-    const winTitle = $("#demoWinTitle");
-    const backBtn = $("#demoBackBtn");
-
-    inlineCard.style.display = "none";
-    chipsBar.style.display = "none";
-
-    // Check math or slash command
-    const mathVal = evalSafeMath(raw);
-    const cmdKey = raw.startsWith("/") ? Object.keys(COMMANDS).find((k) => k.startsWith(raw.slice(1).toLowerCase())) : null;
-
-    if (mathVal !== null) {
-      inlineCard.style.display = "flex";
-      $("#demoInlineSymbol").textContent = "=";
-      $("#demoInlineTitle").textContent = `= ${mathVal}`;
-      $("#demoInlineSub").textContent = lang === "zh" ? "回车或点击右侧按钮拷贝结果" : "Press Return or click Copy";
-      const copyBtn = $("#demoInlineAction");
-      copyBtn.textContent = lang === "zh" ? "拷贝结果" : "Copy";
-      copyBtn.onclick = () => {
-        navigator.clipboard?.writeText(mathVal);
-        copyBtn.textContent = lang === "zh" ? "✓ 已拷贝" : "✓ Copied";
-      };
-    } else if (cmdKey) {
-      const cmd = COMMANDS[cmdKey];
-      inlineCard.style.display = "flex";
-      $("#demoInlineSymbol").textContent = "/";
-      $("#demoInlineTitle").textContent = `/${cmdKey} · ${lang === "zh" ? cmd.zhTitle : cmd.enTitle}`;
-      $("#demoInlineSub").textContent = lang === "zh" ? cmd.zhDesc : cmd.enDesc;
-      const actBtn = $("#demoInlineAction");
-      actBtn.textContent = lang === "zh" ? "确认预览" : "Confirm";
-      actBtn.onclick = () => {
-        actBtn.textContent = lang === "zh" ? "✓ 默认安全取消" : "✓ Safe Cancel Default";
-      };
-    }
-
-    // Folder header state
-    const activeFolder = !raw && openFolderId ? APPS.find((a) => a.id === openFolderId) : null;
-    if (activeFolder) {
-      winTitle.textContent = lang === "zh" ? activeFolder.zh : activeFolder.en;
-      backBtn.style.display = "inline-flex";
-    } else {
-      winTitle.textContent = "Aplo";
-      backBtn.style.display = "none";
-    }
-
-    // Flatten for search
-    const allApps = APPS.flatMap((item) => (item.isFolder ? item.children : [item]));
-    let items = [];
-
-    if (raw) {
-      const q = raw.toLowerCase();
-      const matched = allApps.filter((a) =>
-        a.zh.toLowerCase().includes(q) ||
-        a.en.toLowerCase().includes(q) ||
-        a.py.includes(q)
-      );
-      if (matched.length > 0 && mathVal === null && !cmdKey) {
-        chipsBar.style.display = "flex";
-        renderCategoryChips(matched);
+    $("#demoWinTitle").textContent = open ? name(folder) : "Aplo";
+    back.hidden = !open;
+    $("#demoGridWrap").classList.toggle("demo-folder-drawer", Boolean(open));
+    renderInline();
+    renderChips(matches);
+    $("#demoEmpty").hidden = !items || items.length > 0;
+    grid.hidden = !items?.length;
+    if (items && (items.length !== renderedItems?.length || items.some((app, i) => app !== renderedItems[i]))) {
+      const visible = new Set(items);
+      for (const app of renderedItems ?? []) {
+        if (!visible.has(app)) tiles.get(app.id).tile.remove();
       }
-      items = selectedCat === "all" ? matched : matched.filter((a) => a.cat === selectedCat);
-    } else if (activeFolder) {
-      items = activeFolder.children;
-    } else {
-      items = APPS;
-    }
-
-    gridWrap.className = activeFolder ? "demo-folder-drawer" : "";
-    const grid = $("#demoGrid");
-    grid.className = `demo-grid${showCmdBadges ? " show-cmd" : ""}`;
-    grid.innerHTML = "";
-
-    if (items.length === 0) {
-      grid.style.display = "block";
-      grid.innerHTML = `<div style="text-align:center;padding:36px 12px;opacity:0.78;font-size:13.5px;">${
-        lang === "zh" ? "没有匹配的应用 · 试试输入 zd、bwl、= (12+8)*6 或 /sleep" : "No matching apps · Try typing term, notes, = (12+8)*6 or /sleep"
-      }</div>`;
-    } else {
-      grid.style.display = "grid";
-      items.forEach((item, idx) => {
-        const tile = document.createElement("div");
-        tile.className = "demo-tile";
-        const badgeHtml = idx < 9 ? `<span class="cmd-badge">⌘${idx + 1}</span>` : "";
-
-        if (item.isFolder) {
-          const dots = item.children.slice(0, 4).map((c) => `<span class="mini-dot" style="background:${c.color}"></span>`).join("");
-          tile.innerHTML = `
-            ${badgeHtml}
-            <div class="demo-folder-icon">
-              ${dots}
-              <span class="folder-count-badge">${item.children.length}</span>
-            </div>
-            <span class="demo-app-name">${lang === "zh" ? item.zh : item.en}</span>
-          `;
-          tile.onclick = () => {
-            openFolderId = item.id;
-            renderLauncher();
-          };
-        } else {
-          tile.innerHTML = `
-            ${badgeHtml}
-            <div class="demo-app-icon" style="background:${item.color}">${item.icon}</div>
-            <span class="demo-app-name">${lang === "zh" ? item.zh : item.en}</span>
-          `;
-          tile.onclick = () => {
-            tile.classList.remove("launching");
-            void tile.offsetWidth;
-            tile.classList.add("launching");
-          };
-        }
-        grid.appendChild(tile);
+      items.forEach((app, i) => {
+        const { tile, rank } = tiles.get(app.id);
+        rank.hidden = i >= 9;
+        rank.textContent = `⌘${i + 1}`;
+        const current = grid.children[i];
+        if (tile !== current) grid.insertBefore(tile, current ?? null);
       });
+      renderedItems = items;
     }
-
-    $("#demoAppCount").textContent = lang === "zh" ? `${allApps.length} 个应用` : `${allApps.length} apps`;
+    const count = items?.reduce((sum, item) => sum + (item.children?.length ?? 1), 0);
+    $("#demoAppCount").textContent = count === undefined ? "" : t(`${count} 个应用`, `${count} ${count === 1 ? "app" : "apps"}`);
   }
 
-  function renderCategoryChips(matched) {
-    const cats = [
-      { key: "all", zh: "全部", en: "All" },
-      { key: "dev", zh: "开发工具", en: "Developer" },
-      { key: "prod", zh: "效率办公", en: "Productivity" },
-      { key: "design", zh: "创意设计", en: "Creative" },
-      { key: "sys", zh: "系统实用", en: "Utilities" }
-    ];
-    const bar = $("#demoChips");
-    bar.innerHTML = "";
-    cats.forEach((c) => {
-      const count = c.key === "all" ? matched.length : matched.filter((a) => a.cat === c.key).length;
-      if (c.key !== "all" && count === 0) return;
-      const btn = document.createElement("button");
-      btn.className = `demo-chip${selectedCat === c.key ? " active" : ""}`;
-      btn.textContent = `${lang === "zh" ? c.zh : c.en} · ${count}`;
-      btn.onclick = () => {
-        selectedCat = c.key;
-        renderLauncher();
-      };
-      bar.appendChild(btn);
-    });
+  function updateSearch() {
+    const query = normalize(input.value.trim());
+    const empty = !input.value;
+    if (clear.hidden !== empty) clear.hidden = empty;
+    if (query === lastQuery) return;
+    lastQuery = query;
+    category = "all";
+    result = query ? resolve(query) : {};
+    renderLauncher();
   }
 
-  function renderSettingsSim() {
-    const data = SETTINGS_CARDS[activeSettingsCat];
-    $("#simPageTitle").textContent = lang === "zh" ? data.zhTitle : data.enTitle;
-    const container = $("#simRowsContainer");
-    container.innerHTML = data.rows.map((r) => `
-      <div class="sim-row">
-        <span>${lang === "zh" ? r.zh : r.en}</span>
-        <span class="sim-dropdown-pill">${lang === "zh" ? r.valZh : r.valEn}</span>
-      </div>
-    `).join("");
+  function renderSettings() {
+    const { zhTitle, enTitle, rows } = SETTINGS_CARDS[settingsPage];
+    $("#simPageTitle").textContent = t(zhTitle, enTitle);
+    $("#simRowsContainer").replaceChildren(...rows.map(({ zh, en, valZh, valEn }) => {
+      const row = document.createElement("div");
+      const title = document.createElement("span");
+      const value = document.createElement("span");
+      row.className = "sim-row";
+      value.className = "sim-dropdown-pill";
+      title.textContent = t(zh, en);
+      value.textContent = t(valZh, valEn);
+      row.append(title, value);
+      return row;
+    }));
+    for (const button of settingsNav) {
+      const active = button.dataset.cat === settingsPage;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+  }
 
-    $$(".sim-nav-item").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.cat === activeSettingsCat);
-    });
+  function updateThemeLabel() {
+    const light = root.dataset.theme === "light";
+    $("#themeToggle span").textContent = light ? t("深色", "Dark") : t("浅色", "Light");
+    $("#themeToggle").setAttribute("aria-label", light
+      ? t("切换深色主题", "Switch to dark theme") : t("切换浅色主题", "Switch to light theme"));
+  }
+
+  function updateModeLabel() {
+    const full = $("#desktopStage").classList.contains("is-fullscreen");
+    $("#modeToggleBtn").textContent = full ? t("切换小面板", "Compact Mode") : t("切换全屏", "Full Screen");
   }
 
   function applyLanguage() {
-    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-    $$("[data-zh]").forEach((el) => {
-      el.textContent = lang === "zh" ? el.dataset.zh : el.dataset.en;
-    });
-    $$("[data-placeholder-zh]").forEach((el) => {
-      el.placeholder = lang === "zh" ? el.dataset.placeholderZh : el.dataset.placeholderEn;
-    });
-    $("#langToggle").textContent = lang === "zh" ? "EN" : "中文";
+    root.lang = t("zh-CN", "en");
+    for (const { element: el, chinese, markup } of translations) {
+      const d = el.dataset;
+      if (d.en !== undefined) {
+        if (!english && markup) el.replaceChildren(...markup);
+        else el.textContent = t(chinese, d.en);
+      }
+      if (d.placeholderZh) el.placeholder = t(d.placeholderZh, d.placeholderEn);
+      if (d.labelZh) el.setAttribute("aria-label", t(d.labelZh, d.labelEn));
+    }
+    $("#langToggle").textContent = t("EN", "中文");
+    $("#langToggle").setAttribute("aria-label", t("Switch to English", "切换到中文"));
+    for (const { app, label } of tiles.values()) label.textContent = name(app);
+    updateThemeLabel();
+    updateModeLabel();
     renderLauncher();
-    renderSettingsSim();
+    renderSettings();
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    // Theme Toggle
-    const themeBtn = $("#themeToggle");
-    themeBtn.addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      themeBtn.querySelector("span").textContent = next === "light"
-        ? (lang === "zh" ? "深色" : "Dark")
-        : (lang === "zh" ? "浅色" : "Light");
-    });
+  function selectTab(tab) {
+    const settings = tab === "settings";
+    for (const button of tabs) {
+      const active = button.dataset.stageTab === tab;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    $("#launcherWindow").hidden = settings;
+    $("#launcherSubControls").hidden = settings;
+    $("#settingsWindow").hidden = !settings;
+  }
 
-    // Language Toggle
-    $("#langToggle").addEventListener("click", () => {
-      lang = lang === "zh" ? "en" : "zh";
-      applyLanguage();
-    });
-
-    // Stage View Switcher (Launcher vs Settings)
-    $$("[data-stage-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeTab = btn.dataset.stageTab;
-        $$("[data-stage-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-        $("#launcherWindow").style.display = activeTab === "launcher" ? "flex" : "none";
-        $("#settingsWindow").style.display = activeTab === "settings" ? "block" : "none";
-        $("#launcherSubControls").style.display = activeTab === "launcher" ? "flex" : "none";
-      });
-    });
-
-    // Window Size Mode Toggle
-    const toggleWinSize = () => {
-      isFullscreen = !isFullscreen;
-      $("#desktopStage").classList.toggle("is-fullscreen", isFullscreen);
-      $("#modeToggleBtn").dataset.zh = isFullscreen ? "切换小面板" : "切换全屏";
-      $("#modeToggleBtn").dataset.en = isFullscreen ? "Compact Mode" : "Full Screen";
-      $("#modeToggleBtn").textContent = lang === "zh" ? $("#modeToggleBtn").dataset.zh : $("#modeToggleBtn").dataset.en;
-    };
-    $("#modeToggleBtn").addEventListener("click", toggleWinSize);
-    $("#demoExpandBtn").addEventListener("click", toggleWinSize);
-
-    // Command Badges Toggle
-    $("#cmdBadgeBtn").addEventListener("click", () => {
-      showCmdBadges = !showCmdBadges;
-      $("#cmdBadgeBtn").classList.toggle("active", showCmdBadges);
-      renderLauncher();
-    });
-
-    // Transparency Slider
-    const alphaSlider = $("#alphaSlider");
-    alphaSlider.addEventListener("input", () => {
-      const transparency = Number(alphaSlider.value);
-      $("#alphaValue").textContent = `${transparency}%`;
-      const panelAlpha = Math.max(0.18, (100 - transparency * 0.8) / 100).toFixed(2);
-      $("#launcherWindow").style.setProperty("--panel-alpha", panelAlpha);
-    });
-
-    // Search Input & Clear
-    const searchInput = $("#demoSearchInput");
-    searchInput.addEventListener("input", () => {
-      selectedCat = "all";
-      renderLauncher();
-    });
-    $("#demoClearBtn").addEventListener("click", () => {
-      searchInput.value = "";
-      selectedCat = "all";
-      renderLauncher();
-      searchInput.focus();
-    });
-
-    // Folder Back Button
-    $("#demoBackBtn").addEventListener("click", () => {
-      openFolderId = null;
-      renderLauncher();
-    });
-
-    // Settings Gear inside Demo
-    $("#demoOpenSettingsBtn").addEventListener("click", () => {
-      document.querySelector('[data-stage-tab="settings"]').click();
-    });
-
-    // Settings Sidebar Clicks
-    $$(".sim-nav-item").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeSettingsCat = btn.dataset.cat;
-        renderSettingsSim();
-      });
-    });
-
-    // Quick Try Prompt Chips
-    $$(".prompt-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        if (activeTab !== "launcher") {
-          document.querySelector('[data-stage-tab="launcher"]').click();
-        }
-        openFolderId = null;
-        selectedCat = "all";
-        searchInput.value = chip.dataset.query;
-        renderLauncher();
-      });
-    });
-
-    // Copy Terminal Commands
-    $$("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const text = btn.dataset.copy;
-        navigator.clipboard?.writeText(text);
-        const old = btn.textContent;
-        btn.textContent = lang === "zh" ? "✓ 已复制" : "✓ Copied";
-        setTimeout(() => { btn.textContent = old; }, 1600);
-      });
-    });
-
+  $("#themeToggle").onclick = () => {
+    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+    updateThemeLabel();
+  };
+  $("#langToggle").onclick = () => {
+    english = !english;
     applyLanguage();
-  });
+  };
+  for (const button of tabs) button.onclick = () => selectTab(button.dataset.stageTab);
+  for (const button of settingsNav) button.onclick = () => {
+    settingsPage = button.dataset.cat;
+    renderSettings();
+  };
+  $("#demoOpenSettingsBtn").onclick = () => {
+    selectTab("settings");
+    tabs.find((tab) => tab.dataset.stageTab === "settings").focus();
+  };
+  const toggleSize = () => {
+    $("#desktopStage").classList.toggle("is-fullscreen");
+    updateModeLabel();
+  };
+  $("#modeToggleBtn").onclick = toggleSize;
+  $("#demoExpandBtn").onclick = toggleSize;
+  $("#cmdBadgeBtn").onclick = (event) => {
+    event.currentTarget.setAttribute("aria-pressed", String(grid.classList.toggle("show-cmd")));
+  };
+  const slider = $("#alphaSlider");
+  slider.oninput = () => {
+    $("#alphaValue").textContent = `${slider.value}%`;
+    $("#launcherWindow").style.setProperty("--panel-alpha", 1 - Number(slider.value) * 0.008);
+  };
+  input.oninput = (event) => {
+    if (!event.isComposing) updateSearch();
+  };
+  input.addEventListener("compositionend", updateSearch);
+  input.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.isComposing && result.value !== undefined) {
+      event.preventDefault();
+      inlineAction.click();
+    }
+  };
+  clear.onclick = () => {
+    input.value = "";
+    updateSearch();
+    input.focus();
+  };
+  back.onclick = () => {
+    const previous = folder;
+    folder = null;
+    renderLauncher();
+    tiles.get(previous?.id)?.tile.focus();
+  };
+  chips.onclick = (event) => {
+    const key = event.target.closest("[data-category]")?.dataset.category;
+    if (!key || key === category) return;
+    category = key;
+    renderLauncher();
+  };
+  grid.onclick = (event) => {
+    const tile = event.target.closest(".demo-tile");
+    const app = tiles.get(tile?.dataset.app)?.app;
+    if (!app) return;
+    if (app.children) {
+      folder = app;
+      renderLauncher();
+      back.focus();
+    } else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const icon = tile.querySelector(".demo-app-icon");
+      icon.getAnimations().forEach((animation) => animation.cancel());
+      icon.animate([
+        { transform: "scale(1)", opacity: 1 },
+        { transform: "scale(1.45)", opacity: 0.45, offset: 0.55 },
+        { transform: "scale(1)", opacity: 1 }
+      ], { duration: 380, easing: "ease-out" });
+    }
+  };
+  inlineAction.onclick = async () => {
+    const current = result;
+    if (current.command) {
+      inlineAction.textContent = t("✓ 默认取消", "✓ Cancel is default");
+    } else if (current.value !== undefined) {
+      const ok = await copy(current.value);
+      if (current === result) inlineAction.textContent = ok ? t("✓ 已复制", "✓ Copied") : t("请手动复制", "Copy manually");
+    }
+  };
+  for (const button of $$(".prompt-chip")) button.onclick = () => {
+    selectTab("launcher");
+    folder = null;
+    category = "all";
+    input.value = button.dataset.query;
+    if (normalize(input.value.trim()) === lastQuery) renderLauncher();
+    updateSearch();
+  };
+  for (const button of $$("[data-copy]")) button.onclick = async () => {
+    button.disabled = true;
+    const label = translations.find(({ element }) => element === button).chinese;
+    const ok = await copy(button.closest(".code-block").querySelector("pre").textContent.trim());
+    button.textContent = ok ? t("✓ 已复制", "✓ Copied") : t("请手动复制", "Copy manually");
+    setTimeout(() => {
+      button.textContent = t(label, button.dataset.en);
+      button.disabled = false;
+    }, 1600);
+  };
+
+  slider.oninput();
+  applyLanguage();
 })();

@@ -9,6 +9,7 @@ on:
       - "docs/app.js"
       - "docs/assets/**"
       - "docs/.nojekyll"
+      - "Scripts/test-website.cjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -25,6 +26,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify website assets and calculator
+        run: node --test Scripts/test-website.cjs
 
       - name: Publish clean site tree to gh-pages
         run: |
