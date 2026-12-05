@@ -4,332 +4,488 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aplo — 原生 macOS 应用启动台 | Native macOS Application Launcher</title>
-  <meta name="description" content="Aplo（原名简启）是一款基于 Swift、SwiftUI 与 AppKit 打造的原生 macOS 应用启动台。支持全屏与小窗口独立布局、横纵连续滚动、中英拼音首字母搜索、算式与系统指令。" />
+  <meta name="description" content="Aplo（原名简启）是一款基于 Swift 6、SwiftUI 与 AppKit 打造的原生 macOS 应用启动台。全屏与小面板双布局独立记忆、120Hz 连续惯性滚动、中英拼音首字母秒搜。" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/icon-256.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient-canvas" aria-hidden="true"></div>
+  <!-- Multi-Layer Atmospheric Shaders + Grid + Film Grain -->
+  <canvas id="auroraCanvas" aria-hidden="true"></canvas>
+  <div class="architectural-grid" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
 
-  <!-- Sticky Navigation -->
-  <header class="navbar">
-    <div class="container nav-inner">
+  <!-- Floating Glass Capsule Navbar -->
+  <div class="navbar-wrap">
+    <header class="navbar">
       <a href="#" class="brand">
-        <img src="assets/icon-256.webp" alt="Aplo Icon" />
+        <img src="assets/icon-256.png" alt="Aplo Icon" />
         <span>Aplo</span>
         <span class="version-pill">v3.17.4</span>
       </a>
       <nav class="nav-links">
-        <a href="#preview" data-en="Live Demo">在线体验</a>
-        <a href="#features" data-en="Features">核心特性</a>
-        <a href="#shortcuts" data-en="Shortcuts">键盘效率</a>
-        <a href="#install" data-en="Install">安装</a>
-        <a href="#privacy" data-en="Privacy">隐私与数据</a>
+        <a href="#preview" data-zh="实机试玩" data-en="Interactive Stage">实机试玩</a>
+        <a href="#features" data-zh="视觉与工艺" data-en="Craftsmanship">视觉与工艺</a>
+        <a href="#shortcuts" data-zh="键帽操控台" data-en="Keycap Deck">键帽操控台</a>
+        <a href="#install" data-zh="安装与编译" data-en="Install & Build">安装与编译</a>
       </nav>
       <div class="nav-actions">
         <button id="langToggle" class="pill-btn" type="button" aria-label="Switch language">EN</button>
-        <button id="themeToggle" class="pill-btn" type="button" aria-label="Toggle color theme">
-          <span data-en="Light">浅色</span>
+        <button id="themeToggle" class="pill-btn" type="button" aria-label="Toggle theme">
+          <span data-zh="浅色" data-en="Light">浅色</span>
         </button>
-        <a class="pill-btn" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">
-          GitHub
-        </a>
+        <a class="pill-btn" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
-    </div>
-  </header>
+    </header>
+  </div>
 
   <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="container hero-layout">
-        <div class="hero-copy">
-          <p class="hero-platform" data-en="Built for Apple Silicon Macs">为 Apple Silicon Mac 打造</p>
-          <h1 id="hero-title">
-            <span data-en="Your apps.">常用应用，</span>
-            <span data-en="One shortcut away.">一键即达。</span>
-          </h1>
-          <p class="hero-subtitle" data-en="Aplo is a native Mac launcher with separate full-screen and compact layouts. Open it with a shortcut and find any app by name or pinyin.">Aplo 是一个原生 Mac 启动台。全屏和小窗口各有自己的布局，按快捷键打开，输入名字或拼音就能找到应用。</p>
-          <div class="cta-group">
-            <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer" data-en="Download Mac preview">下载 Mac 预览版</a>
-            <a class="btn-secondary" href="#preview" data-en="Try it online">在线试玩</a>
-          </div>
-          <p class="hero-meta" data-en="macOS 13 or later · Open source under GPL-3.0">macOS 13 或更高版本 · GPL-3.0 开源</p>
+    <!-- Cinematic Hero -->
+    <section class="hero">
+      <div class="hero-beam" aria-hidden="true"></div>
+      <div class="container">
+        <div class="hero-pedestal">
+          <img class="hero-icon" src="assets/icon-256.png" alt="Aplo App Icon" />
         </div>
 
-        <figure class="hero-art">
-          <img class="hero-photo" src="assets/rose-wallpaper.webp" alt="" width="1579" height="1128" fetchpriority="high" />
-          <figcaption class="hero-shortcut">
-            <img src="assets/icon-256.webp" width="48" height="48" alt="" />
-            <div class="hero-shortcut-copy">
-              <strong>Aplo</strong>
-              <span data-en="Default shortcut">默认呼出快捷键</span>
-            </div>
-            <div class="keycaps"><kbd>⌃</kbd><kbd>⌥</kbd><kbd data-en="Space">空格</kbd></div>
-          </figcaption>
-        </figure>
+        <div>
+          <span class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span data-zh="macOS 13+ · Apple Silicon 原生架构 · Swift 6 + AppKit" data-en="macOS 13+ · Native Apple Silicon · Swift 6 + AppKit">macOS 13+ · Apple Silicon 原生架构 · Swift 6 + AppKit</span>
+          </span>
+        </div>
+
+        <h1 data-zh="把每一次启动，打磨成指尖直觉" data-en="Native Speed. Sculpted for macOS.">把每一次启动，打磨成指尖直觉</h1>
+
+        <p class="hero-subtitle" data-zh="Aplo（原名「简启」）兼具全屏沉浸启动台与可自由移动缩放的光学毛玻璃小面板。毫秒级中英拼音首字母检索、横纵连续惯性滚动、超椭圆磨砂文件夹与内联算式指令，零后台驻留负担。" data-en="Aplo unites a full-screen spatial launcher with a movable, frosted-glass compact panel. Instant CJK/pinyin search, 120Hz inertial scrolling, squircle folders, inline math, and zero background bloat.">
+          Aplo（原名「简启」）兼具全屏沉浸启动台与可自由移动缩放的光学毛玻璃小面板。毫秒级中英拼音首字母检索、横纵连续惯性滚动、超椭圆磨砂文件夹与内联算式指令，零后台驻留负担。
+        </p>
+
+        <div class="cta-group">
+          <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer">
+            <span>↓</span>
+            <span data-zh="下载 macOS 预览版" data-en="Download for macOS">下载 macOS 预览版</span>
+          </a>
+          <a class="btn-glass" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">
+            <span data-zh="浏览 GitHub 仓库" data-en="Explore on GitHub">浏览 GitHub 仓库</span>
+          </a>
+          <button class="btn-glass" type="button" data-copy="git clone https://github.com/Zyz-o/Aplo.git">
+            <span style="color:var(--accent);font-family:ui-monospace,monospace;">$</span>
+            <code>git clone</code>
+            <span data-zh="复制" data-en="Copy">复制</span>
+          </button>
+        </div>
+
+        <div class="hero-metrics">
+          <span><strong>arm64</strong> <span data-zh="纯原生二进制" data-en="Native Binary">纯原生二进制</span></span>
+          <span><strong>120Hz</strong> <span data-zh="ProMotion 帧预算隔离" data-en="Frame-Budget Isolated">ProMotion 帧预算隔离</span></span>
+          <span><strong>0</strong> <span data-zh="隐私权限与静默联网" data-en="Silent Network / Telemetry">隐私权限与静默联网</span></span>
+          <span><strong>GPL-3.0</strong> <span data-zh="100% 开源可审计" data-en="Open Source">100% 开源可审计</span></span>
+        </div>
       </div>
     </section>
 
-    <!-- Interactive Live Preview Stage -->
-    <section id="preview" class="stage-section" aria-labelledby="preview-title">
+    <!-- Cinematic macOS Interactive Desktop Stage -->
+    <section id="preview" class="stage-section">
       <div class="container">
-        <div class="section-header preview-heading">
-          <h2 id="preview-title" data-en="Try Aplo in your browser">在浏览器里试用 Aplo</h2>
-          <p data-en="Try a pinyin search, switch window sizes, or adjust the glass transparency.">试试拼音搜索、切换窗口大小，或调一调玻璃透明度。</p>
-        </div>
-        <div class="stage-controls-bar">
-          <div class="segmented" role="group" aria-label="Preview mode" data-label-zh="演示模式" data-label-en="Preview mode">
-            <button class="seg-btn active" type="button" data-stage-tab="launcher" aria-controls="launcherWindow" aria-pressed="true" data-en="Launcher">启动台</button>
-            <button class="seg-btn" type="button" data-stage-tab="settings" aria-controls="settingsWindow" aria-pressed="false" data-en="Settings">设置</button>
+        <div class="stage-toolbar">
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" type="button" data-stage-tab="launcher" data-zh="✦ 启动台实机试玩" data-en="✦ Live Launcher">✦ 启动台实机试玩</button>
+            <button class="seg-btn" type="button" data-stage-tab="settings" data-zh="⚙ 分层氛围设置中心" data-en="⚙ Layered Settings">⚙ 分层氛围设置中心</button>
           </div>
+
           <div id="launcherSubControls" class="stage-toggles">
-            <button id="modeToggleBtn" class="pill-btn" type="button" data-en="Full Screen">切换全屏</button>
-            <button id="cmdBadgeBtn" class="pill-btn" type="button" aria-pressed="false" data-en="Show ⌘ badges">显示 ⌘ 角标</button>
+            <button id="modeToggleBtn" class="pill-btn" type="button" data-zh="切换全屏" data-en="Full Screen">切换全屏</button>
+            <button id="cmdBadgeBtn" class="pill-btn" type="button" data-zh="按住 ⌘ 快捷角标" data-en="Hold ⌘ Badges">按住 ⌘ 快捷角标</button>
             <label class="slider-inline">
-              <span data-en="Transparency">玻璃透明度</span>
-              <input id="alphaSlider" type="range" min="15" max="85" value="55" />
-              <span id="alphaValue" class="mono-badge">55%</span>
+              <span data-zh="磨砂透光度" data-en="Glass Blur">磨砂透光度</span>
+              <input id="alphaSlider" type="range" min="15" max="88" value="58" />
+              <span id="alphaValue" class="version-pill">58%</span>
             </label>
           </div>
         </div>
 
-        <div id="desktopStage" class="desktop-stage">
-          <!-- Interactive Launcher Window -->
-          <div id="launcherWindow" class="aplo-window">
-            <div>
-              <div class="aplo-win-header">
-                <div style="min-width:80px;">
-                  <button id="demoBackBtn" class="win-icon-btn" type="button" hidden data-en="‹ Back">‹ 返回</button>
-                </div>
-                <div id="demoWinTitle" class="aplo-win-title">Aplo</div>
-                <div style="min-width:80px;text-align:right;">
-                  <button id="demoExpandBtn" class="win-icon-btn" type="button" title="⌃⌘F" aria-label="切换窗口大小" data-label-zh="切换窗口大小" data-label-en="Switch window size">⤢</button>
-                </div>
+        <!-- Glowing Conic Border-Beam Frame + 3D Perspective Stage -->
+        <div id="stageBeamFrame" class="stage-beam-frame">
+          <div id="desktopStage" class="desktop-stage">
+            <canvas id="stageWallpaper" aria-hidden="true"></canvas>
+
+            <!-- Authentic macOS Top Menu Bar -->
+            <div class="macos-menubar">
+              <div class="menubar-left">
+                <span style="font-weight:800;font-size:13px;"></span>
+                <span style="font-weight:700;">Aplo</span>
+                <span class="menubar-hide-sm" data-zh="整理" data-en="Organize">整理</span>
+                <span class="menubar-hide-sm" data-zh="显示" data-en="View">显示</span>
+                <span class="menubar-hide-sm" data-zh="窗口" data-en="Window">窗口</span>
               </div>
-
-              <div class="demo-search-wrap">
-                <span style="color:var(--accent);font-weight:700;">⌕</span>
-                <input
-                  id="demoSearchInput"
-                  class="demo-search-input"
-                  aria-label="搜索演示应用" data-label-zh="搜索演示应用" data-label-en="Search demo apps"
-                  type="text"
-                  autocomplete="off"
-                  data-placeholder-zh="搜索应用、拼音首字母，或输入 = (12+8)*6、/sleep…"
-                  data-placeholder-en="Search apps, pinyin initials, = (12+8)*6, or /sleep…"
-                  placeholder="搜索应用、拼音首字母，或输入 = (12+8)*6、/sleep…"
-                />
-                <button id="demoClearBtn" class="demo-clear-btn" hidden type="button" aria-label="清空搜索" data-label-zh="清空搜索" data-label-en="Clear search">✕</button>
-              </div>
-
-              <div id="demoInlineCard" class="demo-inline-card" hidden>
-                <div class="demo-inline-left">
-                  <div id="demoInlineSymbol" class="demo-inline-badge">=</div>
-                  <div>
-                    <div id="demoInlineTitle" style="font-weight:700;font-size:17px;">= 120</div>
-                    <div id="demoInlineSub" style="font-size:11.5px;opacity:0.75;">回车或点击右侧按钮拷贝结果</div>
-                  </div>
-                </div>
-                <button id="demoInlineAction" class="pill-btn" type="button" style="background:var(--accent-soft);border-color:var(--accent-border);">拷贝结果</button>
-              </div>
-
-              <div id="demoChips" class="demo-chips" hidden></div>
-            </div>
-
-            <div class="demo-grid-container">
-              <div id="demoGridWrap">
-                <p id="demoEmpty" class="demo-empty" hidden data-en="No matching apps. Try bwl, = (12+8)*6, or /sleep.">没有匹配的应用 · 试试 bwl、= (12+8)*6 或 /sleep</p>
-                <div id="demoGrid" class="demo-grid"></div>
+              <div class="menubar-right">
+                <span id="menubarAploBtn" class="menubar-aplo-pill" title="⌃⌥Space">⊞ Aplo · ⌃⌥Space</span>
+                <span class="menubar-hide-sm">Wi-Fi</span>
+                <span>100%</span>
+                <span style="font-family:ui-monospace,monospace;">Thu 21:40</span>
               </div>
             </div>
 
-            <div class="aplo-win-footer">
-              <span id="demoAppCount" role="status"></span>
-              <button id="demoOpenSettingsBtn" class="win-icon-btn" type="button">
-                <span>⚙</span>
-                <span data-en="Settings">设置</span>
-              </button>
-            </div>
-          </div>
+            <!-- Interactive Workspace -->
+            <div class="stage-workspace">
+              <div id="launcherWindow" class="aplo-window">
+                <div>
+                  <div class="aplo-win-header">
+                    <div style="min-width:86px;">
+                      <button id="demoBackBtn" class="win-icon-btn" type="button" style="display:none;" data-zh="‹ 返回网格" data-en="‹ Back">‹ 返回网格</button>
+                    </div>
+                    <div id="demoWinTitle" class="aplo-win-title">Aplo</div>
+                    <div style="min-width:86px;text-align:right;">
+                      <button id="demoExpandBtn" class="win-icon-btn" type="button" title="⌃⌘F">⤢ ⌃⌘F</button>
+                    </div>
+                  </div>
 
-          <!-- Interactive Settings Simulator -->
-          <div id="settingsWindow" class="settings-sim" hidden hidden>
-            <div class="settings-sim-grid">
-              <div class="settings-sim-sidebar">
-                <div class="settings-brand-row">
-                  <img src="assets/icon-256.webp" alt="Aplo" />
-                  <div>
-                    <div style="font-weight:700;font-size:14.5px;">Aplo <span class="version-pill">v3.17.4</span></div>
-                    <div style="font-size:11px;opacity:0.65;" data-en="Auto-saved">设置自动保存</div>
+                  <div class="demo-search-wrap">
+                    <span style="color:var(--accent);font-weight:800;">⌕</span>
+                    <input
+                      id="demoSearchInput"
+                      class="demo-search-input"
+                      type="text"
+                      autocomplete="off"
+                      data-placeholder-zh="输入 bwl、zd 搜索，或输入 = (128+64)*3、/sleep 实时体验…"
+                      data-placeholder-en="Type bwl, term, = (128+64)*3, or /sleep…"
+                      placeholder="输入 bwl、zd 搜索，或输入 = (128+64)*3、/sleep 实时体验…"
+                    />
+                    <button id="demoClearBtn" class="demo-clear-btn" type="button" aria-label="Clear">✕</button>
+                  </div>
+
+                  <div id="demoInlineCard" class="demo-inline-card">
+                    <div class="demo-inline-left">
+                      <div id="demoInlineSymbol" class="demo-inline-badge">=</div>
+                      <div>
+                        <div id="demoInlineTitle" style="font-weight:800;font-size:17.5px;">= 576</div>
+                        <div id="demoInlineSub" style="font-size:11.5px;opacity:0.76;">回车或点击右侧按钮拷贝结果</div>
+                      </div>
+                    </div>
+                    <button id="demoInlineAction" class="win-icon-btn" type="button" style="background:rgba(var(--accent-rgb),0.22);border-color:rgba(var(--accent-rgb),0.55);">拷贝结果</button>
+                  </div>
+
+                  <div id="demoChips" class="demo-chips"></div>
+                </div>
+
+                <div class="demo-grid-container">
+                  <div id="demoGridWrap">
+                    <div id="demoGrid" class="demo-grid"></div>
                   </div>
                 </div>
-                <button class="sim-nav-item" type="button" data-cat="general">
-                  <span class="sim-nav-badge">⚙</span>
-                  <span data-en="General">通用</span>
-                </button>
-                <button class="sim-nav-item active" type="button" data-cat="appearance">
-                  <span class="sim-nav-badge">✦</span>
-                  <span data-en="Appearance">外观</span>
-                </button>
-                <button class="sim-nav-item" type="button" data-cat="layout">
-                  <span class="sim-nav-badge">⊞</span>
-                  <span data-en="Layout">布局</span>
-                </button>
-                <button class="sim-nav-item" type="button" data-cat="shortcuts">
-                  <span class="sim-nav-badge">⌨</span>
-                  <span data-en="Interaction">操作</span>
-                </button>
-                <button class="sim-nav-item" type="button" data-cat="backup">
-                  <span class="sim-nav-badge">↺</span>
-                  <span data-en="Backup">备份与恢复</span>
-                </button>
+
+                <div class="aplo-win-footer">
+                  <span id="demoAppCount">15 个应用 · 连续惯性滚动</span>
+                  <div class="page-dots" aria-hidden="true">
+                    <span class="page-dot active"></span>
+                    <span class="page-dot"></span>
+                    <span class="page-dot"></span>
+                  </div>
+                  <button id="demoOpenSettingsBtn" class="win-icon-btn" type="button">
+                    <span>⚙</span>
+                    <span data-zh="设置中心" data-en="Settings">设置中心</span>
+                  </button>
+                </div>
               </div>
-              <div class="settings-sim-main">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                  <div id="simPageTitle" style="font-size:16px;font-weight:700;">外观 · 毛玻璃背景、主题配色与应用名称字体</div>
-                  <span class="sim-dropdown-pill" data-en="Settings preview">设置预览</span>
-                </div>
-                <div id="simRowsContainer" class="sim-card"></div>
-                <div class="sim-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
-                  <div>
-                    <div style="font-weight:600;font-size:13px;" data-en="Wallpaper Transparency Preview">桌面透明度预览</div>
-                    <div style="font-size:11.5px;opacity:0.72;" data-en="Try transparency in the launcher demo. More appearance options are available in the Mac app.">可在启动台演示里调节透明度。更多外观选项在 Mac 应用内。</div>
+
+              <!-- Layered Settings Simulator -->
+              <div id="settingsWindow" class="settings-sim">
+                <div class="settings-sim-grid">
+                  <div class="settings-sim-sidebar">
+                    <div class="settings-brand-row">
+                      <img src="assets/icon-256.png" alt="Aplo" />
+                      <div>
+                        <div style="font-weight:700;font-size:14.5px;">Aplo <span class="version-pill">v3.17.4</span></div>
+                        <div style="font-size:11px;opacity:0.65;" data-zh="设置自动保存" data-en="Auto-saved">设置自动保存</div>
+                      </div>
+                    </div>
+                    <button class="sim-nav-item" type="button" data-cat="general">
+                      <span class="sim-nav-badge">⚙</span>
+                      <span data-zh="通用" data-en="General">通用</span>
+                    </button>
+                    <button class="sim-nav-item active" type="button" data-cat="appearance">
+                      <span class="sim-nav-badge">✦</span>
+                      <span data-zh="外观" data-en="Appearance">外观</span>
+                    </button>
+                    <button class="sim-nav-item" type="button" data-cat="layout">
+                      <span class="sim-nav-badge">⊞</span>
+                      <span data-zh="布局" data-en="Layout">布局</span>
+                    </button>
+                    <button class="sim-nav-item" type="button" data-cat="shortcuts">
+                      <span class="sim-nav-badge">⌨</span>
+                      <span data-zh="操作" data-en="Interaction">操作</span>
+                    </button>
+                    <button class="sim-nav-item" type="button" data-cat="backup">
+                      <span class="sim-nav-badge">↺</span>
+                      <span data-zh="备份与恢复" data-en="Backup">备份与恢复</span>
+                    </button>
+                  </div>
+                  <div class="settings-sim-main">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                      <div id="simPageTitle" style="font-size:16px;font-weight:700;">外观 · 毛玻璃背景、主题配色与应用名称字体</div>
+                      <span class="sim-dropdown-pill" data-zh="↺ 恢复本页默认" data-en="↺ Reset Page">↺ 恢复本页默认</span>
+                    </div>
+                    <div id="simRowsContainer" class="sim-card"></div>
+                    <div class="sim-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+                      <div>
+                        <div style="font-weight:600;font-size:13px;" data-zh="四层景深氛围画布" data-en="4-Layer Depth Canvas">四层景深氛围画布</div>
+                        <div style="font-size:11.5px;opacity:0.72;" data-zh="支持实时壁纸透色预览、本机任意字体字重回退合成与无障碍色彩。" data-en="Live wallpaper glass preview, multi-weight font synthesis & accessible palettes.">支持实时壁纸透色预览、本机任意字体字重回退合成与无障碍色彩。</div>
+                      </div>
+                      <span class="version-pill" data-zh="实时响应" data-en="Live">实时响应</span>
+                    </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <!-- Simulated macOS Floating Dock -->
+            <div class="macos-dock-wrap" aria-hidden="true">
+              <div class="macos-dock">
+                <div class="dock-item" style="background:linear-gradient(145deg,#38bdf8,#2563eb);">⊞</div>
+                <div class="dock-item"><img src="assets/icon-256.png" alt="" /></div>
+                <div class="dock-item" style="background:linear-gradient(145deg,#fbbf24,#d97706);">✎</div>
+                <div class="dock-item" style="background:linear-gradient(145deg,#1e293b,#090d16);font-family:ui-monospace,monospace;font-size:12px;">&gt;_</div>
+                <div class="dock-sep"></div>
+                <div class="dock-item" style="background:linear-gradient(145deg,#64748b,#334155);">⚙</div>
               </div>
             </div>
           </div>
         </div>
 
         <div class="try-prompts">
-          <span data-en="Try a search">试试这些搜索</span>
-          <button class="prompt-chip" type="button" data-query="bwl" data-en="bwl · Pinyin initials">bwl · 拼音首字母</button>
+          <span data-zh="点击注入指令体验：" data-en="Click to inject live query:">点击注入指令体验：</span>
+          <button class="prompt-chip" type="button" data-query="bwl">bwl → 拼音首字母</button>
           <button class="prompt-chip" type="button" data-query="= (128 + 64) * 3">= (128 + 64) * 3</button>
-          <button class="prompt-chip" type="button" data-query="/sleep">/sleep</button>
-          <button class="prompt-chip" type="button" data-query="" data-en="Clear search">清空搜索</button>
+          <button class="prompt-chip" type="button" data-query="/sleep">/sleep 系统指令</button>
+          <button class="prompt-chip" type="button" data-query="">↺ 重置画布</button>
         </div>
       </div>
     </section>
 
-    <!-- Core Features Bento Grid -->
+    <!-- Visual-First Spotlight Bento Grid -->
     <section id="features" class="section">
       <div class="container">
-        <div class="section-header">
-          <h2 data-en="Make the launcher your own">按你的方式布置启动台</h2>
-          <p data-en="Organize apps in folders and open them from the keyboard. Customize your windows, scrolling, and appearance.">
-            用文件夹整理应用，用键盘快速打开。窗口、滚动方式和外观都可以调整。
+        <div class="section-header reveal">
+          <span class="section-kicker">NATIVE CRAFTSMANSHIP</span>
+          <h2 data-zh="每一处细节，皆有原生视觉与工程支撑" data-en="Every Pixel Backed by Native Engineering">每一处细节，皆有原生视觉与工程支撑</h2>
+          <p data-zh="摒弃臃肿的跨平台壳框架，以纯正 Swift 6、Core Animation 与 AppKit 打造旗舰级桌面质感。" data-en="Zero Electron bloat. Built from the ground up with Swift 6, Core Animation, and AppKit.">
+            摒弃臃肿的跨平台壳框架，以纯正 Swift 6、Core Animation 与 AppKit 打造旗舰级桌面质感。
           </p>
         </div>
 
         <div class="bento-grid">
-          <article class="bento-card wide">
-            <span class="card-icon">⤢</span>
-            <h3 data-en="Independent Full Screen & Compact Layouts">全屏与小窗口双布局独立记忆</h3>
-            <p data-en="Switch anytime with ⌃⌘F. Full Screen and the movable, resizable Compact Panel each maintain their own app order, folders, custom grid density, and free-placement coordinates per display.">
-              按 ⌃⌘F 随时切换全屏沉浸启动台与可拖动、可缩放的居中小面板。两种模式各自独立保存应用顺序、文件夹、自定义行列密度及自由摆放坐标，小窗口位置按显示器单独记忆。
-            </p>
-            <div class="tag-list">
-              <span class="mini-tag" data-en="Dual-Profile Storage">双档案原子保存</span>
-              <span class="mini-tag" data-en="Per-Display Memory">多屏幕位置记忆</span>
-              <span class="mini-tag" data-en="Grid & Free Canvas">网格 / 自由放置</span>
+          <!-- Card 1: Morphing Dual Layout -->
+          <article class="spotlight-card span-7 reveal">
+            <div class="bento-visual">
+              <div class="morph-stage">
+                <div class="morph-window">
+                  <div style="display:flex;justify-content:space-between;align-items:center;opacity:0.75;font-size:10px;padding:0 4px;">
+                    <span>Aplo</span><span>⤢</span>
+                  </div>
+                  <div class="morph-dots-grid">
+                    <span class="morph-dot hl"></span><span class="morph-dot"></span><span class="morph-dot"></span><span class="morph-dot"></span><span class="morph-dot"></span>
+                    <span class="morph-dot"></span><span class="morph-dot hl"></span><span class="morph-dot"></span><span class="morph-dot"></span><span class="morph-dot"></span>
+                  </div>
+                  <div style="height:4px;width:36px;margin:0 auto;border-radius:99px;background:rgba(255,255,255,0.28);"></div>
+                </div>
+                <span class="morph-badge">⌃⌘F · Dual Profile</span>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="全屏与小面板，两套独立空间记忆" data-en="Dual Independent Layouts for Full Screen & Compact">全屏与小面板，两套独立空间记忆</h3>
+              <p data-zh="按 ⌃⌘F 瞬时切换全屏启动台与可自由拖拽缩放的居中小面板。两套模式各自独立保存应用顺序、文件夹、自定义行列密度与自由画布坐标，外接显示器单独记忆位置。" data-en="Toggle instantly with ⌃⌘F. Full Screen and the resizable Compact Panel independently preserve app order, folders, grid density, and per-display placement.">
+                按 ⌃⌘F 瞬时切换全屏启动台与可自由拖拽缩放的居中小面板。两套模式各自独立保存应用顺序、文件夹、自定义行列密度与自由画布坐标，外接显示器单独记忆位置。
+              </p>
             </div>
           </article>
 
-          <article class="bento-card wide">
-            <span class="card-icon">⌕</span>
-            <h3 data-en="Instant CJK/Pinyin Search, Math & Commands">中英拼音首字母秒搜 · 内联算式与指令</h3>
-            <p data-en="Off-main-actor search indexing matches English, Chinese, full pinyin, and initials with category chips. Evaluate math like = (2+3)*4 or run confirmed /lock, /sleep, and /trash commands.">
-              后台线程预构建搜索索引，支持中文原名、英文名、全拼与多字首字母匹配及分类筛选。直接在搜索框输入 = (2+3)*4 即时计算并回车拷贝，输入 /lock、/sleep、/trash 安全确认后执行。
-            </p>
-            <div class="tag-list">
-              <span class="mini-tag" data-en="Pinyin & Initials">拼音与首字母</span>
-              <span class="mini-tag" data-en="Inline Math">内联计算器</span>
-              <span class="mini-tag" data-en="Safe Confirmation">防误触确认保护</span>
+          <!-- Card 2: 120Hz Telemetry -->
+          <article class="spotlight-card span-5 reveal">
+            <div class="bento-visual">
+              <div class="fps-telemetry">
+                <div class="fps-hud">
+                  <span>● 120 fps · ProMotion</span>
+                  <span data-zh="峰值 4.1 ms · 掉帧 0" data-en="Peak 4.1 ms · 0 drops">峰值 4.1 ms · 掉帧 0</span>
+                </div>
+                <div id="fpsBars" class="fps-bars"></div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="120Hz 连续惯性滚动与帧预算隔离" data-en="120Hz Inertial Scrolling & Frame Isolation">120Hz 连续惯性滚动与帧预算隔离</h3>
+              <p data-zh="支持左右与上下任意位置停留的原生惯性滚动及整页吸附分页；手势位移直接驱动 GPU 图层合成，滚动期间智能冻结图标重绘与放大计算。" data-en="Horizontal and vertical native momentum scrolling or connected paging. GPU layer translation keeps every gesture frame silky-smooth.">
+                支持左右与上下任意位置停留的原生惯性滚动及整页吸附分页；手势位移直接驱动 GPU 图层合成，滚动期间智能冻结图标重绘与放大计算。
+              </p>
             </div>
           </article>
 
-          <article class="bento-card">
-            <span class="card-icon">∿</span>
-            <h3 data-en="Continuous Inertial & Paged Scrolling">横/纵连续滚动与分页切换</h3>
-            <p data-en="Choose horizontal or vertical continuous scrolling with native momentum, or classic connected page snapping. Folders can override navigation style independently.">
-              连续滚动保留 macOS 原生惯性与任意位置停留，支持左右或上下双方向；分页模式保留整页衔接吸附。文件夹内也可独立指定纵向滚动或分页，滚动期间自动冻结冗余重绘。
-            </p>
+          <!-- Card 3: Pinyin + Math Cascade -->
+          <article class="spotlight-card span-5 reveal">
+            <div class="bento-visual">
+              <div class="cascade-stack">
+                <div class="cascade-item active-glow">
+                  <span>⌕ <code>bwl</code> → <span class="hl-char">备</span><span class="hl-char">忘</span><span class="hl-char">录</span></span>
+                  <span class="version-pill">↵ 打开</span>
+                </div>
+                <div class="cascade-item">
+                  <span><code>= (128 + 64) * 3</code></span>
+                  <strong style="color:var(--accent);font-family:ui-monospace,monospace;">= 576</strong>
+                </div>
+                <div class="cascade-item">
+                  <span><code>/sleep</code> · <span data-zh="系统休眠确认" data-en="Safe Confirm">系统休眠确认</span></span>
+                  <span style="font-size:11px;opacity:0.65;">Esc 取消</span>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="中英拼音首字母秒搜 · 内联算式与指令" data-en="Instant Pinyin Search, Math & Slash Actions">中英拼音首字母秒搜 · 内联算式与指令</h3>
+              <p data-zh="后台异步构建索引，精准匹配中文、英文、全拼与多字首字母并提供分类筛选芯片；直接输入算式回车拷贝结果，输入 /lock、/sleep、/trash 安全确认后执行。" data-en="Background-indexed CJK, full pinyin, and initials search with category chips, instant math evaluation, and confirmation-guarded system commands.">
+                后台异步构建索引，精准匹配中文、英文、全拼与多字首字母并提供分类筛选芯片；直接输入算式回车拷贝结果，输入 /lock、/sleep、/trash 安全确认后执行。
+              </p>
+            </div>
           </article>
 
-          <article class="bento-card">
-            <span class="card-icon">⊞</span>
-            <h3 data-en="Multi-Select, Page Order & 50-Step Undo">多选整理、整页换序与 50 步撤销</h3>
-            <p data-en="Convert auto-categories into manual folders, batch-group items with multi-select, reorder whole pages, drag apps to the macOS Dock, and undo up to 50 steps with ⌘Z.">
-              支持一键将自动分类固化为可编辑手动文件夹；开启多选可批量合并或跨页移入文件夹；支持整页拖拽换序、直接拖应用到系统 Dock 固定、触控板微震动反馈与 ⌘Z / ⇧⌘Z 撤销重做。
-            </p>
+          <!-- Card 4: Squircle Folder + Haptic Detent + 50-Step Undo -->
+          <article class="spotlight-card span-7 reveal">
+            <div class="bento-visual">
+              <div class="merge-stage">
+                <span class="haptic-ring"></span>
+                <span class="haptic-ring r2"></span>
+                <span class="orbit-chip" data-zh="多选批量合并" data-en="Multi-Select">多选批量合并</span>
+                <div class="central-folder">
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#38bdf8,#2563eb)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#fbbf24,#d97706)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#34d399,#059669)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#f472b6,#db2777)"></span>
+                </div>
+                <span class="orbit-chip">⌘Z · 50 Steps</span>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="超椭圆磨砂文件夹、触控板微震动与 50 步撤销" data-en="Squircle Folders, Trackpad Haptics & 50-Step Undo">超椭圆磨砂文件夹、触控板微震动与 50 步撤销</h3>
+              <p data-zh="0.225 黄金曲率磨砂文件夹支持呼吸合并反馈与原生触控板物理卡扣微震动；支持一键将自动分类转为手动文件夹、多选批量移入、整页换序、拖入 Dock 固定及 50 步 ⌘Z 撤销。" data-en="Apple-curve frosted folders with Force Touch haptic clicks, 1-click auto-category conversion, multi-select batch grouping, page reordering, and 50-step undo.">
+                0.225 黄金曲率磨砂文件夹支持呼吸合并反馈与原生触控板物理卡扣微震动；支持一键将自动分类转为手动文件夹、多选批量移入、整页换序、拖入 Dock 固定及 50 步 ⌘Z 撤销。
+              </p>
+            </div>
           </article>
 
-          <article class="bento-card">
-            <span class="card-icon">✦</span>
-            <h3 data-en="Deep Customization & Accessibility">深度视觉定制与无障碍友好</h3>
-            <p data-en="Customize frosted glass transparency, icon/text scaling with side-by-side preview, any installed font family & weight, system sounds, 3 languages, and color-vision-friendly palettes.">
-              自由调节毛玻璃背景透明度、图标与文字缩放比例（含双栏前后对比预览）、自定义本机任意字体与五档字重、系统音效试听、简繁英三语切换，以及四套色盲友好高对比配色。
-            </p>
+          <!-- Card 5: Interactive Color-Vision Accent Lab -->
+          <article class="spotlight-card span-6 reveal">
+            <div class="bento-visual">
+              <div class="palette-lab">
+                <div style="font-size:12px;opacity:0.78;" data-zh="点击色板实时切换全站主题强调色：" data-en="Click a swatch to re-tint the entire page live:">点击色板实时切换全站主题强调色：</div>
+                <div class="swatch-row">
+                  <button class="swatch-btn active" type="button" data-hex="#63d4bf" data-rgb="99, 212, 191">
+                    <span class="swatch-dot" style="background:#63d4bf;"></span>
+                    <span data-zh="标准翡翠" data-en="Jade">标准翡翠</span>
+                  </button>
+                  <button class="swatch-btn" type="button" data-hex="#60a5fa" data-rgb="96, 165, 250">
+                    <span class="swatch-dot" style="background:#60a5fa;"></span>
+                    <span data-zh="红绿友好" data-en="Ocean">红绿友好</span>
+                  </button>
+                  <button class="swatch-btn" type="button" data-hex="#f472b6" data-rgb="244, 114, 182">
+                    <span class="swatch-dot" style="background:#f472b6;"></span>
+                    <span data-zh="蓝黄友好" data-en="Coral">蓝黄友好</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="深度材质定制与色盲无障碍友好" data-en="Deep Material Tuning & Accessible Palettes">深度材质定制与色盲无障碍友好</h3>
+              <p data-zh="支持毛玻璃透光度、本机全字库多级字重合成、图标文字独立缩放前后对比、系统音效试听、简繁英三语实时切换，以及四套色盲友好高对比强调色。" data-en="Tune glass blur, any installed macOS font & weight, side-by-side icon/label scaling, system sound previews, 3 languages, and color-vision-friendly accents.">
+                支持毛玻璃透光度、本机全字库多级字重合成、图标文字独立缩放前后对比、系统音效试听、简繁英三语实时切换，以及四套色盲友好高对比强调色。
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 6: Zero-Telemetry + Time-Machine Backups -->
+          <article class="spotlight-card span-6 reveal">
+            <div class="bento-visual">
+              <div class="shield-stack">
+                <div class="shield-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 4L6.5 8.8v8.6c0 7.6 4.9 13.8 11.5 16.6 6.6-2.8 11.5-9 11.5-16.6V8.8L18 4z" fill="currentColor" fill-opacity="0.12"/>
+                    <path d="M13.5 18.2l3.1 3.1 6.2-6.4"/>
+                  </svg>
+                </div>
+                <div class="zero-badges">
+                  <div class="zero-pill"><span>0</span> <span data-zh="开机自启与后台监控" data-en="Login Daemons">开机自启与后台监控</span></div>
+                  <div class="zero-pill"><span>0</span> <span data-zh="辅助功能 / 全盘访问权限" data-en="Intrusive Permissions">辅助功能 / 全盘访问权限</span></div>
+                  <div class="zero-pill"><span>20+</span> <span data-zh="自动备份 + .db/.lmy 导入" data-en="Auto Backups & Legacy Import">自动备份 + .db/.lmy 导入</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="纯净零打扰隐私与时光机级快照恢复" data-en="Zero-Telemetry Privacy & Snapshot Recovery">纯净零打扰隐私与时光机级快照恢复</h3>
+              <p data-zh="平时完全离线运行，不收集任何搜索与启动记录；内置最近 20 份自动历史备份、手动快照、JSON 双布局预览恢复，并支持无损导入旧版 macOS Launchpad 数据库。" data-en="100% offline in daily use with zero telemetry. Includes 20 rolling auto-backups, manual snapshots, dual-profile preview restore, and legacy Launchpad DB import.">
+                平时完全离线运行，不收集任何搜索与启动记录；内置最近 20 份自动历史备份、手动快照、JSON 双布局预览恢复，并支持无损导入旧版 macOS Launchpad 数据库。
+              </p>
+            </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Keyboard Shortcuts -->
-    <section id="shortcuts" class="section">
+    <!-- Interactive 3D Mechanical Keycap Deck -->
+    <section id="shortcuts" class="section" style="padding-top:16px;">
       <div class="container">
-        <div class="section-header">
-          <h2 data-en="Keyboard-First Speed">双手不离键盘的流利操控</h2>
-          <p data-en="Supports custom global shortcuts, optional F4 key, and configurable hot corners.">
-            支持自定义全局呼出快捷键、F4 备选键与四角屏幕热角。
+        <div class="section-header reveal">
+          <span class="section-kicker">TACTILE KEYCAP DECK</span>
+          <h2 data-zh="全键盘肌肉记忆，按一下直接体验" data-en="Built for Keyboard Muscle Memory">全键盘肌肉记忆，按一下直接体验</h2>
+          <p data-zh="现在直接敲击你键盘上的 Space、F、1、Z、Esc，或点击下方立体键帽感受触发反馈。" data-en="Press Space, F, 1, Z, or Esc on your physical keyboard right now—or click any card below.">
+            现在直接敲击你键盘上的 Space、F、1、Z、Esc，或点击下方立体键帽感受触发反馈。
           </p>
         </div>
 
-        <div class="shortcuts-grid">
-          <div class="shortcut-card">
+        <div id="shortcutHud" class="shortcuts-deck-hud reveal" data-zh="⌨ 敲击键盘 Space / F / 1 / Z / Esc 试试看" data-en="⌨ Press Space / F / 1 / Z / Esc on your keyboard">
+          ⌨ 敲击键盘 Space / F / 1 / Z / Esc 试试看
+        </div>
+
+        <div class="shortcuts-grid reveal">
+          <div id="sc-summon" class="shortcut-card" data-hud-zh="呼出 / 收起 Aplo 面板（支持录制任意全局热键与 F4）" data-hud-en="Summon or dismiss Aplo (customizable global hotkey & F4)">
             <div>
-              <div class="shortcut-label" data-en="Toggle Launcher">呼出 / 收起面板</div>
-              <div class="shortcut-sub" data-en="Customizable in Settings">可在设置中录制任意组合</div>
+              <div class="shortcut-label" data-zh="呼出 / 收起面板" data-en="Summon / Dismiss">呼出 / 收起面板</div>
+              <div class="shortcut-sub" data-zh="支持录制自定义组合与四角热角" data-en="Custom hotkey & hot corners">支持录制自定义组合与四角热角</div>
             </div>
             <div class="keycaps"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd></div>
           </div>
 
-          <div class="shortcut-card">
+          <div id="sc-mode" class="shortcut-card" data-hud-zh="已在「全屏启动台」与「居中小面板」两套独立布局间无缝切换" data-hud-en="Switched seamlessly between Full Screen and Compact layouts">
             <div>
-              <div class="shortcut-label" data-en="Switch Display Mode">切换全屏 / 小窗口</div>
-              <div class="shortcut-sub" data-en="Switches active profile">两套布局自动无缝切换</div>
+              <div class="shortcut-label" data-zh="切换全屏 / 小面板" data-en="Toggle Display Mode">切换全屏 / 小面板</div>
+              <div class="shortcut-sub" data-zh="两套独立排列即时切换" data-en="Independent profiles">两套独立排列即时切换</div>
             </div>
             <div class="keycaps"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd></div>
           </div>
 
-          <div class="shortcut-card">
+          <div id="sc-num" class="shortcut-card" data-hud-zh="已极速启动当前视图第 1 项应用（按住 ⌘ 自动浮现立体角标）" data-hud-en="Launched slot #1 instantly (hold ⌘ to reveal badges)">
             <div>
-              <div class="shortcut-label" data-en="Quick-Launch Top 9">直接启动前九项</div>
-              <div class="shortcut-sub" data-en="Hold ⌘ to reveal badges">按住 ⌘ 自动浮现立体角标</div>
+              <div class="shortcut-label" data-zh="极速启动前九项" data-en="Quick-Launch Top 9">极速启动前九项</div>
+              <div class="shortcut-sub" data-zh="按住 ⌘ 自动浮现立体角标" data-en="Hold ⌘ for keycap badges">按住 ⌘ 自动浮现立体角标</div>
             </div>
             <div class="keycaps"><kbd>⌘</kbd><kbd>1–9</kbd></div>
           </div>
 
-          <div class="shortcut-card">
+          <div class="shortcut-card" data-hud-zh="已展开「应用速览」名片：显示版本号、arm64 架构与精确包体积" data-hud-en="Opened App Quick-Look: version, Mach-O arch & bundle size">
             <div>
-              <div class="shortcut-label" data-en="App Quick Inspector">应用速览卡片</div>
-              <div class="shortcut-sub" data-en="Version, arch & bundle size">查看版本号、CPU 架构与包体积</div>
+              <div class="shortcut-label" data-zh="应用速览名片" data-en="App Quick Inspector">应用速览名片</div>
+              <div class="shortcut-sub" data-zh="查看版本、CPU 架构与体积" data-en="Version, CPU arch & size">查看版本、CPU 架构与体积</div>
             </div>
             <div class="keycaps"><kbd>Space</kbd></div>
           </div>
 
-          <div class="shortcut-card">
+          <div id="sc-undo" class="shortcut-card" data-hud-zh="已撤销上一步图标移动或文件夹整理操作（最多保留 50 步历史）" data-hud-en="Reverted last folder/icon organization edit (50-step history)">
             <div>
-              <div class="shortcut-label" data-en="Undo / Redo Organize">撤销 / 重做整理</div>
-              <div class="shortcut-sub" data-en="Up to 50 steps per session">保留当前会话最近 50 步</div>
+              <div class="shortcut-label" data-zh="撤销 / 重做整理" data-en="Undo / Redo Organize">撤销 / 重做整理</div>
+              <div class="shortcut-sub" data-zh="会话内最多 50 步无损回退" data-en="50-step session history">会话内最多 50 步无损回退</div>
             </div>
             <div class="keycaps"><kbd>⌘</kbd><kbd>Z</kbd></div>
           </div>
 
-          <div class="shortcut-card">
+          <div id="sc-esc" class="shortcut-card" data-hud-zh="已逐层返回：清空搜索词 → 收起文件夹抽屉 → 丝滑淡出面板" data-hud-en="Stepped back cleanly: Clear search → Close folder → Fade out">
             <div>
-              <div class="shortcut-label" data-en="Step Back or Dismiss">逐层返回或收起</div>
-              <div class="shortcut-sub" data-en="Search → Folder → Hide">清空搜索 → 关文件夹 → 收起</div>
+              <div class="shortcut-label" data-zh="逐层返回或轻盈收起" data-en="Step Back or Dismiss">逐层返回或轻盈收起</div>
+              <div class="shortcut-sub" data-zh="清空搜索 → 关文件夹 → 收起" data-en="Search → Folder → Hide">清空搜索 → 关文件夹 → 收起</div>
             </div>
             <div class="keycaps"><kbd>Esc</kbd></div>
           </div>
@@ -337,79 +493,52 @@
       </div>
     </section>
 
-    <!-- Installation & Build -->
+    <!-- Installation & Authentic macOS Terminal -->
     <section id="install" class="section">
       <div class="container">
-        <div class="section-header">
-          <h2 data-en="Installation & Building from Source">安装与源码构建</h2>
-          <p data-en="Built for Apple Silicon (arm64) running macOS 13 Ventura or later.">
-            面向 Apple Silicon（arm64），要求 macOS 13 Ventura 或更新版本。
+        <div class="section-header reveal">
+          <span class="section-kicker">GET STARTED</span>
+          <h2 data-zh="即刻安装，或从源码一分钟构建" data-en="Install Ready-to-Run or Build in Seconds">即刻安装，或从源码一分钟构建</h2>
+          <p data-zh="支持搭载 Apple Silicon（M1 / M2 / M3 / M4）且运行 macOS 13 或更高版本的 Mac。" data-en="Designed for Apple Silicon Macs (M1–M4) running macOS 13 Ventura or later.">
+            支持搭载 Apple Silicon（M1 / M2 / M3 / M4）且运行 macOS 13 或更高版本的 Mac。
           </p>
         </div>
 
-        <div class="install-grid">
+        <div class="install-grid reveal">
           <div class="install-card">
-            <h3>
-              <span class="card-icon">↓</span>
-              <span data-en="Option 1: Download Prebuilt Release">方式一：下载预编译预览包</span>
-            </h3>
+            <h3 data-zh="📦 下载预编译预览版" data-en="📦 Prebuilt Release Archive">📦 下载预编译预览版</h3>
             <ol class="steps-list">
-              <li data-zh="前往 GitHub Releases 页面下载最新版 Aplo-x.y.z-macOS-arm64.zip。" data-en="Download the latest Aplo-x.y.z-macOS-arm64.zip from GitHub Releases.">前往 GitHub Releases 页面下载最新版 <code>Aplo-x.y.z-macOS-arm64.zip</code>。</li>
-              <li data-zh="解压后将 Aplo.app 拖入 /Applications（应用程序）目录。" data-en="Extract the archive and move Aplo.app into /Applications.">解压后将 <code>Aplo.app</code> 拖入 <code>/Applications</code>（应用程序）目录。</li>
-              <li data-zh="首次打开后可通过顶部菜单栏图标或默认快捷键 ⌃⌥Space 呼出。" data-en="Open Aplo and summon it anytime from the menu bar or with ⌃⌥Space.">首次打开后可通过顶部菜单栏图标或默认快捷键 <code>⌃⌥Space</code> 呼出。</li>
+              <li data-zh="在 GitHub Releases 下载最新 Aplo-x.y.z-macOS-arm64.zip。" data-en="Download Aplo-x.y.z-macOS-arm64.zip from GitHub Releases.">在 GitHub Releases 下载最新 <code>Aplo-x.y.z-macOS-arm64.zip</code>。</li>
+              <li data-zh="解压并将 Aplo.app 移入 /Applications 文件夹。" data-en="Unzip and drag Aplo.app into /Applications.">解压并将 <code>Aplo.app</code> 移入 <code>/Applications</code> 文件夹。</li>
+              <li data-zh="点击顶部菜单栏图标或按下 ⌃⌥Space 即刻呼出。" data-en="Summon anytime via the menu bar or ⌃⌥Space.">点击顶部菜单栏图标或按下 <code>⌃⌥Space</code> 即刻呼出。</li>
             </ol>
-            <div class="note-box" data-en="Signing note: Preview builds are ad-hoc signed without Apple Developer ID notarization. If Gatekeeper blocks first launch, allow it in System Settings → Privacy & Security, or build directly from source.">
-              签名说明：预览版采用本机临时签名构建，未包含 Apple Developer ID 公证。首次打开若遇系统拦截，可在「系统设置 → 隐私与安全性」中点击“仍要打开”，或直接使用右侧源码方式本机编译安装。
+            <div class="note-box" data-zh="透明说明：发行预览包为本机临时签名（无 Apple Developer ID 公证）。首次启动若遇系统提示，可在「系统设置 → 隐私与安全性」点击“仍要打开”，或使用右侧脚本本机安全编译安装。" data-en="Note: Preview builds use ad-hoc signing without Apple Developer ID notarization. Allow first launch in System Settings → Privacy & Security, or build locally from source on the right.">
+              透明说明：发行预览包为本机临时签名（无 Apple Developer ID 公证）。首次启动若遇系统提示，可在「系统设置 → 隐私与安全性」点击“仍要打开”，或使用右侧脚本本机安全编译安装。
             </div>
             <div style="margin-top:auto;">
               <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer" style="width:100%;justify-content:center;">
-                <span data-en="Go to GitHub Releases">前往 GitHub Releases 下载</span>
+                <span data-zh="前往 GitHub Releases 下载" data-en="Download on GitHub Releases">前往 GitHub Releases 下载</span>
               </a>
             </div>
           </div>
 
-          <div class="install-card">
-            <h3>
-              <span class="card-icon">&gt;_</span>
-              <span data-en="Option 2: Test, Build & Safe Local Upgrade">方式二：从源码测试、构建与安全升级</span>
-            </h3>
-            <p style="margin:0;font-size:13.5px;color:var(--text-secondary);" data-en="Requires Xcode or Command Line Tools. install-local.sh backs up your existing app, layout, and preferences with automatic rollback on failure.">
-              需安装 Xcode 或 Command Line Tools。本地安装脚本会自动备份现有应用、布局与偏好，校验签名与启动存活后再替换，失败自动回滚。
-            </p>
-            <div class="code-block">
-              <button class="copy-code-btn" type="button" data-copy data-en="Copy">复制命令</button>
-              <pre><code>git clone https://github.com/Zyz-o/Aplo.git
-cd Aplo
-zsh test.sh
-zsh build.sh
-zsh Scripts/install-local.sh</code></pre>
+          <div class="terminal-window">
+            <div class="terminal-bar">
+              <div class="traffic-lights">
+                <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+              </div>
+              <span class="terminal-title">zsh — Aplo — 80×24</span>
+              <button class="pill-btn" type="button" style="height:24px;font-size:11px;" data-copy="git clone https://github.com/Zyz-o/Aplo.git&#10;cd Aplo&#10;zsh test.sh&#10;zsh build.sh&#10;zsh Scripts/install-local.sh" data-zh="一键复制" data-en="Copy All">一键复制</button>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Privacy, Backup & Compatibility -->
-    <section id="privacy" class="section" style="padding-top:12px;">
-      <div class="container">
-        <div class="specs-strip">
-          <div class="spec-item">
-            <h4 data-en="🔒 Zero Intrusive Permissions">🔒 零权限打扰与本机隐私</h4>
-            <p data-en="No login items, no Accessibility or Full Disk Access requests, and no search logging. Completely offline unless you manually click Check for Updates.">
-              不添加开机自启项，不请求辅助功能或完全磁盘访问权限，不记录搜索词。仅在手动点击“检查更新”时请求一次 GitHub Releases API，其余时间完全离线。
-            </p>
-          </div>
-          <div class="spec-item">
-            <h4 data-en="💾 Snapshots & Legacy Import">💾 自动历史快照与旧版迁移</h4>
-            <p data-zh="布局保存在 ~/Library/Application Support/简启/layout.json。内置自动备份历史（保留最近 20 份）与手动快照，并支持读取旧版系统 Launchpad 数据库（.db / .lmy / .zip）。" data-en="Layouts live in ~/Library/Application Support/简启/layout.json with 20 automatic backups, manual snapshots, JSON export, and legacy Launchpad (.db/.lmy/.zip) import.">
-              布局保存在 <code>~/Library/Application Support/简启/layout.json</code>。内置自动备份历史（保留最近 20 份）与手动快照，并支持读取旧版系统 Launchpad 数据库（<code>.db</code> / <code>.lmy</code> / <code>.zip</code>）。
-            </p>
-          </div>
-          <div class="spec-item">
-            <h4 data-en="⚖️ Open Source & Credits">⚖️ 开源许可与致谢</h4>
-            <p data-zh="Aplo 基于 GNU GPL v3 许可开源，应用包内随附 LICENSE、第三方声明与 CorrespondingSource.zip 对应源码。搜索与音效模块适配自 LaunchNext（基于 LaunchNow）。" data-en="Distributed under GNU GPL v3 with CorrespondingSource.zip bundled inside Aplo.app. Search and sound modules adapted from LaunchNext (based on LaunchNow).">
-              Aplo 基于 GNU GPL v3 许可开源，应用包内随附 <code>LICENSE</code>、第三方声明与 <code>CorrespondingSource.zip</code> 对应源码。搜索与音效模块适配自 LaunchNext（基于 LaunchNow）。
-            </p>
+            <div class="terminal-body">
+              <div><span class="t-comment"># 1. 克隆开源仓库</span></div>
+              <div><span class="t-prompt">~ %</span><span class="t-cmd">git clone</span> https://github.com/Zyz-o/Aplo.git &amp;&amp; <span class="t-cmd">cd</span> Aplo</div>
+              <div style="margin-top:8px;"><span class="t-comment"># 2. 运行全套布局、拼音搜索与安装回滚回归检查</span></div>
+              <div><span class="t-prompt">Aplo %</span><span class="t-cmd">zsh</span> test.sh</div>
+              <div style="margin-top:8px;"><span class="t-comment"># 3. 编译 arm64 原生应用包并自动备份升级至 /Applications</span></div>
+              <div><span class="t-prompt">Aplo %</span><span class="t-cmd">zsh</span> build.sh &amp;&amp; <span class="t-cmd">zsh</span> Scripts/install-local.sh</div>
+              <div style="margin-top:8px;color:#4ade80;">✔ Installed Aplo 3.17.4 at /Applications/Aplo.app (Auto-backup &amp; liveness verified)</div>
+            </div>
           </div>
         </div>
       </div>
@@ -420,14 +549,14 @@ zsh Scripts/install-local.sh</code></pre>
     <div class="container footer-inner">
       <div style="display:flex;align-items:center;gap:10px;">
         <img src="assets/favicon.png" alt="" style="width:22px;height:22px;border-radius:5px;" />
-        <span><strong>Aplo</strong> · Native macOS Application Launcher · GPL-3.0</span>
+        <span><strong>Aplo</strong> · Crafted with Swift 6, SwiftUI &amp; AppKit · GNU GPL v3.0</span>
       </div>
       <div class="footer-links">
         <a href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/Zyz-o/Aplo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-        <a href="https://github.com/Zyz-o/Aplo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License (GPL-3.0)</a>
-        <a href="https://github.com/Zyz-o/Aplo/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a>
+        <a href="https://github.com/Zyz-o/Aplo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+        <a href="https://github.com/Zyz-o/Aplo/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Credits (LaunchNext / LaunchNow)</a>
       </div>
     </div>
   </footer>
