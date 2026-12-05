@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { readFileSync, existsSync } = require("node:fs");
 const { resolve } = require("node:path");
 const test = require("node:test");
+const { buildWebsite } = require("./build-website.cjs");
 const { calculate } = require("../docs/app.js");
 
 test("calculator preserves operator precedence and normalizes full-width input", () => {
@@ -39,5 +40,15 @@ test("the Pages entry point resolves its local assets and anchor links", () => {
     if (url === "#") continue;
     if (url.startsWith("#")) assert.ok(ids.has(url.slice(1)), url);
     else if (!/^https?:/.test(url)) assert.ok(existsSync(resolve(docs, url)), url);
+  }
+});
+
+test("the deployed homepage includes the exact stylesheet and app script", () => {
+  const docs = resolve(__dirname, "../docs");
+  const html = buildWebsite(docs);
+  assert.doesNotMatch(html, /<script[^>]*\bsrc=|<link[^>]*rel="stylesheet"/);
+  for (const [tag, file] of [["style", "styles.css"], ["script", "app.js"]]) {
+    const source = readFileSync(resolve(docs, file), "utf8").trimEnd();
+    assert.ok(html.includes(`<${tag}>\n${source}\n</${tag}>`), file);
   }
 });

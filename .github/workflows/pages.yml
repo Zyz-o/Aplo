@@ -9,6 +9,7 @@ on:
       - "docs/app.js"
       - "docs/assets/**"
       - "docs/.nojekyll"
+      - "Scripts/build-website.cjs"
       - "Scripts/test-website.cjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -34,6 +35,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tree=$(git rev-parse HEAD:docs)
+          set -euo pipefail
+          # Stage the generated HTML separately from the main checkout.
+          export GIT_INDEX_FILE="${RUNNER_TEMP}/aplo-pages.index"
+          git read-tree HEAD:docs
+          html=$(node Scripts/build-website.cjs | git hash-object -w --stdin)
+          git update-index --cacheinfo "100644,$html,index.html"
+          tree=$(git write-tree)
           commit=$(git commit-tree "$tree" -m "Deploy Aplo project website (${GITHUB_SHA::7})")
           git push --force origin "$commit:refs/heads/gh-pages"
