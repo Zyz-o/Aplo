@@ -1,0 +1,2853 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplo — 原生 macOS 应用启动台 | Native macOS Application Launcher</title>
+  <meta name="description" content="Aplo（原名简启）是一款基于 Swift 6、SwiftUI 与 AppKit 打造的原生 macOS 应用启动台。全屏与小面板双布局独立记忆、120Hz 连续惯性滚动、中英拼音首字母秒搜。" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/icon-256.png" />
+  <style>
+:root {
+  --bg-ink: #06080d;
+  --bg-deep: #0b0f17;
+  --bg-surface: rgba(17, 22, 33, 0.72);
+  --bg-surface-elevated: rgba(24, 31, 46, 0.82);
+  --bg-pill: rgba(255, 255, 255, 0.055);
+  --bg-pill-hover: rgba(255, 255, 255, 0.11);
+  --bg-well: rgba(6, 9, 15, 0.68);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #63d4bf;
+  --accent-rgb: 99, 212, 191;
+  --accent-secondary: #38bdf8;
+  --accent-rose: #f43f5e;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-bright: rgba(255, 255, 255, 0.18);
+  --nav-glass: #0b101a;
+  --shadow-stage: 0 40px 100px -15px rgba(0, 0, 0, 0.78), 0 0 80px -20px rgba(var(--accent-rgb), 0.22);
+  --shadow-card: 0 20px 45px -15px rgba(0, 0, 0, 0.55);
+  --key-top: #232a3b;
+  --key-bottom: #161b26;
+  --key-side: #0b0e15;
+  --hero-grad-start: #ffffff;
+  --hero-grad-end: #94a9c9;
+}
+
+[data-theme="light"] {
+  --bg-ink: #f4f7fc;
+  --bg-deep: #eaf0f9;
+  --bg-surface: rgba(255, 255, 255, 0.84);
+  --bg-surface-elevated: rgba(255, 255, 255, 0.96);
+  --bg-pill: rgba(15, 23, 42, 0.05);
+  --bg-pill-hover: rgba(15, 23, 42, 0.09);
+  --bg-well: rgba(224, 232, 246, 0.75);
+  --text-primary: #0b1120;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #0d8a7b;
+  --accent-rgb: 13, 138, 123;
+  --accent-secondary: #0284c7;
+  --border-hairline: rgba(15, 23, 42, 0.085);
+  --border-bright: rgba(15, 23, 42, 0.16);
+  --nav-glass: #f4f7fc;
+  --shadow-stage: 0 36px 90px -15px rgba(15, 28, 58, 0.20), 0 0 60px -15px rgba(var(--accent-rgb), 0.16);
+  --shadow-card: 0 16px 36px -12px rgba(15, 28, 58, 0.08);
+  --key-top: #ffffff;
+  --key-bottom: #edf2f9;
+  --key-side: #cbd5e1;
+  --hero-grad-start: #0b1120;
+  --hero-grad-end: #334e68;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 88px;
+  background-color: var(--bg-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  background-color: var(--bg-ink);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+/* Static aurora, painted once as part of the page backdrop. */
+.architectural-grid {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 770px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 12%, rgba(var(--accent-rgb), 0.16), transparent 58%),
+    radial-gradient(ellipse at 22% 18%, rgba(56, 130, 246, 0.12), transparent 58%),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.04) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(rgba(148, 163, 184, 0.04) 0 1px, transparent 1px 44px);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+
+main, .footer {
+  position: relative;
+  z-index: 2;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Floating Capsule Navbar */
+.navbar-wrap {
+  position: sticky;
+  top: 14px;
+  z-index: 80;
+  padding: 0 16px;
+}
+
+.navbar {
+  max-width: 1080px;
+  margin: 0 auto;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--nav-glass);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 34px rgba(0, 0, 0, 0.28);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.version-pill {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.13);
+  border: 1px solid rgba(var(--accent-rgb), 0.32);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.nav-links a {
+  position: relative;
+  padding: 4px 0;
+  transition: color 0.18s ease;
+}
+
+.nav-links a:hover {
+  color: var(--text-primary);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-pill);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.pill-btn:hover {
+  background: var(--bg-pill-hover);
+  border-color: rgba(var(--accent-rgb), 0.42);
+}
+
+.pill-btn.active {
+  background: rgba(var(--accent-rgb), 0.18);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  color: var(--accent);
+}
+
+/* Cinematic Hero */
+.hero {
+  position: relative;
+  padding: 72px 0 42px;
+  text-align: center;
+}
+
+.hero-beam {
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(860px, 92vw);
+  height: 280px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), 0.25) 0%, rgba(56, 189, 248, 0.12) 42%, transparent 74%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* App icon pedestal */
+.hero-pedestal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48), 0 0 40px rgba(var(--accent-rgb), 0.20);
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+[data-theme="light"] .hero-pedestal {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 42px rgba(15, 28, 58, 0.14), 0 0 36px rgba(var(--accent-rgb), 0.16);
+}
+
+.hero-pedestal::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, var(--accent) 330deg, #38bdf8 360deg);
+  opacity: 0.75;
+}
+
+.hero-pedestal::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 26.5px;
+  background: var(--bg-deep);
+}
+
+.hero-icon {
+  position: relative;
+  z-index: 2;
+  width: 82px;
+  height: 82px;
+  border-radius: 19px;
+  display: block;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  margin-bottom: 20px;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.hero h1 {
+  margin: 0 auto 18px;
+  max-width: 920px;
+  font-size: clamp(36px, 5.8vw, 66px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  background: linear-gradient(135deg, var(--hero-grad-start) 0%, var(--hero-grad-start) 48%, var(--accent) 78%, var(--accent-secondary) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
+  margin: 0 auto 32px;
+  max-width: 680px;
+  font-size: clamp(15.5px, 1.9vw, 18.5px);
+  color: var(--text-secondary);
+  line-height: 1.68;
+}
+
+.cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent) 0%, #38bdf8 100%);
+  color: #041311;
+  box-shadow: 0 10px 30px -4px rgba(var(--accent-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(135deg, #0d8a7b 0%, #0284c7 100%);
+  color: #ffffff;
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px -4px rgba(var(--accent-rgb), 0.6);
+}
+
+.btn-primary:hover::after {
+  left: 145%;
+}
+
+.btn-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--shadow-card);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.btn-glass:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: var(--bg-surface-elevated);
+}
+
+.hero-metrics {
+  margin-top: 26px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+[data-theme="light"] .hero-metrics {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 6px 20px rgba(15, 28, 58, 0.05);
+}
+
+.hero-metrics strong {
+  color: var(--text-primary);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* =========================================================
+   CINEMATIC MACOS DESKTOP STAGE + BORDER BEAM
+   ========================================================= */
+.stage-section {
+  padding: 10px 0 80px;
+}
+
+.stage-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  gap: 3px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.seg-btn.active {
+  color: var(--text-primary);
+  background: rgba(var(--accent-rgb), 0.18);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.42), 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.stage-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.slider-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-inline input[type="range"] {
+  width: 88px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Border-Beam Outer Frame */
+.stage-beam-frame {
+  position: relative;
+  border-radius: 24px;
+  padding: 1.5px;
+  background: var(--border-hairline);
+  box-shadow: var(--shadow-stage);
+  overflow: hidden;
+}
+
+.stage-beam-frame::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 285deg,
+    rgba(var(--accent-rgb), 0.85) 335deg,
+    rgba(56, 189, 248, 0.9) 355deg,
+    transparent 360deg
+  );
+  pointer-events: none;
+}
+
+.desktop-stage {
+  position: relative;
+  z-index: 1;
+  border-radius: 22.5px;
+  min-height: 610px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 25% 27%, rgba(var(--accent-rgb), 0.46), transparent 61%),
+    radial-gradient(ellipse at 84% 36%, rgba(56, 189, 248, 0.36), transparent 59%),
+    radial-gradient(ellipse at 59% 95%, rgba(244, 63, 94, 0.30), transparent 56%),
+    linear-gradient(145deg, #0b1930, #191c3b 52%, #09252c);
+}
+
+/* Simulated macOS Top Menu Bar */
+.macos-menubar {
+  position: relative;
+  z-index: 3;
+  height: 28px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(10, 14, 24, 0.42);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  user-select: none;
+}
+
+.menubar-left, .menubar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.menubar-aplo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage-workspace {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px 12px;
+}
+
+.desktop-stage.is-fullscreen .stage-workspace {
+  padding: 0;
+}
+
+/* Floating Aplo Window inside Desktop */
+.aplo-window {
+  width: 100%;
+  max-width: 850px;
+  min-height: 470px;
+  border-radius: 22px;
+  padding: 18px 24px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 12%), transparent 56%),
+    rgba(16, 21, 32, var(--panel-alpha, 0.56));
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 28px 70px rgba(0, 0, 0, 0.55);
+  color: #f8fafc;
+}
+
+.desktop-stage.is-fullscreen .aplo-window {
+  max-width: 100%;
+  min-height: 530px;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+}
+
+.aplo-win-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.aplo-win-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.win-icon-btn {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  border-radius: 999px;
+  height: 27px;
+  padding: 0 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.win-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+/* Spotlight Search in Demo */
+.demo-search-wrap {
+  max-width: 430px;
+  width: 100%;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 40px;
+  border-radius: 13px;
+  background: rgba(12, 16, 26, 0.55);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.62);
+  box-shadow: 0 6px 24px rgba(var(--accent-rgb), 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.demo-search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 13.5px;
+  font-family: inherit;
+}
+
+.demo-search-input::placeholder {
+  color: rgba(248, 250, 252, 0.52);
+}
+
+.demo-clear-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 10px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.demo-chips {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.demo-chip {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 20, 32, 0.52);
+  color: #f8fafc;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.demo-chip.active {
+  background: rgba(var(--accent-rgb), 0.28);
+  border-color: rgba(var(--accent-rgb), 0.78);
+}
+
+.demo-inline-card {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(15, 21, 34, 0.72);
+  border: 1px solid rgba(var(--accent-rgb), 0.52);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.demo-inline-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.demo-inline-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 17px;
+  background: rgba(var(--accent-rgb), 0.22);
+  color: var(--accent);
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
+}
+
+/* Rich App Squircle Grid */
+.demo-grid-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.demo-folder-drawer {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(8, 12, 20, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 10px;
+  padding: 4px;
+}
+
+.demo-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.demo-tile:hover {
+  transform: translateY(-5px) scale(1.1);
+}
+
+.demo-tile:active {
+  transform: scale(0.92);
+}
+
+.squircle-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.25),
+    0 8px 18px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+}
+
+.squircle-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 52%);
+  pointer-events: none;
+}
+
+.squircle-icon svg {
+  width: 31px;
+  height: 31px;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+}
+
+.demo-folder-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  padding: 7px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.30), rgba(var(--accent-rgb), 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 18px rgba(0, 0, 0, 0.30);
+  position: relative;
+}
+
+.mini-squircle {
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.folder-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5.5px;
+  border-radius: 999px;
+  background: rgba(15, 21, 34, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.cmd-badge {
+  position: absolute;
+  top: 1px;
+  left: 8px;
+  z-index: 4;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1.5px 5.5px;
+  border-radius: 5.5px;
+  background: linear-gradient(180deg, #273043, #171d29);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+  display: none;
+}
+
+.show-cmd .cmd-badge {
+  display: inline-block;
+}
+
+.demo-app-name {
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aplo-win-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: rgba(248, 250, 252, 0.85);
+}
+
+.page-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0.35;
+}
+
+.page-dot.active {
+  width: 18px;
+  opacity: 1;
+  background: var(--accent);
+}
+
+/* Simulated macOS Floating Dock */
+.macos-dock-wrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 10px;
+}
+
+.macos-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: rgba(15, 20, 32, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+}
+
+.dock-item {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.dock-item:hover {
+  transform: translateY(-6px) scale(1.22);
+}
+
+.dock-item img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dock-sep {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 0 2px;
+}
+
+/* Settings Simulator Window */
+.settings-sim {
+  display: none;
+  width: 100%;
+  max-width: 850px;
+  min-height: 470px;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(420px circle at 88% 8%, rgba(var(--accent-rgb), 0.16), transparent 70%),
+    linear-gradient(145deg, #161a23 0%, #10131b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.56);
+  color: #f1f5f9;
+}
+
+.settings-sim-grid {
+  display: grid;
+  grid-template-columns: 205px 1fr;
+  min-height: 470px;
+}
+
+.settings-sim-sidebar {
+  padding: 16px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.settings-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 12px;
+}
+
+.settings-brand-row img {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+}
+
+.sim-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  opacity: 0.78;
+  transition: all 0.14s ease;
+}
+
+.sim-nav-item:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sim-nav-item.active {
+  opacity: 1;
+  font-weight: 600;
+  background: rgba(var(--accent-rgb), 0.16);
+  border-color: rgba(var(--accent-rgb), 0.36);
+}
+
+.sim-nav-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sim-nav-item.active .sim-nav-badge {
+  background: var(--accent);
+  color: #061815;
+}
+
+.settings-sim-main {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sim-card {
+  padding: 15px 16px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.048);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.sim-dropdown-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Quick Try Prompts */
+.try-prompts {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.prompt-chip {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 12px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.prompt-chip:hover {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(var(--accent-rgb), 0.14);
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   VISUAL-FIRST SPOTLIGHT BENTO GRID
+   ========================================================= */
+.section {
+  padding: 76px 0;
+}
+
+.section-header {
+  max-width: 720px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+
+.section-kicker {
+  display: inline-block;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.section-header h2 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+}
+
+.section-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+}
+
+/* Feature cards */
+.spotlight-card {
+  position: relative;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    520px circle at 50% 0%,
+    rgba(var(--accent-rgb), 0.13),
+    transparent 45%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.spotlight-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(var(--accent-rgb), 0.38);
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.span-7 { grid-column: span 7; }
+.span-5 { grid-column: span 5; }
+.span-6 { grid-column: span 6; }
+
+/* Feature previews */
+.bento-visual {
+  position: relative;
+  z-index: 1;
+  height: 220px;
+  margin: 16px 16px 0;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), 0.10), transparent 70%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.bento-copy {
+  position: relative;
+  z-index: 1;
+  padding: 20px 24px 24px;
+}
+
+.bento-copy h3 {
+  margin: 0 0 8px;
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.bento-copy p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+/* Visual 1: Morphing Dual-Mode Window Graphic */
+.morph-stage {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.16), rgba(56, 189, 248, 0.14));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.morph-window {
+  width: 64%;
+  height: 76%;
+  border-radius: 12px;
+  background: rgba(15, 22, 36, 0.88);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
+  padding: 9px 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.morph-dots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  max-width: 196px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2px;
+}
+
+.morph-dot {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.morph-dot.hl {
+  background: linear-gradient(145deg, var(--accent), #38bdf8);
+}
+
+.morph-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(9, 13, 22, 0.85);
+  color: var(--accent);
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+}
+
+/* Visual 2: 120Hz ProMotion Frame Telemetry */
+.fps-telemetry {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fps-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(10, 14, 22, 0.85);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 11.5px;
+  color: #4ade80;
+}
+
+.fps-bars {
+  height: 92px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 8px 4px 0;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+}
+
+.fps-bar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--accent) 0%, rgba(var(--accent-rgb), 0.22) 100%);
+}
+
+/* Visual 3: Pinyin + Math Cascade */
+.cascade-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cascade-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+}
+
+[data-theme="light"] .cascade-item {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.cascade-item.active-glow {
+  background: rgba(var(--accent-rgb), 0.13);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme="light"] .cascade-item.active-glow {
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(13, 138, 123, 0.12);
+}
+
+.hl-char {
+  color: var(--accent);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Visual 4: Magnetic Folder Merge + Haptic Ripple */
+.merge-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.haptic-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  border: 1.5px solid rgba(var(--accent-rgb), 0.65);
+}
+
+
+.central-folder {
+  position: relative;
+  z-index: 2;
+  width: 74px;
+  height: 74px;
+  border-radius: 17px;
+  padding: 9px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.34), rgba(var(--accent-rgb), 0.10));
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+}
+
+.orbit-chip {
+  position: relative;
+  z-index: 2;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(15, 22, 36, 0.82);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Visual 5: Live Interactive Palette Swatches */
+.palette-lab {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.swatch-row {
+  display: flex;
+  gap: 10px;
+}
+
+.swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-bright);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+[data-theme="light"] .swatch-btn {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.swatch-btn.active {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.18);
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.28);
+}
+
+.swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* Visual 6: Zero-Telemetry Shield + Snapshot Stack */
+.shield-stack {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 14px;
+}
+
+.zero-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shield-emblem {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.06));
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.shield-emblem svg {
+  width: 38px;
+  height: 38px;
+  color: var(--accent);
+}
+
+.zero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hairline);
+}
+
+[data-theme="light"] .zero-pill {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.zero-pill span:first-child {
+  color: var(--accent);
+  font-family: ui-monospace, "SF Mono", monospace;
+}
+
+/* =========================================================
+   INTERACTIVE 3D MECHANICAL KEYBOARD DECK
+   ========================================================= */
+.shortcuts-deck-hud {
+  max-width: 520px;
+  margin: 0 auto 22px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.11);
+  border: 1px solid rgba(var(--accent-rgb), 0.32);
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.shortcut-card {
+  padding: 16px 18px;
+  border-radius: 15px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.shortcut-card:hover, .shortcut-card.pressed {
+  border-color: rgba(var(--accent-rgb), 0.58);
+  background: var(--bg-surface-elevated);
+  box-shadow: 0 0 26px rgba(var(--accent-rgb), 0.18);
+}
+
+.shortcut-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shortcut-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.keycaps {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-monospace, sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bottom) 100%);
+  border: 1px solid var(--border-bright);
+  box-shadow: 0 3px 0 var(--key-side), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.09s ease, box-shadow 0.09s ease;
+}
+
+.shortcut-card:active kbd, .shortcut-card.pressed kbd {
+  transform: translateY(2.5px);
+  box-shadow: 0 0.5px 0 var(--key-side);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* =========================================================
+   MACOS TERMINAL & INSTALLATION
+   ========================================================= */
+.install-grid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.install-card {
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.install-card h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.steps-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.note-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(var(--accent-rgb), 0.10);
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Authentic macOS Terminal Window */
+.terminal-window {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #090d16;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.terminal-bar {
+  height: 36px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.terminal-bar .pill-btn {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.terminal-bar .pill-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(99, 212, 191, 0.55);
+}
+
+.traffic-lights {
+  display: flex;
+  gap: 7px;
+}
+
+.tl {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.tl.r { background: #ff5f56; }
+.tl.y { background: #ffbd2e; }
+.tl.g { background: #27c93f; }
+
+.terminal-title {
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.terminal-body {
+  padding: 18px 20px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.85;
+  color: #e2e8f0;
+  overflow-x: auto;
+}
+
+.t-prompt { color: #63d4bf; user-select: none; margin-right: 8px; }
+.t-cmd { color: #38bdf8; font-weight: 600; }
+.t-comment { color: #64748b; }
+
+/* Footer */
+.footer {
+  margin-top: 40px;
+  padding: 38px 0 54px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .span-7, .span-5, .span-6 { grid-column: span 12; }
+  .shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .install-grid { grid-template-columns: minmax(0, 1fr); }
+  .demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .settings-sim-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-sim-sidebar {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .settings-brand-row { display: none; }
+}
+
+@media (max-width: 680px) {
+  .nav-links, .macos-menubar .menubar-hide-sm { display: none; }
+  .shortcuts-grid { grid-template-columns: 1fr; }
+  .demo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage-workspace { padding: 12px; }
+  .swatch-row { flex-wrap: wrap; justify-content: center; }
+  .shield-stack { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+  <!-- Multi-Layer Atmospheric Shaders + Grid + Film Grain -->
+  <div class="architectural-grid" aria-hidden="true"></div>
+
+  <!-- Floating Glass Capsule Navbar -->
+  <div class="navbar-wrap">
+    <header class="navbar">
+      <a href="#" class="brand">
+        <img src="assets/icon-256.webp" alt="Aplo Icon" />
+        <span>Aplo</span>
+        <span class="version-pill">v3.17.4</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#preview" data-zh="实机试玩" data-en="Interactive Stage">实机试玩</a>
+        <a href="#features" data-zh="视觉与工艺" data-en="Craftsmanship">视觉与工艺</a>
+        <a href="#shortcuts" data-zh="键帽操控台" data-en="Keycap Deck">键帽操控台</a>
+        <a href="#install" data-zh="安装与编译" data-en="Install & Build">安装与编译</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="langToggle" class="pill-btn" type="button" aria-label="Switch language">EN</button>
+        <button id="themeToggle" class="pill-btn" type="button" aria-label="Toggle theme">
+          <span data-zh="浅色" data-en="Light">浅色</span>
+        </button>
+        <a class="pill-btn" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </header>
+  </div>
+
+  <main>
+    <!-- Cinematic Hero -->
+    <section class="hero">
+      <div class="hero-beam" aria-hidden="true"></div>
+      <div class="container">
+        <div class="hero-pedestal">
+          <img class="hero-icon" src="assets/icon-256.webp" alt="Aplo App Icon" />
+        </div>
+
+        <div>
+          <span class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span data-zh="macOS 13+ · Apple Silicon 原生架构 · Swift 6 + AppKit" data-en="macOS 13+ · Native Apple Silicon · Swift 6 + AppKit">macOS 13+ · Apple Silicon 原生架构 · Swift 6 + AppKit</span>
+          </span>
+        </div>
+
+        <h1 data-zh="把每一次启动，打磨成指尖直觉" data-en="Native Speed. Sculpted for macOS.">把每一次启动，打磨成指尖直觉</h1>
+
+        <p class="hero-subtitle" data-zh="Aplo（原名「简启」）兼具全屏沉浸启动台与可自由移动缩放的光学毛玻璃小面板。毫秒级中英拼音首字母检索、横纵连续惯性滚动、超椭圆磨砂文件夹与内联算式指令，零后台驻留负担。" data-en="Aplo unites a full-screen spatial launcher with a movable, frosted-glass compact panel. Instant CJK/pinyin search, 120Hz inertial scrolling, squircle folders, inline math, and zero background bloat.">
+          Aplo（原名「简启」）兼具全屏沉浸启动台与可自由移动缩放的光学毛玻璃小面板。毫秒级中英拼音首字母检索、横纵连续惯性滚动、超椭圆磨砂文件夹与内联算式指令，零后台驻留负担。
+        </p>
+
+        <div class="cta-group">
+          <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer">
+            <span>↓</span>
+            <span data-zh="下载 macOS 预览版" data-en="Download for macOS">下载 macOS 预览版</span>
+          </a>
+          <a class="btn-glass" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">
+            <span data-zh="浏览 GitHub 仓库" data-en="Explore on GitHub">浏览 GitHub 仓库</span>
+          </a>
+          <button class="btn-glass" type="button" data-copy="git clone https://github.com/Zyz-o/Aplo.git">
+            <span style="color:var(--accent);font-family:ui-monospace,monospace;">$</span>
+            <code>git clone</code>
+            <span data-zh="复制" data-en="Copy">复制</span>
+          </button>
+        </div>
+
+        <div class="hero-metrics">
+          <span><strong>arm64</strong> <span data-zh="纯原生二进制" data-en="Native Binary">纯原生二进制</span></span>
+          <span><strong>120Hz</strong> <span data-zh="ProMotion 帧预算隔离" data-en="Frame-Budget Isolated">ProMotion 帧预算隔离</span></span>
+          <span><strong>0</strong> <span data-zh="隐私权限与静默联网" data-en="Silent Network / Telemetry">隐私权限与静默联网</span></span>
+          <span><strong>GPL-3.0</strong> <span data-zh="100% 开源可审计" data-en="Open Source">100% 开源可审计</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cinematic macOS Interactive Desktop Stage -->
+    <section id="preview" class="stage-section">
+      <div class="container">
+        <div class="stage-toolbar">
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" type="button" data-stage-tab="launcher" data-zh="✦ 启动台实机试玩" data-en="✦ Live Launcher">✦ 启动台实机试玩</button>
+            <button class="seg-btn" type="button" data-stage-tab="settings" data-zh="⚙ 分层氛围设置中心" data-en="⚙ Layered Settings">⚙ 分层氛围设置中心</button>
+          </div>
+
+          <div id="launcherSubControls" class="stage-toggles">
+            <button id="modeToggleBtn" class="pill-btn" type="button" data-zh="切换全屏" data-en="Full Screen">切换全屏</button>
+            <button id="cmdBadgeBtn" class="pill-btn" type="button" data-zh="按住 ⌘ 快捷角标" data-en="Hold ⌘ Badges">按住 ⌘ 快捷角标</button>
+            <label class="slider-inline">
+              <span data-zh="磨砂透光度" data-en="Glass Blur">磨砂透光度</span>
+              <input id="alphaSlider" type="range" min="15" max="88" value="58" />
+              <span id="alphaValue" class="version-pill">58%</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Glowing Conic Border-Beam Frame + 3D Perspective Stage -->
+        <div id="stageBeamFrame" class="stage-beam-frame">
+          <div id="desktopStage" class="desktop-stage">
+
+            <!-- Authentic macOS Top Menu Bar -->
+            <div class="macos-menubar">
+              <div class="menubar-left">
+                <span style="font-weight:800;font-size:13px;"></span>
+                <span style="font-weight:700;">Aplo</span>
+                <span class="menubar-hide-sm" data-zh="整理" data-en="Organize">整理</span>
+                <span class="menubar-hide-sm" data-zh="显示" data-en="View">显示</span>
+                <span class="menubar-hide-sm" data-zh="窗口" data-en="Window">窗口</span>
+              </div>
+              <div class="menubar-right">
+                <span id="menubarAploBtn" class="menubar-aplo-pill" title="⌃⌥Space">⊞ Aplo · ⌃⌥Space</span>
+                <span class="menubar-hide-sm">Wi-Fi</span>
+                <span>100%</span>
+                <span style="font-family:ui-monospace,monospace;">Thu 21:40</span>
+              </div>
+            </div>
+
+            <!-- Interactive Workspace -->
+            <div class="stage-workspace">
+              <div id="launcherWindow" class="aplo-window">
+                <div>
+                  <div class="aplo-win-header">
+                    <div style="min-width:86px;">
+                      <button id="demoBackBtn" class="win-icon-btn" type="button" style="display:none;" data-zh="‹ 返回网格" data-en="‹ Back">‹ 返回网格</button>
+                    </div>
+                    <div id="demoWinTitle" class="aplo-win-title">Aplo</div>
+                    <div style="min-width:86px;text-align:right;">
+                      <button id="demoExpandBtn" class="win-icon-btn" type="button" title="⌃⌘F">⤢ ⌃⌘F</button>
+                    </div>
+                  </div>
+
+                  <div class="demo-search-wrap">
+                    <span style="color:var(--accent);font-weight:800;">⌕</span>
+                    <input
+                      id="demoSearchInput"
+                      class="demo-search-input"
+                      type="text"
+                      autocomplete="off"
+                      data-placeholder-zh="输入 bwl、zd 搜索，或输入 = (128+64)*3、/sleep 实时体验…"
+                      data-placeholder-en="Type bwl, term, = (128+64)*3, or /sleep…"
+                      placeholder="输入 bwl、zd 搜索，或输入 = (128+64)*3、/sleep 实时体验…"
+                    />
+                    <button id="demoClearBtn" class="demo-clear-btn" type="button" aria-label="Clear">✕</button>
+                  </div>
+
+                  <div id="demoInlineCard" class="demo-inline-card">
+                    <div class="demo-inline-left">
+                      <div id="demoInlineSymbol" class="demo-inline-badge">=</div>
+                      <div>
+                        <div id="demoInlineTitle" style="font-weight:800;font-size:17.5px;">= 576</div>
+                        <div id="demoInlineSub" style="font-size:11.5px;opacity:0.76;">回车或点击右侧按钮拷贝结果</div>
+                      </div>
+                    </div>
+                    <button id="demoInlineAction" class="win-icon-btn" type="button" style="background:rgba(var(--accent-rgb),0.22);border-color:rgba(var(--accent-rgb),0.55);">拷贝结果</button>
+                  </div>
+
+                  <div id="demoChips" class="demo-chips"></div>
+                </div>
+
+                <div class="demo-grid-container">
+                  <div id="demoGridWrap">
+                    <div id="demoGrid" class="demo-grid"></div>
+                  </div>
+                </div>
+
+                <div class="aplo-win-footer">
+                  <span id="demoAppCount">15 个应用 · 连续惯性滚动</span>
+                  <div class="page-dots" aria-hidden="true">
+                    <span class="page-dot active"></span>
+                    <span class="page-dot"></span>
+                    <span class="page-dot"></span>
+                  </div>
+                  <button id="demoOpenSettingsBtn" class="win-icon-btn" type="button">
+                    <span>⚙</span>
+                    <span data-zh="设置中心" data-en="Settings">设置中心</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Layered Settings Simulator -->
+              <div id="settingsWindow" class="settings-sim">
+                <div class="settings-sim-grid">
+                  <div class="settings-sim-sidebar">
+                    <div class="settings-brand-row">
+                      <img src="assets/icon-256.webp" alt="Aplo" />
+                      <div>
+                        <div style="font-weight:700;font-size:14.5px;">Aplo <span class="version-pill">v3.17.4</span></div>
+                        <div style="font-size:11px;opacity:0.65;" data-zh="设置自动保存" data-en="Auto-saved">设置自动保存</div>
+                      </div>
+                    </div>
+                    <button class="sim-nav-item" type="button" data-cat="general">
+                      <span class="sim-nav-badge">⚙</span>
+                      <span data-zh="通用" data-en="General">通用</span>
+                    </button>
+                    <button class="sim-nav-item active" type="button" data-cat="appearance">
+                      <span class="sim-nav-badge">✦</span>
+                      <span data-zh="外观" data-en="Appearance">外观</span>
+                    </button>
+                    <button class="sim-nav-item" type="button" data-cat="layout">
+                      <span class="sim-nav-badge">⊞</span>
+                      <span data-zh="布局" data-en="Layout">布局</span>
+                    </button>
+                    <button class="sim-nav-item" type="button" data-cat="shortcuts">
+                      <span class="sim-nav-badge">⌨</span>
+                      <span data-zh="操作" data-en="Interaction">操作</span>
+                    </button>
+                    <button class="sim-nav-item" type="button" data-cat="backup">
+                      <span class="sim-nav-badge">↺</span>
+                      <span data-zh="备份与恢复" data-en="Backup">备份与恢复</span>
+                    </button>
+                  </div>
+                  <div class="settings-sim-main">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                      <div id="simPageTitle" style="font-size:16px;font-weight:700;">外观 · 毛玻璃背景、主题配色与应用名称字体</div>
+                      <span class="sim-dropdown-pill" data-zh="↺ 恢复本页默认" data-en="↺ Reset Page">↺ 恢复本页默认</span>
+                    </div>
+                    <div id="simRowsContainer" class="sim-card"></div>
+                    <div class="sim-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+                      <div>
+                        <div style="font-weight:600;font-size:13px;" data-zh="四层景深氛围画布" data-en="4-Layer Depth Canvas">四层景深氛围画布</div>
+                        <div style="font-size:11.5px;opacity:0.72;" data-zh="支持实时壁纸透色预览、本机任意字体字重回退合成与无障碍色彩。" data-en="Live wallpaper glass preview, multi-weight font synthesis & accessible palettes.">支持实时壁纸透色预览、本机任意字体字重回退合成与无障碍色彩。</div>
+                      </div>
+                      <span class="version-pill" data-zh="实时响应" data-en="Live">实时响应</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulated macOS Floating Dock -->
+            <div class="macos-dock-wrap" aria-hidden="true">
+              <div class="macos-dock">
+                <div class="dock-item" style="background:linear-gradient(145deg,#38bdf8,#2563eb);">⊞</div>
+                <div class="dock-item"><img src="assets/icon-256.webp" alt="" /></div>
+                <div class="dock-item" style="background:linear-gradient(145deg,#fbbf24,#d97706);">✎</div>
+                <div class="dock-item" style="background:linear-gradient(145deg,#1e293b,#090d16);font-family:ui-monospace,monospace;font-size:12px;">&gt;_</div>
+                <div class="dock-sep"></div>
+                <div class="dock-item" style="background:linear-gradient(145deg,#64748b,#334155);">⚙</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="try-prompts">
+          <span data-zh="点击注入指令体验：" data-en="Click to inject live query:">点击注入指令体验：</span>
+          <button class="prompt-chip" type="button" data-query="bwl">bwl → 拼音首字母</button>
+          <button class="prompt-chip" type="button" data-query="= (128 + 64) * 3">= (128 + 64) * 3</button>
+          <button class="prompt-chip" type="button" data-query="/sleep">/sleep 系统指令</button>
+          <button class="prompt-chip" type="button" data-query="">↺ 重置画布</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual-First Spotlight Bento Grid -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">NATIVE CRAFTSMANSHIP</span>
+          <h2 data-zh="每一处细节，皆有原生视觉与工程支撑" data-en="Every Pixel Backed by Native Engineering">每一处细节，皆有原生视觉与工程支撑</h2>
+          <p data-zh="摒弃臃肿的跨平台壳框架，以纯正 Swift 6、Core Animation 与 AppKit 打造旗舰级桌面质感。" data-en="Zero Electron bloat. Built from the ground up with Swift 6, Core Animation, and AppKit.">
+            摒弃臃肿的跨平台壳框架，以纯正 Swift 6、Core Animation 与 AppKit 打造旗舰级桌面质感。
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Card 1: Morphing Dual Layout -->
+          <article class="spotlight-card span-7">
+            <div class="bento-visual">
+              <div class="morph-stage">
+                <div class="morph-window">
+                  <div style="display:flex;justify-content:space-between;align-items:center;opacity:0.75;font-size:10px;padding:0 4px;">
+                    <span>Aplo</span><span>⤢</span>
+                  </div>
+                  <div class="morph-dots-grid">
+                    <span class="morph-dot hl"></span><span class="morph-dot"></span><span class="morph-dot"></span><span class="morph-dot"></span><span class="morph-dot"></span>
+                    <span class="morph-dot"></span><span class="morph-dot hl"></span><span class="morph-dot"></span><span class="morph-dot"></span><span class="morph-dot"></span>
+                  </div>
+                  <div style="height:4px;width:36px;margin:0 auto;border-radius:99px;background:rgba(255,255,255,0.28);"></div>
+                </div>
+                <span class="morph-badge">⌃⌘F · Dual Profile</span>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="全屏与小面板，两套独立空间记忆" data-en="Dual Independent Layouts for Full Screen & Compact">全屏与小面板，两套独立空间记忆</h3>
+              <p data-zh="按 ⌃⌘F 瞬时切换全屏启动台与可自由拖拽缩放的居中小面板。两套模式各自独立保存应用顺序、文件夹、自定义行列密度与自由画布坐标，外接显示器单独记忆位置。" data-en="Toggle instantly with ⌃⌘F. Full Screen and the resizable Compact Panel independently preserve app order, folders, grid density, and per-display placement.">
+                按 ⌃⌘F 瞬时切换全屏启动台与可自由拖拽缩放的居中小面板。两套模式各自独立保存应用顺序、文件夹、自定义行列密度与自由画布坐标，外接显示器单独记忆位置。
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 2: 120Hz Telemetry -->
+          <article class="spotlight-card span-5">
+            <div class="bento-visual">
+              <div class="fps-telemetry">
+                <div class="fps-hud">
+                  <span>● 120 fps · ProMotion</span>
+                  <span data-zh="峰值 4.1 ms · 掉帧 0" data-en="Peak 4.1 ms · 0 drops">峰值 4.1 ms · 掉帧 0</span>
+                </div>
+                <div id="fpsBars" class="fps-bars"></div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="120Hz 连续惯性滚动与帧预算隔离" data-en="120Hz Inertial Scrolling & Frame Isolation">120Hz 连续惯性滚动与帧预算隔离</h3>
+              <p data-zh="支持左右与上下任意位置停留的原生惯性滚动及整页吸附分页；手势位移直接驱动 GPU 图层合成，滚动期间智能冻结图标重绘与放大计算。" data-en="Horizontal and vertical native momentum scrolling or connected paging. GPU layer translation keeps every gesture frame silky-smooth.">
+                支持左右与上下任意位置停留的原生惯性滚动及整页吸附分页；手势位移直接驱动 GPU 图层合成，滚动期间智能冻结图标重绘与放大计算。
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 3: Pinyin + Math Cascade -->
+          <article class="spotlight-card span-5">
+            <div class="bento-visual">
+              <div class="cascade-stack">
+                <div class="cascade-item active-glow">
+                  <span>⌕ <code>bwl</code> → <span class="hl-char">备</span><span class="hl-char">忘</span><span class="hl-char">录</span></span>
+                  <span class="version-pill">↵ 打开</span>
+                </div>
+                <div class="cascade-item">
+                  <span><code>= (128 + 64) * 3</code></span>
+                  <strong style="color:var(--accent);font-family:ui-monospace,monospace;">= 576</strong>
+                </div>
+                <div class="cascade-item">
+                  <span><code>/sleep</code> · <span data-zh="系统休眠确认" data-en="Safe Confirm">系统休眠确认</span></span>
+                  <span style="font-size:11px;opacity:0.65;">Esc 取消</span>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="中英拼音首字母秒搜 · 内联算式与指令" data-en="Instant Pinyin Search, Math & Slash Actions">中英拼音首字母秒搜 · 内联算式与指令</h3>
+              <p data-zh="后台异步构建索引，精准匹配中文、英文、全拼与多字首字母并提供分类筛选芯片；直接输入算式回车拷贝结果，输入 /lock、/sleep、/trash 安全确认后执行。" data-en="Background-indexed CJK, full pinyin, and initials search with category chips, instant math evaluation, and confirmation-guarded system commands.">
+                后台异步构建索引，精准匹配中文、英文、全拼与多字首字母并提供分类筛选芯片；直接输入算式回车拷贝结果，输入 /lock、/sleep、/trash 安全确认后执行。
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 4: Squircle Folder + Haptic Detent + 50-Step Undo -->
+          <article class="spotlight-card span-7">
+            <div class="bento-visual">
+              <div class="merge-stage">
+                <span class="haptic-ring"></span>
+                <span class="haptic-ring r2"></span>
+                <span class="orbit-chip" data-zh="多选批量合并" data-en="Multi-Select">多选批量合并</span>
+                <div class="central-folder">
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#38bdf8,#2563eb)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#fbbf24,#d97706)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#34d399,#059669)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#f472b6,#db2777)"></span>
+                </div>
+                <span class="orbit-chip">⌘Z · 50 Steps</span>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="超椭圆磨砂文件夹、触控板微震动与 50 步撤销" data-en="Squircle Folders, Trackpad Haptics & 50-Step Undo">超椭圆磨砂文件夹、触控板微震动与 50 步撤销</h3>
+              <p data-zh="0.225 黄金曲率磨砂文件夹支持呼吸合并反馈与原生触控板物理卡扣微震动；支持一键将自动分类转为手动文件夹、多选批量移入、整页换序、拖入 Dock 固定及 50 步 ⌘Z 撤销。" data-en="Apple-curve frosted folders with Force Touch haptic clicks, 1-click auto-category conversion, multi-select batch grouping, page reordering, and 50-step undo.">
+                0.225 黄金曲率磨砂文件夹支持呼吸合并反馈与原生触控板物理卡扣微震动；支持一键将自动分类转为手动文件夹、多选批量移入、整页换序、拖入 Dock 固定及 50 步 ⌘Z 撤销。
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 5: Interactive Color-Vision Accent Lab -->
+          <article class="spotlight-card span-6">
+            <div class="bento-visual">
+              <div class="palette-lab">
+                <div style="font-size:12px;opacity:0.78;" data-zh="点击色板实时切换全站主题强调色：" data-en="Click a swatch to re-tint the entire page live:">点击色板实时切换全站主题强调色：</div>
+                <div class="swatch-row">
+                  <button class="swatch-btn active" type="button" data-hex="#63d4bf" data-rgb="99, 212, 191">
+                    <span class="swatch-dot" style="background:#63d4bf;"></span>
+                    <span data-zh="标准翡翠" data-en="Jade">标准翡翠</span>
+                  </button>
+                  <button class="swatch-btn" type="button" data-hex="#60a5fa" data-rgb="96, 165, 250">
+                    <span class="swatch-dot" style="background:#60a5fa;"></span>
+                    <span data-zh="红绿友好" data-en="Ocean">红绿友好</span>
+                  </button>
+                  <button class="swatch-btn" type="button" data-hex="#f472b6" data-rgb="244, 114, 182">
+                    <span class="swatch-dot" style="background:#f472b6;"></span>
+                    <span data-zh="蓝黄友好" data-en="Coral">蓝黄友好</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="深度材质定制与色盲无障碍友好" data-en="Deep Material Tuning & Accessible Palettes">深度材质定制与色盲无障碍友好</h3>
+              <p data-zh="支持毛玻璃透光度、本机全字库多级字重合成、图标文字独立缩放前后对比、系统音效试听、简繁英三语实时切换，以及四套色盲友好高对比强调色。" data-en="Tune glass blur, any installed macOS font & weight, side-by-side icon/label scaling, system sound previews, 3 languages, and color-vision-friendly accents.">
+                支持毛玻璃透光度、本机全字库多级字重合成、图标文字独立缩放前后对比、系统音效试听、简繁英三语实时切换，以及四套色盲友好高对比强调色。
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 6: Zero-Telemetry + Time-Machine Backups -->
+          <article class="spotlight-card span-6">
+            <div class="bento-visual">
+              <div class="shield-stack">
+                <div class="shield-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 4L6.5 8.8v8.6c0 7.6 4.9 13.8 11.5 16.6 6.6-2.8 11.5-9 11.5-16.6V8.8L18 4z" fill="currentColor" fill-opacity="0.12"/>
+                    <path d="M13.5 18.2l3.1 3.1 6.2-6.4"/>
+                  </svg>
+                </div>
+                <div class="zero-badges">
+                  <div class="zero-pill"><span>0</span> <span data-zh="开机自启与后台监控" data-en="Login Daemons">开机自启与后台监控</span></div>
+                  <div class="zero-pill"><span>0</span> <span data-zh="辅助功能 / 全盘访问权限" data-en="Intrusive Permissions">辅助功能 / 全盘访问权限</span></div>
+                  <div class="zero-pill"><span>20+</span> <span data-zh="自动备份 + .db/.lmy 导入" data-en="Auto Backups & Legacy Import">自动备份 + .db/.lmy 导入</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="bento-copy">
+              <h3 data-zh="纯净零打扰隐私与时光机级快照恢复" data-en="Zero-Telemetry Privacy & Snapshot Recovery">纯净零打扰隐私与时光机级快照恢复</h3>
+              <p data-zh="平时完全离线运行，不收集任何搜索与启动记录；内置最近 20 份自动历史备份、手动快照、JSON 双布局预览恢复，并支持无损导入旧版 macOS Launchpad 数据库。" data-en="100% offline in daily use with zero telemetry. Includes 20 rolling auto-backups, manual snapshots, dual-profile preview restore, and legacy Launchpad DB import.">
+                平时完全离线运行，不收集任何搜索与启动记录；内置最近 20 份自动历史备份、手动快照、JSON 双布局预览恢复，并支持无损导入旧版 macOS Launchpad 数据库。
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D Mechanical Keycap Deck -->
+    <section id="shortcuts" class="section" style="padding-top:16px;">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">TACTILE KEYCAP DECK</span>
+          <h2 data-zh="全键盘肌肉记忆，按一下直接体验" data-en="Built for Keyboard Muscle Memory">全键盘肌肉记忆，按一下直接体验</h2>
+          <p data-zh="现在直接敲击你键盘上的 Space、F、1、Z、Esc，或点击下方立体键帽感受触发反馈。" data-en="Press Space, F, 1, Z, or Esc on your physical keyboard right now—or click any card below.">
+            现在直接敲击你键盘上的 Space、F、1、Z、Esc，或点击下方立体键帽感受触发反馈。
+          </p>
+        </div>
+
+        <div id="shortcutHud" class="shortcuts-deck-hud" data-zh="⌨ 敲击键盘 Space / F / 1 / Z / Esc 试试看" data-en="⌨ Press Space / F / 1 / Z / Esc on your keyboard">
+          ⌨ 敲击键盘 Space / F / 1 / Z / Esc 试试看
+        </div>
+
+        <div class="shortcuts-grid">
+          <div id="sc-summon" class="shortcut-card" data-hud-zh="呼出 / 收起 Aplo 面板（支持录制任意全局热键与 F4）" data-hud-en="Summon or dismiss Aplo (customizable global hotkey & F4)">
+            <div>
+              <div class="shortcut-label" data-zh="呼出 / 收起面板" data-en="Summon / Dismiss">呼出 / 收起面板</div>
+              <div class="shortcut-sub" data-zh="支持录制自定义组合与四角热角" data-en="Custom hotkey & hot corners">支持录制自定义组合与四角热角</div>
+            </div>
+            <div class="keycaps"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd></div>
+          </div>
+
+          <div id="sc-mode" class="shortcut-card" data-hud-zh="已在「全屏启动台」与「居中小面板」两套独立布局间无缝切换" data-hud-en="Switched seamlessly between Full Screen and Compact layouts">
+            <div>
+              <div class="shortcut-label" data-zh="切换全屏 / 小面板" data-en="Toggle Display Mode">切换全屏 / 小面板</div>
+              <div class="shortcut-sub" data-zh="两套独立排列即时切换" data-en="Independent profiles">两套独立排列即时切换</div>
+            </div>
+            <div class="keycaps"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd></div>
+          </div>
+
+          <div id="sc-num" class="shortcut-card" data-hud-zh="已极速启动当前视图第 1 项应用（按住 ⌘ 自动浮现立体角标）" data-hud-en="Launched slot #1 instantly (hold ⌘ to badges)">
+            <div>
+              <div class="shortcut-label" data-zh="极速启动前九项" data-en="Quick-Launch Top 9">极速启动前九项</div>
+              <div class="shortcut-sub" data-zh="按住 ⌘ 自动浮现立体角标" data-en="Hold ⌘ for keycap badges">按住 ⌘ 自动浮现立体角标</div>
+            </div>
+            <div class="keycaps"><kbd>⌘</kbd><kbd>1–9</kbd></div>
+          </div>
+
+          <div class="shortcut-card" data-hud-zh="已展开「应用速览」名片：显示版本号、arm64 架构与精确包体积" data-hud-en="Opened App Quick-Look: version, Mach-O arch & bundle size">
+            <div>
+              <div class="shortcut-label" data-zh="应用速览名片" data-en="App Quick Inspector">应用速览名片</div>
+              <div class="shortcut-sub" data-zh="查看版本、CPU 架构与体积" data-en="Version, CPU arch & size">查看版本、CPU 架构与体积</div>
+            </div>
+            <div class="keycaps"><kbd>Space</kbd></div>
+          </div>
+
+          <div id="sc-undo" class="shortcut-card" data-hud-zh="已撤销上一步图标移动或文件夹整理操作（最多保留 50 步历史）" data-hud-en="Reverted last folder/icon organization edit (50-step history)">
+            <div>
+              <div class="shortcut-label" data-zh="撤销 / 重做整理" data-en="Undo / Redo Organize">撤销 / 重做整理</div>
+              <div class="shortcut-sub" data-zh="会话内最多 50 步无损回退" data-en="50-step session history">会话内最多 50 步无损回退</div>
+            </div>
+            <div class="keycaps"><kbd>⌘</kbd><kbd>Z</kbd></div>
+          </div>
+
+          <div id="sc-esc" class="shortcut-card" data-hud-zh="已逐层返回：清空搜索词 → 收起文件夹抽屉 → 丝滑淡出面板" data-hud-en="Stepped back cleanly: Clear search → Close folder → Fade out">
+            <div>
+              <div class="shortcut-label" data-zh="逐层返回或轻盈收起" data-en="Step Back or Dismiss">逐层返回或轻盈收起</div>
+              <div class="shortcut-sub" data-zh="清空搜索 → 关文件夹 → 收起" data-en="Search → Folder → Hide">清空搜索 → 关文件夹 → 收起</div>
+            </div>
+            <div class="keycaps"><kbd>Esc</kbd></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installation & Authentic macOS Terminal -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">GET STARTED</span>
+          <h2 data-zh="即刻安装，或从源码一分钟构建" data-en="Install Ready-to-Run or Build in Seconds">即刻安装，或从源码一分钟构建</h2>
+          <p data-zh="支持搭载 Apple Silicon（M1 / M2 / M3 / M4）且运行 macOS 13 或更高版本的 Mac。" data-en="Designed for Apple Silicon Macs (M1–M4) running macOS 13 Ventura or later.">
+            支持搭载 Apple Silicon（M1 / M2 / M3 / M4）且运行 macOS 13 或更高版本的 Mac。
+          </p>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card">
+            <h3 data-zh="📦 下载预编译预览版" data-en="📦 Prebuilt Release Archive">📦 下载预编译预览版</h3>
+            <ol class="steps-list">
+              <li data-zh="在 GitHub Releases 下载最新 Aplo-x.y.z-macOS-arm64.zip。" data-en="Download Aplo-x.y.z-macOS-arm64.zip from GitHub Releases.">在 GitHub Releases 下载最新 <code>Aplo-x.y.z-macOS-arm64.zip</code>。</li>
+              <li data-zh="解压并将 Aplo.app 移入 /Applications 文件夹。" data-en="Unzip and drag Aplo.app into /Applications.">解压并将 <code>Aplo.app</code> 移入 <code>/Applications</code> 文件夹。</li>
+              <li data-zh="点击顶部菜单栏图标或按下 ⌃⌥Space 即刻呼出。" data-en="Summon anytime via the menu bar or ⌃⌥Space.">点击顶部菜单栏图标或按下 <code>⌃⌥Space</code> 即刻呼出。</li>
+            </ol>
+            <div class="note-box" data-zh="透明说明：发行预览包为本机临时签名（无 Apple Developer ID 公证）。首次启动若遇系统提示，可在「系统设置 → 隐私与安全性」点击“仍要打开”，或使用右侧脚本本机安全编译安装。" data-en="Note: Preview builds use ad-hoc signing without Apple Developer ID notarization. Allow first launch in System Settings → Privacy & Security, or build locally from source on the right.">
+              透明说明：发行预览包为本机临时签名（无 Apple Developer ID 公证）。首次启动若遇系统提示，可在「系统设置 → 隐私与安全性」点击“仍要打开”，或使用右侧脚本本机安全编译安装。
+            </div>
+            <div style="margin-top:auto;">
+              <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer" style="width:100%;justify-content:center;">
+                <span data-zh="前往 GitHub Releases 下载" data-en="Download on GitHub Releases">前往 GitHub Releases 下载</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="terminal-window">
+            <div class="terminal-bar">
+              <div class="traffic-lights">
+                <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+              </div>
+              <span class="terminal-title">zsh — Aplo — 80×24</span>
+              <button class="pill-btn" type="button" style="height:24px;font-size:11px;" data-copy="git clone https://github.com/Zyz-o/Aplo.git&#10;cd Aplo&#10;zsh test.sh&#10;zsh build.sh&#10;zsh Scripts/install-local.sh" data-zh="一键复制" data-en="Copy All">一键复制</button>
+            </div>
+            <div class="terminal-body">
+              <div><span class="t-comment"># 1. 克隆开源仓库</span></div>
+              <div><span class="t-prompt">~ %</span><span class="t-cmd">git clone</span> https://github.com/Zyz-o/Aplo.git &amp;&amp; <span class="t-cmd">cd</span> Aplo</div>
+              <div style="margin-top:8px;"><span class="t-comment"># 2. 运行全套布局、拼音搜索与安装回滚回归检查</span></div>
+              <div><span class="t-prompt">Aplo %</span><span class="t-cmd">zsh</span> test.sh</div>
+              <div style="margin-top:8px;"><span class="t-comment"># 3. 编译 arm64 原生应用包并自动备份升级至 /Applications</span></div>
+              <div><span class="t-prompt">Aplo %</span><span class="t-cmd">zsh</span> build.sh &amp;&amp; <span class="t-cmd">zsh</span> Scripts/install-local.sh</div>
+              <div style="margin-top:8px;color:#4ade80;">✔ Installed Aplo 3.17.4 at /Applications/Aplo.app (Auto-backup &amp; liveness verified)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="assets/favicon.png" alt="" style="width:22px;height:22px;border-radius:5px;" />
+        <span><strong>Aplo</strong> · Crafted with Swift 6, SwiftUI &amp; AppKit · GNU GPL v3.0</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/Zyz-o/Aplo/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a href="https://github.com/Zyz-o/Aplo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+        <a href="https://github.com/Zyz-o/Aplo/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">Credits (LaunchNext / LaunchNow)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+(() => {
+  // Same operators and precedence as the Mac app. This parser never executes code.
+  function calculate(input) {
+    const query = input.trim().normalize("NFKC");
+    if (query.length > 257 || (!query.startsWith("=") && !/[+*/×÷^%-]/.test(query))) return null;
+    const source = query.replace(/^=/, "").replace(/×/g, "*").replace(/÷/g, "/");
+    const tokens = source.match(/\d+(?:\.\d*)?|\.\d+|\S/g) ?? [];
+    const precedence = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2, "^": 3 };
+    const operations = {
+      "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b,
+      "/": (a, b) => a / b, "%": (a, b) => a % b, "^": (a, b) => a ** b
+    };
+    let position = 0;
+
+    function read(minimum = 1, depth = 0) {
+      if (depth >= 32) return NaN;
+      const token = tokens[position++];
+      let value;
+      if (token === "+" || token === "-") {
+        value = read(3, depth + 1) * (token === "-" ? -1 : 1);
+      } else if (token === "(") {
+        value = read(1, depth + 1);
+        if (tokens[position++] !== ")") return NaN;
+      } else {
+        value = /^\d|^\.\d/.test(token ?? "") ? Number(token) : NaN;
+      }
+
+      while (Number.isFinite(value) && precedence[tokens[position]] >= minimum) {
+        const operator = tokens[position++];
+        const right = read(precedence[operator] + (operator === "^" ? 0 : 1), depth + 1);
+        if (!Number.isFinite(right)) return NaN;
+        value = operations[operator](value, right);
+      }
+      return value;
+    }
+
+    const value = read();
+    return position === tokens.length && Number.isFinite(value) ? String(Number(value.toPrecision(14))) : null;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { calculate };
+    return;
+  }
+
+  const ICONS = {
+    ide: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="20" rx="4" fill="rgba(255,255,255,0.14)"/><path d="M11 13l-3 3 3 3M21 13l3 3-3 3M17.5 11.5l-3 9"/></svg>`,
+    term: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="20" rx="4" fill="rgba(99,212,191,0.16)" stroke="rgba(255,255,255,0.65)"/><path d="M9.5 13l4 3.5-4 3.5"/><path d="M16.5 20h6" stroke="#63d4bf"/></svg>`,
+    notes: `<svg viewBox="0 0 32 32" fill="none"><rect x="6" y="5" width="20" height="22" rx="4" fill="rgba(255,255,255,0.92)"/><path d="M6 9a4 4 0 014-4h12a4 4 0 014 4v2H6V9z" fill="#f59e0b"/><path d="M10 15h12M10 19h12M10 23h8" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    browser: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2"><circle cx="16" cy="16" r="11" fill="rgba(255,255,255,0.15)"/><polygon points="19.8,12.2 17.2,17.2 12.2,19.8 14.8,14.8" fill="#fff" stroke="none"/><circle cx="16" cy="16" r="1.5" fill="#0284c7" stroke="none"/></svg>`,
+    cal: `<svg viewBox="0 0 32 32" fill="none"><rect x="5" y="6" width="22" height="21" rx="4.5" fill="#fff"/><path d="M5 10.5A4.5 4.5 0 019.5 6h13A4.5 4.5 0 0127 10.5V12H5v-1.5z" fill="#ef4444"/><text x="16" y="23.5" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800" font-family="-apple-system,sans-serif">12</text></svg>`,
+    mail: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.1" stroke-linejoin="round"><rect x="4" y="7.5" width="24" height="17" rx="3.5" fill="rgba(255,255,255,0.18)"/><path d="M5.5 9.5L16 17.5 26.5 9.5"/></svg>`,
+    remind: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11.5" r="2" fill="#fff" stroke="none"/><path d="M16 11.5h9"/><circle cx="11" cy="20.5" r="2" fill="#fff" stroke="none"/><path d="M16 20.5h9"/></svg>`,
+    canvas: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M8 22c3-8 13-12 16-4s-9 9-7 2" fill="rgba(255,255,255,0.12)"/><circle cx="9" cy="22" r="2.2" fill="#fff"/></svg>`,
+    vector: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6l9 18-9-4-9 4 9-18z" fill="rgba(255,255,255,0.2)"/><circle cx="16" cy="15" r="2" fill="#fff"/></svg>`,
+    photo: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="11" r="4.8" fill="#fb7185" opacity="0.9"/><circle cx="20.5" cy="15.5" r="4.8" fill="#fbbf24" opacity="0.9"/><circle cx="18.5" cy="20.5" r="4.8" fill="#34d399" opacity="0.9"/><circle cx="13" cy="20.5" r="4.8" fill="#38bdf8" opacity="0.9"/><circle cx="11.5" cy="15.5" r="4.8" fill="#a78bfa" opacity="0.9"/></svg>`,
+    music: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 22V9l11-2.5V19.5"/><circle cx="10" cy="22.5" r="3" fill="#fff"/><circle cx="21" cy="20" r="3" fill="#fff"/></svg>`,
+    monitor: `<svg viewBox="0 0 32 32" fill="none" stroke="#63d4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="20" rx="4" stroke="rgba(255,255,255,0.5)" fill="rgba(15,23,42,0.45)"/><path d="M7 17h4l2.5-6 4 11 2.5-5H25"/></svg>`,
+    git: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="9.5" r="2.5" fill="#fff"/><circle cx="11" cy="22.5" r="2.5" fill="#fff"/><circle cx="21" cy="14" r="2.5" fill="#fff"/><path d="M11 12v8M21 16.5c0 3.5-4 3.5-10 3.5"/></svg>`,
+    finder: `<svg viewBox="0 0 32 32" fill="none"><rect x="5" y="6" width="22" height="20" rx="4.5" fill="rgba(255,255,255,0.18)"/><path d="M16 6c-1.8 5-2 10-.5 20" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="11.5" cy="13" r="1.4" fill="#fff"/><circle cx="20.5" cy="13" r="1.4" fill="#fff"/><path d="M11 19.5c2.8 2.4 7.2 2.4 10 0" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    prefs: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.1"><circle cx="16" cy="16" r="4.5" fill="rgba(255,255,255,0.2)"/><path d="M16 6v3M16 23v3M6 16h3M23 16h3M8.9 8.9l2.1 2.1M21 21l2.1 2.1M23.1 8.9L21 11M11 21l-2.1 2.1" stroke-linecap="round"/></svg>`
+  };
+
+  const APPS = [
+    { id: "xcode", zh: "开发工作台", en: "Studio IDE", py: "kaifagongzuotai kfgzt studio ide xcode", cat: "dev", color: "linear-gradient(145deg, #3b82f6, #1d4ed8)", svg: ICONS.ide },
+    { id: "term", zh: "终端", en: "Terminal", py: "zhongduan zd terminal shell", cat: "dev", color: "linear-gradient(145deg, #1e293b, #090d16)", svg: ICONS.term },
+    { id: "notes", zh: "备忘录", en: "Notes", py: "beiwanglu bwl notes", cat: "prod", color: "linear-gradient(145deg, #fbbf24, #d97706)", svg: ICONS.notes },
+    { id: "browser", zh: "浏览器", en: "Browser", py: "liulanqi llq safari browser", cat: "prod", color: "linear-gradient(145deg, #38bdf8, #0284c7)", svg: ICONS.browser },
+    {
+      id: "folder-work",
+      isFolder: true,
+      zh: "效率与笔记",
+      en: "Productivity",
+      py: "xiaolvyubiji xlybj folder",
+      cat: "prod",
+      children: [
+        { id: "cal", zh: "日历", en: "Calendar", py: "rili rl calendar", cat: "prod", color: "linear-gradient(145deg, #f87171, #dc2626)", svg: ICONS.cal },
+        { id: "mail", zh: "邮件", en: "Mail", py: "youjian yj mail", cat: "prod", color: "linear-gradient(145deg, #60a5fa, #2563eb)", svg: ICONS.mail },
+        { id: "remind", zh: "提醒事项", en: "Reminders", py: "tixingshixiang txsx reminders", cat: "prod", color: "linear-gradient(145deg, #34d399, #059669)", svg: ICONS.remind },
+        { id: "freeform", zh: "无边记", en: "Freeform", py: "wubianji wbj freeform", cat: "design", color: "linear-gradient(145deg, #a78bfa, #6d28d9)", svg: ICONS.canvas }
+      ]
+    },
+    { id: "design", zh: "矢量画板", en: "Vector Studio", py: "shilianghuaban slhb vector design", cat: "design", color: "linear-gradient(145deg, #f472b6, #db2777)", svg: ICONS.vector },
+    { id: "photos", zh: "图库与调色", en: "Photo Lab", py: "tukuyutiaose tkyts photo", cat: "design", color: "linear-gradient(145deg, #1e293b, #334155)", svg: ICONS.photo },
+    { id: "music", zh: "音乐", en: "Music", py: "yinyue yy music", cat: "design", color: "linear-gradient(145deg, #fb7185, #e11d48)", svg: ICONS.music },
+    { id: "monitor", zh: "活动监视器", en: "Activity Monitor", py: "huodongjianshiqi hdjsq activity monitor", cat: "sys", color: "linear-gradient(145deg, #0f172a, #1e293b)", svg: ICONS.monitor },
+    { id: "git", zh: "版本仓库", en: "Git Client", py: "banbencangku bbck git", cat: "dev", color: "linear-gradient(145deg, #fb923c, #ea580c)", svg: ICONS.git },
+    { id: "files", zh: "访达", en: "Finder", py: "fangda fd finder files", cat: "sys", color: "linear-gradient(145deg, #38bdf8, #2563eb)", svg: ICONS.finder },
+    { id: "prefs", zh: "系统设置", en: "System Settings", py: "xitongshezhi xtsz settings", cat: "sys", color: "linear-gradient(145deg, #64748b, #334155)", svg: ICONS.prefs }
+  ];
+
+  const COMMANDS = {
+    lock: { zhTitle: "锁屏", enTitle: "Lock Screen", zhDesc: "执行前弹窗确认，默认按钮为取消防误触。", enDesc: "Confirms before running; Cancel is focused by default." },
+    sleep: { zhTitle: "休眠", enTitle: "Sleep Mac", zhDesc: "让这台 Mac 安全进入休眠，执行前需确认。", enDesc: "Puts this Mac to sleep after explicit confirmation." },
+    trash: { zhTitle: "清空本机废纸篓", enTitle: "Empty Local Trash", zhDesc: "仅清理当前用户 ~/.Trash，不触碰外置磁盘。", enDesc: "Empties ~/.Trash only; never touches external volumes." }
+  };
+
+  const SETTINGS_CARDS = {
+    general: {
+      zhTitle: "通用 · 窗口模式、程序坞入口与界面语言",
+      enTitle: "General · Window mode, Dock access & language",
+      rows: [
+        { zh: "当前窗口模式", en: "Current Window Mode", valZh: "居中小面板 · 切换全屏", valEn: "Compact Panel · Full Screen" },
+        { zh: "收起方式", en: "Dismissal Style", valZh: "点击外部收起 ⌄", valEn: "Click Outside ⌄" },
+        { zh: "Aplo 入口位置", en: "Entry Points", valZh: "两处都显示 ⌄", valEn: "Dock & Menu Bar ⌄" },
+        { zh: "界面语言", en: "Language", valZh: "跟随系统 / 简 / 繁 / EN ⌄", valEn: "System / 中文 / EN ⌄" }
+      ]
+    },
+    appearance: {
+      zhTitle: "外观 · 毛玻璃背景、主题配色与应用名称字体",
+      enTitle: "Appearance · Frosted glass, theme & label typography",
+      rows: [
+        { zh: "背景透明度与样式", en: "Backdrop & Opacity", valZh: "通透玻璃 · 60%", valEn: "Frosted Glass · 60%" },
+        { zh: "外观主题", en: "Theme", valZh: "跟随系统 | 浅色 | 深色", valEn: "System | Light | Dark" },
+        { zh: "应用名称字体与字重", en: "Label Font & Weight", valZh: "系统字体 · 常规 ⌄", valEn: "System Font · Regular ⌄" },
+        { zh: "色盲友好配色", en: "Accessible Palette", valZh: "标准 / 红绿 / 蓝黄 / 高对比 ⌄", valEn: "Standard / Accessible ⌄" }
+      ]
+    },
+    layout: {
+      zhTitle: "布局 · 图标文字比例、排列方式与网格密度",
+      enTitle: "Layout · Scaling, arrangement & grid density",
+      rows: [
+        { zh: "图标与文字缩放", en: "Icon & Label Scale", valZh: "100% / 100% · 双栏对比", valEn: "100% / 100% · Live Compare" },
+        { zh: "移动与排列（全屏/小窗独立）", en: "Arrangement (Per Mode)", valZh: "网格排列 | 自由放置", valEn: "Grid | Free Placement" },
+        { zh: "小窗口与全屏网格密度", en: "Custom Grid Density", valZh: "列数 自动 ⌄ · 行数 自动 ⌄", valEn: "Columns Auto ⌄ · Rows Auto ⌄" }
+      ]
+    },
+    shortcuts: {
+      zhTitle: "操作 · 全局呼出键、滚动手势、微震动与音效",
+      enTitle: "Interaction · Hotkeys, scrolling, haptics & sounds",
+      rows: [
+        { zh: "全局呼出快捷键", en: "Global Hotkey", valZh: "⌃  ⌥  空格", valEn: "⌃  ⌥  Space" },
+        { zh: "浏览方式与方向", en: "Navigation & Axis", valZh: "连续滚动 · 左右/上下", valEn: "Continuous · Horizontal/Vertical" },
+        { zh: "触控板震动反馈 & 悬停放大", en: "Trackpad Haptics & Magnify", valZh: "已开启 ✓", valEn: "Enabled ✓" },
+        { zh: "打开/收起/翻页音效", en: "System Sound Effects", valZh: "Submarine ⌄  ▶ 试听", valEn: "Submarine ⌄  ▶ Preview" }
+      ]
+    },
+    backup: {
+      zhTitle: "备份与恢复 · 自动历史、JSON 快照与旧版导入",
+      enTitle: "Backup & Restore · History, JSON & Legacy Launchpad",
+      rows: [
+        { zh: "自动历史与手动快照", en: "Snapshots & History", valZh: "保留最近 20 份自动备份", valEn: "Keeps 20 recent auto-backups" },
+        { zh: "双布局预览与恢复", en: "Dual-Profile Restore", valZh: "导出备份… / 恢复备份…", valEn: "Export JSON… / Restore…" },
+        { zh: "旧版 Launchpad 导入", en: "Legacy Launchpad Import", valZh: "支持 .db / .lmy / .zip", valEn: "Supports .db / .lmy / .zip" }
+      ]
+    }
+  };
+
+  let lang = "zh";
+  let activeTab = "launcher";
+  let isFullscreen = false;
+  let showCmdBadges = false;
+  let openFolderId = null;
+  let selectedCat = "all";
+  let activeSettingsCat = "appearance";
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function renderLauncher() {
+    const queryInput = $("#demoSearchInput");
+    const clearBtn = $("#demoClearBtn");
+    const raw = queryInput.value.trim();
+    clearBtn.style.display = raw ? "inline-flex" : "none";
+
+    const inlineCard = $("#demoInlineCard");
+    const chipsBar = $("#demoChips");
+    const gridWrap = $("#demoGridWrap");
+    const winTitle = $("#demoWinTitle");
+    const backBtn = $("#demoBackBtn");
+
+    inlineCard.style.display = "none";
+    chipsBar.style.display = "none";
+
+    const mathVal = calculate(raw);
+    const cmdKey = raw.startsWith("/") && raw.length > 1 ? Object.keys(COMMANDS).find((k) => k.startsWith(raw.slice(1).toLowerCase())) : null;
+
+    if (mathVal !== null) {
+      inlineCard.style.display = "flex";
+      $("#demoInlineSymbol").textContent = "=";
+      $("#demoInlineTitle").textContent = `= ${mathVal}`;
+      $("#demoInlineSub").textContent = lang === "zh" ? "回车或点击右侧按钮拷贝结果" : "Press Return or click Copy";
+      const copyBtn = $("#demoInlineAction");
+      copyBtn.textContent = lang === "zh" ? "拷贝结果" : "Copy";
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(mathVal);
+        copyBtn.textContent = lang === "zh" ? "✓ 已拷贝" : "✓ Copied";
+      };
+    } else if (cmdKey) {
+      const cmd = COMMANDS[cmdKey];
+      inlineCard.style.display = "flex";
+      $("#demoInlineSymbol").textContent = "/";
+      $("#demoInlineTitle").textContent = `/${cmdKey} · ${lang === "zh" ? cmd.zhTitle : cmd.enTitle}`;
+      $("#demoInlineSub").textContent = lang === "zh" ? cmd.zhDesc : cmd.enDesc;
+      const actBtn = $("#demoInlineAction");
+      actBtn.textContent = lang === "zh" ? "确认预览" : "Confirm";
+      actBtn.onclick = () => {
+        actBtn.textContent = lang === "zh" ? "✓ 默认安全取消" : "✓ Safe Cancel";
+      };
+    }
+
+    const activeFolder = !raw && openFolderId ? APPS.find((a) => a.id === openFolderId) : null;
+    if (activeFolder) {
+      winTitle.textContent = lang === "zh" ? activeFolder.zh : activeFolder.en;
+      backBtn.style.display = "inline-flex";
+    } else {
+      winTitle.textContent = "Aplo";
+      backBtn.style.display = "none";
+    }
+
+    const allApps = APPS.flatMap((item) => (item.isFolder ? item.children : [item]));
+    let items = [];
+
+    if (raw) {
+      const q = raw.toLowerCase();
+      const matched = allApps.filter((a) =>
+        a.zh.toLowerCase().includes(q) || a.en.toLowerCase().includes(q) || a.py.includes(q)
+      );
+      if (matched.length > 0 && mathVal === null && !cmdKey) {
+        chipsBar.style.display = "flex";
+        renderCategoryChips(matched);
+      }
+      items = selectedCat === "all" ? matched : matched.filter((a) => a.cat === selectedCat);
+    } else if (activeFolder) {
+      items = activeFolder.children;
+    } else {
+      items = APPS;
+    }
+
+    gridWrap.className = activeFolder ? "demo-folder-drawer" : "";
+    const grid = $("#demoGrid");
+    grid.className = `demo-grid${showCmdBadges ? " show-cmd" : ""}`;
+    grid.innerHTML = "";
+
+    if (items.length === 0) {
+      grid.style.display = "block";
+      grid.innerHTML = `<div style="text-align:center;padding:38px 12px;opacity:0.82;font-size:13.5px;">${
+        lang === "zh" ? "没有匹配的应用 · 试试输入 bwl、zd、= (128+64)*3 或 /sleep" : "No matching apps · Try bwl, term, = (128+64)*3 or /sleep"
+      }</div>`;
+    } else {
+      grid.style.display = "grid";
+      items.forEach((item, idx) => {
+        const tile = document.createElement("div");
+        tile.className = "demo-tile";
+        const badgeHtml = idx < 9 ? `<span class="cmd-badge">⌘${idx + 1}</span>` : "";
+
+        if (item.isFolder) {
+          const minis = item.children.slice(0, 4).map((c) => `<span class="mini-squircle" style="background:${c.color}"></span>`).join("");
+          tile.innerHTML = `
+            ${badgeHtml}
+            <div class="demo-folder-icon">
+              ${minis}
+              <span class="folder-count-badge">${item.children.length}</span>
+            </div>
+            <span class="demo-app-name">${lang === "zh" ? item.zh : item.en}</span>
+          `;
+          tile.onclick = () => {
+            openFolderId = item.id;
+            renderLauncher();
+          };
+        } else {
+          tile.innerHTML = `
+            ${badgeHtml}
+            <div class="squircle-icon" style="background:${item.color}">${item.svg}</div>
+            <span class="demo-app-name">${lang === "zh" ? item.zh : item.en}</span>
+          `;
+          tile.onclick = () => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const icon = tile.querySelector(".squircle-icon");
+            icon.getAnimations().forEach((animation) => animation.cancel());
+            icon.animate([
+              { transform: "scale(1)", opacity: 1 },
+              { transform: "scale(1.42)", opacity: 0.45, offset: 0.56 },
+              { transform: "scale(1)", opacity: 1 }
+            ], { duration: 420, easing: "ease-out" });
+          };
+        }
+        grid.appendChild(tile);
+      });
+    }
+
+    $("#demoAppCount").textContent = lang === "zh" ? `${allApps.length} 个应用 · 连续惯性滚动` : `${allApps.length} apps · Inertial Scroll`;
+  }
+
+  function renderCategoryChips(matched) {
+    const cats = [
+      { key: "all", zh: "全部", en: "All" },
+      { key: "dev", zh: "开发工具", en: "Developer" },
+      { key: "prod", zh: "效率办公", en: "Productivity" },
+      { key: "design", zh: "创意设计", en: "Creative" },
+      { key: "sys", zh: "系统实用", en: "Utilities" }
+    ];
+    const bar = $("#demoChips");
+    bar.innerHTML = "";
+    cats.forEach((c) => {
+      const count = c.key === "all" ? matched.length : matched.filter((a) => a.cat === c.key).length;
+      if (c.key !== "all" && count === 0) return;
+      const btn = document.createElement("button");
+      btn.className = `demo-chip${selectedCat === c.key ? " active" : ""}`;
+      btn.textContent = `${lang === "zh" ? c.zh : c.en} · ${count}`;
+      btn.onclick = () => {
+        selectedCat = c.key;
+        renderLauncher();
+      };
+      bar.appendChild(btn);
+    });
+  }
+
+  function renderSettingsSim() {
+    const data = SETTINGS_CARDS[activeSettingsCat];
+    $("#simPageTitle").textContent = lang === "zh" ? data.zhTitle : data.enTitle;
+    $("#simRowsContainer").innerHTML = data.rows.map((r) => `
+      <div class="sim-row">
+        <span>${lang === "zh" ? r.zh : r.en}</span>
+        <span class="sim-dropdown-pill">${lang === "zh" ? r.valZh : r.valEn}</span>
+      </div>
+    `).join("");
+    $$(".sim-nav-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.cat === activeSettingsCat);
+    });
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    $$("[data-zh]").forEach((el) => {
+      el.textContent = lang === "zh" ? el.dataset.zh : el.dataset.en;
+    });
+    $$("[data-placeholder-zh]").forEach((el) => {
+      el.placeholder = lang === "zh" ? el.dataset.placeholderZh : el.dataset.placeholderEn;
+    });
+    $("#langToggle").textContent = lang === "zh" ? "EN" : "中文";
+    renderLauncher();
+    renderSettingsSim();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Populate 120Hz Frame-Time Telemetry Bars
+    const fpsBars = $("#fpsBars");
+    if (fpsBars) {
+      const heights = [62, 68, 64, 70, 66, 65, 72, 68, 64, 67, 69, 63, 66, 71, 65, 68, 64, 66];
+      fpsBars.innerHTML = heights.map((h) =>
+        `<span class="fps-bar" style="height:${h}%"></span>`
+      ).join("");
+    }
+
+    // Live Color-Vision Accent Swatch Picker (Bento Card 5)
+    $$(".swatch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $$(".swatch-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const hex = btn.dataset.hex;
+        document.documentElement.style.setProperty("--accent", hex);
+        document.documentElement.style.setProperty("--accent-rgb", btn.dataset.rgb);
+      });
+    });
+
+    // Interactive Shortcut Deck (Click + Physical Keyboard)
+    const hud = $("#shortcutHud");
+    function triggerShortcutCard(card) {
+      if (!card) return;
+      card.classList.add("pressed");
+      setTimeout(() => card.classList.remove("pressed"), 220);
+      if (hud) {
+        const msg = lang === "zh" ? card.dataset.hudZh : card.dataset.hudEn;
+        hud.textContent = `⚡ ${msg}`;
+      }
+    }
+    $$(".shortcut-card").forEach((card) => {
+      card.addEventListener("click", () => triggerShortcutCard(card));
+    });
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === $("#demoSearchInput")) return;
+      const map = { " ": "sc-summon", "f": "sc-mode", "F": "sc-mode", "1": "sc-num", "2": "sc-num", "z": "sc-undo", "Z": "sc-undo", "Escape": "sc-esc" };
+      const id = map[e.key];
+      if (id) triggerShortcutCard(document.getElementById(id));
+    });
+
+    // Theme Toggle
+    const themeBtn = $("#themeToggle");
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      themeBtn.querySelector("span").textContent = next === "light"
+        ? (lang === "zh" ? "深色" : "Dark")
+        : (lang === "zh" ? "浅色" : "Light");
+    });
+
+    // Language Toggle
+    $("#langToggle").addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      applyLanguage();
+    });
+
+    // Stage View Switcher
+    $$("[data-stage-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.stageTab;
+        $$("[data-stage-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+        $("#launcherWindow").style.display = activeTab === "launcher" ? "flex" : "none";
+        $("#settingsWindow").style.display = activeTab === "settings" ? "block" : "none";
+        $("#launcherSubControls").style.display = activeTab === "launcher" ? "flex" : "none";
+      });
+    });
+
+    // Window Size Mode Toggle
+    const toggleWinSize = () => {
+      isFullscreen = !isFullscreen;
+      $("#desktopStage").classList.toggle("is-fullscreen", isFullscreen);
+      $("#modeToggleBtn").dataset.zh = isFullscreen ? "切换小面板" : "切换全屏";
+      $("#modeToggleBtn").dataset.en = isFullscreen ? "Compact Mode" : "Full Screen";
+      $("#modeToggleBtn").textContent = lang === "zh" ? $("#modeToggleBtn").dataset.zh : $("#modeToggleBtn").dataset.en;
+    };
+    $("#modeToggleBtn").addEventListener("click", toggleWinSize);
+    $("#demoExpandBtn").addEventListener("click", toggleWinSize);
+    $("#menubarAploBtn")?.addEventListener("click", () => {
+      document.querySelector('[data-stage-tab="launcher"]').click();
+    });
+
+    // Command Badges Toggle
+    $("#cmdBadgeBtn").addEventListener("click", () => {
+      showCmdBadges = !showCmdBadges;
+      $("#cmdBadgeBtn").classList.toggle("active", showCmdBadges);
+      $("#demoGrid").classList.toggle("show-cmd", showCmdBadges);
+    });
+
+    // Transparency Slider
+    const alphaSlider = $("#alphaSlider");
+    alphaSlider.addEventListener("input", () => {
+      const transparency = Number(alphaSlider.value);
+      $("#alphaValue").textContent = `${transparency}%`;
+      const panelAlpha = Math.max(0.16, (100 - transparency * 0.82) / 100).toFixed(2);
+      $("#launcherWindow").style.setProperty("--panel-alpha", panelAlpha);
+    });
+
+    // Search Input & Clear
+    const searchInput = $("#demoSearchInput");
+    searchInput.addEventListener("input", () => {
+      selectedCat = "all";
+      renderLauncher();
+    });
+    $("#demoClearBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      selectedCat = "all";
+      renderLauncher();
+      searchInput.focus();
+    });
+
+    // Folder Back & Open Settings
+    $("#demoBackBtn").addEventListener("click", () => {
+      openFolderId = null;
+      renderLauncher();
+    });
+    $("#demoOpenSettingsBtn").addEventListener("click", () => {
+      document.querySelector('[data-stage-tab="settings"]').click();
+    });
+
+    // Settings Sidebar Clicks
+    $$(".sim-nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeSettingsCat = btn.dataset.cat;
+        renderSettingsSim();
+      });
+    });
+
+    // Quick Try Prompt Chips
+    $$(".prompt-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (activeTab !== "launcher") {
+          document.querySelector('[data-stage-tab="launcher"]').click();
+        }
+        openFolderId = null;
+        selectedCat = "all";
+        searchInput.value = chip.dataset.query;
+        renderLauncher();
+      });
+    });
+
+    // Copy Terminal Commands
+    $$("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(btn.dataset.copy);
+        const old = btn.textContent;
+        btn.textContent = lang === "zh" ? "✓ 已复制" : "✓ Copied";
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      });
+    });
+
+    applyLanguage();
+  });
+})();
+</script>
+</body>
+</html>
