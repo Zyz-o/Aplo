@@ -1,4 +1,48 @@
 (() => {
+  // Same operators and precedence as the Mac app. This parser never executes code.
+  function calculate(input) {
+    const query = input.trim().normalize("NFKC");
+    if (query.length > 257 || (!query.startsWith("=") && !/[+*/×÷^%-]/.test(query))) return null;
+    const source = query.replace(/^=/, "").replace(/×/g, "*").replace(/÷/g, "/");
+    const tokens = source.match(/\d+(?:\.\d*)?|\.\d+|\S/g) ?? [];
+    const precedence = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2, "^": 3 };
+    const operations = {
+      "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b,
+      "/": (a, b) => a / b, "%": (a, b) => a % b, "^": (a, b) => a ** b
+    };
+    let position = 0;
+
+    function read(minimum = 1, depth = 0) {
+      if (depth >= 32) return NaN;
+      const token = tokens[position++];
+      let value;
+      if (token === "+" || token === "-") {
+        value = read(3, depth + 1) * (token === "-" ? -1 : 1);
+      } else if (token === "(") {
+        value = read(1, depth + 1);
+        if (tokens[position++] !== ")") return NaN;
+      } else {
+        value = /^\d|^\.\d/.test(token ?? "") ? Number(token) : NaN;
+      }
+
+      while (Number.isFinite(value) && precedence[tokens[position]] >= minimum) {
+        const operator = tokens[position++];
+        const right = read(precedence[operator] + (operator === "^" ? 0 : 1), depth + 1);
+        if (!Number.isFinite(right)) return NaN;
+        value = operations[operator](value, right);
+      }
+      return value;
+    }
+
+    const value = read();
+    return position === tokens.length && Number.isFinite(value) ? String(Number(value.toPrecision(14))) : null;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { calculate };
+    return;
+  }
+
   const ICONS = {
     ide: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="20" rx="4" fill="rgba(255,255,255,0.14)"/><path d="M11 13l-3 3 3 3M21 13l3 3-3 3M17.5 11.5l-3 9"/></svg>`,
     term: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="20" rx="4" fill="rgba(99,212,191,0.16)" stroke="rgba(255,255,255,0.65)"/><path d="M9.5 13l4 3.5-4 3.5"/><path d="M16.5 20h6" stroke="#63d4bf"/></svg>`,
@@ -109,24 +153,9 @@
   let openFolderId = null;
   let selectedCat = "all";
   let activeSettingsCat = "appearance";
-  let accentRGB = [99, 212, 191];
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-
-  function evalSafeMath(expr) {
-    const cleaned = expr.replace(/^=/, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
-    if (!cleaned || !/^[0-9+\-*/().%^]+$/.test(cleaned) || !/[0-9]/.test(cleaned)) return null;
-    if (!expr.trim().startsWith("=") && !/[+\-*/×÷^%]/.test(expr)) return null;
-    try {
-      const jsExpr = cleaned.replace(/\^/g, "**");
-      const val = Function(`"use strict"; return (${jsExpr});`)();
-      if (typeof val === "number" && Number.isFinite(val)) {
-        return Number(val.toPrecision(12)).toString();
-      }
-    } catch (_) {}
-    return null;
-  }
 
   function renderLauncher() {
     const queryInput = $("#demoSearchInput");
@@ -143,8 +172,8 @@
     inlineCard.style.display = "none";
     chipsBar.style.display = "none";
 
-    const mathVal = evalSafeMath(raw);
-    const cmdKey = raw.startsWith("/") ? Object.keys(COMMANDS).find((k) => k.startsWith(raw.slice(1).toLowerCase())) : null;
+    const mathVal = calculate(raw);
+    const cmdKey = raw.startsWith("/") && raw.length > 1 ? Object.keys(COMMANDS).find((k) => k.startsWith(raw.slice(1).toLowerCase())) : null;
 
     if (mathVal !== null) {
       inlineCard.style.display = "flex";
@@ -236,9 +265,14 @@
             <span class="demo-app-name">${lang === "zh" ? item.zh : item.en}</span>
           `;
           tile.onclick = () => {
-            tile.classList.remove("launching");
-            void tile.offsetWidth;
-            tile.classList.add("launching");
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const icon = tile.querySelector(".squircle-icon");
+            icon.getAnimations().forEach((animation) => animation.cancel());
+            icon.animate([
+              { transform: "scale(1)", opacity: 1 },
+              { transform: "scale(1.42)", opacity: 0.45, offset: 0.56 },
+              { transform: "scale(1)", opacity: 1 }
+            ], { duration: 420, easing: "ease-out" });
           };
         }
         grid.appendChild(tile);
@@ -299,131 +333,14 @@
     renderSettingsSim();
   }
 
-  /* Living Dual-Canvas Aurora & Dynamic macOS Stage Wallpaper */
-  function initShaders() {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const aurora = $("#auroraCanvas");
-    const stage = $("#stageWallpaper");
-    if (!aurora || !stage) return;
-
-    const aCtx = aurora.getContext("2d");
-    const sCtx = stage.getContext("2d");
-
-    function resize() {
-      aurora.width = Math.min(window.innerWidth, 1440);
-      aurora.height = Math.min(window.innerHeight, 900);
-      stage.width = 640;
-      stage.height = 400;
-    }
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-
-    let t = 0;
-    function frame() {
-      const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      const [ar, ag, ab] = accentRGB;
-
-      // 1. Background Ambient Aurora
-      aCtx.clearRect(0, 0, aurora.width, aurora.height);
-      const w = aurora.width, h = aurora.height;
-      const blobs = [
-        { x: w * (0.78 + Math.sin(t * 0.6) * 0.08), y: h * (0.16 + Math.cos(t * 0.5) * 0.06), r: w * 0.42, c: `${ar}, ${ag}, ${ab}`, a: isLight ? 0.13 : 0.16 },
-        { x: w * (0.22 + Math.cos(t * 0.45) * 0.07), y: h * (0.24 + Math.sin(t * 0.55) * 0.06), r: w * 0.38, c: "37, 99, 235", a: isLight ? 0.09 : 0.14 },
-        { x: w * (0.50 + Math.sin(t * 0.35) * 0.09), y: h * 0.85, r: w * 0.35, c: "225, 29, 72", a: isLight ? 0.05 : 0.075 }
-      ];
-      blobs.forEach((b) => {
-        const g = aCtx.createRadialGradient(b.x, b.y, 8, b.x, b.y, b.r);
-        g.addColorStop(0, `rgba(${b.c}, ${b.a})`);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        aCtx.fillStyle = g;
-        aCtx.fillRect(0, 0, w, h);
-      });
-
-      // 2. Stage Dynamic macOS Silk Mesh Wallpaper
-      const sw = stage.width, sh = stage.height;
-      const base = sCtx.createLinearGradient(0, 0, sw, sh);
-      base.addColorStop(0, "#0b1930");
-      base.addColorStop(0.52, "#191c3b");
-      base.addColorStop(1, "#09252c");
-      sCtx.fillStyle = base;
-      sCtx.fillRect(0, 0, sw, sh);
-
-      const waves = [
-        { x: sw * (0.25 + Math.sin(t * 0.9) * 0.16), y: sh * (0.32 + Math.cos(t * 0.7) * 0.14), r: 260, c: `${ar}, ${ag}, ${ab}`, a: 0.52 },
-        { x: sw * (0.76 + Math.cos(t * 0.8) * 0.14), y: sh * (0.35 + Math.sin(t * 0.6) * 0.15), r: 280, c: "56, 189, 248", a: 0.48 },
-        { x: sw * (0.52 + Math.sin(t * 0.65) * 0.18), y: sh * (0.78 + Math.cos(t * 0.85) * 0.10), r: 250, c: "244, 63, 94", a: 0.36 }
-      ];
-      waves.forEach((wv) => {
-        const g = sCtx.createRadialGradient(wv.x, wv.y, 10, wv.x, wv.y, wv.r);
-        g.addColorStop(0, `rgba(${wv.c}, ${wv.a})`);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        sCtx.fillStyle = g;
-        sCtx.fillRect(0, 0, sw, sh);
-      });
-
-      if (!reduced) {
-        t += 0.014;
-        requestAnimationFrame(frame);
-      }
-    }
-    frame();
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
-    initShaders();
-
     // Populate 120Hz Frame-Time Telemetry Bars
     const fpsBars = $("#fpsBars");
     if (fpsBars) {
       const heights = [62, 68, 64, 70, 66, 65, 72, 68, 64, 67, 69, 63, 66, 71, 65, 68, 64, 66];
-      fpsBars.innerHTML = heights.map((h, i) =>
-        `<span class="fps-bar" style="height:${h}%;animation-delay:${(i * 0.09).toFixed(2)}s"></span>`
+      fpsBars.innerHTML = heights.map((h) =>
+        `<span class="fps-bar" style="height:${h}%"></span>`
       ).join("");
-    }
-
-    // Mouse-Tracking Radial Spotlight on Bento Cards
-    $$(".spotlight-card").forEach((card) => {
-      card.addEventListener("mousemove", (e) => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-        card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-      });
-    });
-
-    // Subtle 3D Tilt on Desktop Stage
-    const beamFrame = $("#stageBeamFrame");
-    if (beamFrame && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      beamFrame.addEventListener("mousemove", (e) => {
-        const r = beamFrame.getBoundingClientRect();
-        const nx = (e.clientX - r.left) / r.width - 0.5;
-        const ny = (e.clientY - r.top) / r.height - 0.5;
-        beamFrame.style.setProperty("--stage-rx", `${(-ny * 2.4).toFixed(2)}deg`);
-        beamFrame.style.setProperty("--stage-ry", `${(nx * 2.8).toFixed(2)}deg`);
-      });
-      beamFrame.addEventListener("mouseleave", () => {
-        beamFrame.style.setProperty("--stage-rx", "0deg");
-        beamFrame.style.setProperty("--stage-ry", "0deg");
-      });
-    }
-
-    // Scroll Reveal Observer (Progressive Enhancement)
-    if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("js-reveal");
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.04, rootMargin: "0px 0px -24px 0px" });
-      $$(".reveal").forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight * 0.96) {
-          el.classList.add("is-visible");
-        } else {
-          observer.observe(el);
-        }
-      });
     }
 
     // Live Color-Vision Accent Swatch Picker (Bento Card 5)
@@ -432,8 +349,6 @@
         $$(".swatch-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const hex = btn.dataset.hex;
-        const rgb = btn.dataset.rgb.split(",").map(Number);
-        accentRGB = rgb;
         document.documentElement.style.setProperty("--accent", hex);
         document.documentElement.style.setProperty("--accent-rgb", btn.dataset.rgb);
       });
@@ -505,7 +420,7 @@
     $("#cmdBadgeBtn").addEventListener("click", () => {
       showCmdBadges = !showCmdBadges;
       $("#cmdBadgeBtn").classList.toggle("active", showCmdBadges);
-      renderLauncher();
+      $("#demoGrid").classList.toggle("show-cmd", showCmdBadges);
     });
 
     // Transparency Slider

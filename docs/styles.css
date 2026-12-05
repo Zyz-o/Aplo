@@ -15,7 +15,7 @@
   --accent-rose: #f43f5e;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --border-bright: rgba(255, 255, 255, 0.18);
-  --nav-glass: rgba(6, 8, 13, 0.72);
+  --nav-glass: #0b101a;
   --shadow-stage: 0 40px 100px -15px rgba(0, 0, 0, 0.78), 0 0 80px -20px rgba(var(--accent-rgb), 0.22);
   --shadow-card: 0 20px 45px -15px rgba(0, 0, 0, 0.55);
   --key-top: #232a3b;
@@ -41,7 +41,7 @@
   --accent-secondary: #0284c7;
   --border-hairline: rgba(15, 23, 42, 0.085);
   --border-bright: rgba(15, 23, 42, 0.16);
-  --nav-glass: rgba(244, 247, 252, 0.78);
+  --nav-glass: #f4f7fc;
   --shadow-stage: 0 36px 90px -15px rgba(15, 28, 58, 0.20), 0 0 60px -15px rgba(var(--accent-rgb), 0.16);
   --shadow-card: 0 16px 36px -12px rgba(15, 28, 58, 0.08);
   --key-top: #ffffff;
@@ -56,7 +56,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
   background-color: var(--bg-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -68,40 +68,21 @@ body {
   background-color: var(--bg-ink);
   color: var(--text-primary);
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-/* Living Aurora Canvas + Architectural Grid + Film Grain */
-#auroraCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.88;
-}
-
+/* Static aurora, painted once as part of the page backdrop. */
 .architectural-grid {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 770px;
   pointer-events: none;
-  z-index: 0;
-  background-size: 44px 44px;
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse 80% 58% at 50% 16%, #000 15%, transparent 78%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 58% at 50% 16%, #000 15%, transparent 78%);
-}
-
-.noise-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(ellipse at 78% 12%, rgba(var(--accent-rgb), 0.16), transparent 58%),
+    radial-gradient(ellipse at 22% 18%, rgba(56, 130, 246, 0.12), transparent 58%),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.04) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(rgba(148, 163, 184, 0.04) 0 1px, transparent 1px 44px);
+  mask-image: linear-gradient(#000 45%, transparent);
 }
 
 main, .footer {
@@ -140,8 +121,6 @@ a {
   justify-content: space-between;
   gap: 16px;
   background: var(--nav-glass);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
   border: 1px solid var(--border-hairline);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 34px rgba(0, 0, 0, 0.28);
 }
@@ -242,12 +221,11 @@ a {
   width: min(860px, 92vw);
   height: 280px;
   background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), 0.25) 0%, rgba(56, 189, 248, 0.12) 42%, transparent 74%);
-  filter: blur(28px);
   pointer-events: none;
   z-index: -1;
 }
 
-/* Pedestal App Icon with Orbiting Specular Ring */
+/* App icon pedestal */
 .hero-pedestal {
   position: relative;
   display: inline-flex;
@@ -273,7 +251,6 @@ a {
   position: absolute;
   inset: -60%;
   background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, var(--accent) 330deg, #38bdf8 360deg);
-  animation: spinBeam 5.5s linear infinite;
   opacity: 0.75;
 }
 
@@ -283,10 +260,6 @@ a {
   inset: 1.5px;
   border-radius: 26.5px;
   background: var(--bg-deep);
-}
-
-@keyframes spinBeam {
-  to { transform: rotate(360deg); }
 }
 
 .hero-icon {
@@ -320,12 +293,6 @@ a {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent);
-  animation: pulseGlow 2.4s ease-in-out infinite;
-}
-
-@keyframes pulseGlow {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.35); opacity: 0.55; }
 }
 
 .hero h1 {
@@ -412,7 +379,6 @@ a {
   font-weight: 600;
   color: var(--text-primary);
   background: var(--bg-surface);
-  backdrop-filter: blur(14px);
   border: 1px solid var(--border-bright);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--shadow-card);
   cursor: pointer;
@@ -467,7 +433,6 @@ a {
   padding: 9px 14px;
   border-radius: 16px;
   background: var(--bg-surface);
-  backdrop-filter: blur(16px);
   border: 1px solid var(--border-hairline);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -529,8 +494,6 @@ a {
   background: var(--border-hairline);
   box-shadow: var(--shadow-stage);
   overflow: hidden;
-  transform: perspective(1400px) rotateX(var(--stage-rx, 0deg)) rotateY(var(--stage-ry, 0deg));
-  transition: transform 0.22s ease-out;
 }
 
 .stage-beam-frame::before {
@@ -545,7 +508,6 @@ a {
     rgba(56, 189, 248, 0.9) 355deg,
     transparent 360deg
   );
-  animation: spinBeam 9s linear infinite;
   pointer-events: none;
 }
 
@@ -558,16 +520,11 @@ a {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  background: #0b1324;
-}
-
-#stageWallpaper {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 25% 27%, rgba(var(--accent-rgb), 0.46), transparent 61%),
+    radial-gradient(ellipse at 84% 36%, rgba(56, 189, 248, 0.36), transparent 59%),
+    radial-gradient(ellipse at 59% 95%, rgba(244, 63, 94, 0.30), transparent 56%),
+    linear-gradient(145deg, #0b1930, #191c3b 52%, #09252c);
 }
 
 /* Simulated macOS Top Menu Bar */
@@ -583,7 +540,6 @@ a {
   font-weight: 500;
   color: rgba(255, 255, 255, 0.92);
   background: rgba(10, 14, 24, 0.42);
-  backdrop-filter: blur(18px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   user-select: none;
 }
@@ -614,7 +570,6 @@ a {
   align-items: center;
   justify-content: center;
   padding: 20px 24px 12px;
-  transition: padding 0.28s ease;
 }
 
 .desktop-stage.is-fullscreen .stage-workspace {
@@ -631,15 +586,14 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  background: rgba(16, 21, 32, var(--panel-alpha, 0.56));
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 12%), transparent 56%),
+    rgba(16, 21, 32, var(--panel-alpha, 0.56));
   border: 1px solid rgba(255, 255, 255, 0.26);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.30),
     0 28px 70px rgba(0, 0, 0, 0.55);
   color: #f8fafc;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .desktop-stage.is-fullscreen .aplo-window {
@@ -804,12 +758,6 @@ a {
   background: rgba(8, 12, 20, 0.42);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  animation: drawerZoom 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes drawerZoom {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
 }
 
 .demo-grid {
@@ -838,16 +786,6 @@ a {
 
 .demo-tile:active {
   transform: scale(0.92);
-}
-
-.demo-tile.launching .squircle-icon {
-  animation: launchGhost 0.42s ease-out;
-}
-
-@keyframes launchGhost {
-  0% { transform: scale(1); opacity: 1; }
-  60% { transform: scale(1.55); opacity: 0.35; }
-  100% { transform: scale(1); opacity: 1; }
 }
 
 .squircle-icon {
@@ -890,7 +828,6 @@ a {
   grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.30), rgba(var(--accent-rgb), 0.08));
-  backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.42);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 18px rgba(0, 0, 0, 0.30);
   position: relative;
@@ -992,7 +929,6 @@ a {
   padding: 6px 10px;
   border-radius: 16px;
   background: rgba(15, 20, 32, 0.48);
-  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
@@ -1232,12 +1168,11 @@ a {
   gap: 18px;
 }
 
-/* Mouse-Tracking Radial Spotlight Card */
+/* Feature cards */
 .spotlight-card {
   position: relative;
   border-radius: 20px;
   background: var(--bg-surface);
-  backdrop-filter: blur(18px);
   border: 1px solid var(--border-hairline);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), var(--shadow-card);
   overflow: hidden;
@@ -1252,7 +1187,7 @@ a {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    520px circle at var(--mx, 50%) var(--my, 0%),
+    520px circle at 50% 0%,
     rgba(var(--accent-rgb), 0.13),
     transparent 45%
   );
@@ -1275,7 +1210,7 @@ a {
 .span-5 { grid-column: span 5; }
 .span-6 { grid-column: span 6; }
 
-/* Embedded Visual Canvas inside Each Bento Card */
+/* Feature previews */
 .bento-visual {
   position: relative;
   z-index: 1;
@@ -1342,13 +1277,6 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  animation: windowMorph 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes windowMorph {
-  0%, 38% { width: 64%; height: 76%; border-radius: 12px; }
-  50%, 88% { width: 96%; height: 94%; border-radius: 6px; }
-  100% { width: 64%; height: 76%; border-radius: 12px; }
 }
 
 .morph-dots-grid {
@@ -1420,12 +1348,6 @@ a {
   flex: 1;
   border-radius: 3px 3px 0 0;
   background: linear-gradient(180deg, var(--accent) 0%, rgba(var(--accent-rgb), 0.22) 100%);
-  animation: barPulse 2.2s ease-in-out infinite alternate;
-}
-
-@keyframes barPulse {
-  0% { transform: scaleY(0.72); }
-  100% { transform: scaleY(1); }
 }
 
 /* Visual 3: Pinyin + Math Cascade */
@@ -1486,17 +1408,8 @@ a {
   height: 96px;
   border-radius: 26px;
   border: 1.5px solid rgba(var(--accent-rgb), 0.65);
-  animation: hapticWave 2.6s ease-out infinite;
 }
 
-.haptic-ring.r2 {
-  animation-delay: 0.8s;
-}
-
-@keyframes hapticWave {
-  0% { transform: scale(0.75); opacity: 0.9; }
-  100% { transform: scale(1.55); opacity: 0; }
-}
 
 .central-folder {
   position: relative;
@@ -1824,18 +1737,6 @@ kbd {
 .t-cmd { color: #38bdf8; font-weight: 600; }
 .t-comment { color: #64748b; }
 
-/* Scroll-Reveal Progressive Animation */
-html.js-reveal .reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-html.js-reveal .reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 /* Footer */
 .footer {
   margin-top: 40px;
@@ -1867,9 +1768,9 @@ html.js-reveal .reveal.is-visible {
 @media (max-width: 980px) {
   .span-7, .span-5, .span-6 { grid-column: span 12; }
   .shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .install-grid { grid-template-columns: 1fr; }
+  .install-grid { grid-template-columns: minmax(0, 1fr); }
   .demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .settings-sim-grid { grid-template-columns: 1fr; }
+  .settings-sim-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-sim-sidebar {
     flex-direction: row;
     overflow-x: auto;
