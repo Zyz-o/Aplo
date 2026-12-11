@@ -124,7 +124,9 @@ struct LauncherView: View {
             // the change legible without animating dozens of tiles individually.
             Group {
                 if model.usesFreePlacement { freeContent }
-                else if model.visibleItems.isEmpty {
+                else if model.visibleItems.isEmpty && (model.inlineResult != nil || !model.commandSuggestions.isEmpty) {
+                    Spacer(minLength: 0)
+                } else if model.visibleItems.isEmpty {
                     LauncherEmptyState(model: model)
                 } else if model.isContinuousScrolling {
                     continuousContent
@@ -257,12 +259,17 @@ struct LauncherView: View {
                         model.searchExpanded.toggle()
                         if model.searchExpanded { model.focusGeneration += 1 } else { model.query = "" }
                     } label: {
-                        Image(systemName: model.searchExpanded ? "xmark" : "magnifyingglass")
-                            .frame(width: 34, height: 34)
-                            .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 0, restingFill: false))
+                        HStack(spacing: 5) {
+                            Image(systemName: model.searchExpanded ? "xmark" : "magnifyingglass")
+                            if !model.searchExpanded {
+                                Text(model.text("搜索应用")).lineLimit(1)
+                            }
+                        }
+                        .font(.system(size: model.preferences.textPoints(12), weight: .medium))
+                        .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 10))
                     }.buttonStyle(.plain)
-                        .help(model.text(model.searchExpanded ? "清空搜索" : "搜索应用"))
-                        .accessibilityLabel(model.text("搜索应用"))
+                        .help(model.text(model.searchExpanded ? "收起搜索" : "搜索应用"))
+                        .accessibilityLabel(model.text(model.searchExpanded ? "收起搜索" : "搜索应用"))
                 }
                 if model.editing {
                     OrganizeToolbarStatus(model: model, status: model.dragStatus, clearBackdrop: clearBackdrop)
@@ -332,8 +339,10 @@ struct LauncherView: View {
                 ScrollView(vertical ? .vertical : .horizontal) {
                     if vertical {
                         verticalSections(tileHeight: tileHeight)
+                            .frame(minHeight: geometry.size.height, alignment: model.openFolderID == nil && !model.isSearching ? .center : .top)
                     } else {
                         horizontalGrid(tileHeight: tileHeight, rows: rows)
+                            .frame(minWidth: geometry.size.width, alignment: model.openFolderID == nil && !model.isSearching ? .center : .leading)
                     }
                 }
                 .onAppear { model.horizontalRowCount = rows }
@@ -428,8 +437,9 @@ struct LauncherView: View {
         // Read the container once: containerItems is a computed property and the slot
         // list is rebuilt on every SwiftUI pass, which allocated per frame while scrolling.
         let items = model.containerItems
-        let slots = LauncherGeometry.horizontalSlots(itemCount: items.count, rows: rows, columns: model.columnCount)
-        return LazyHGrid(rows: Array(repeating: GridItem(.fixed(tileHeight), spacing: LauncherGeometry.gridSpacing), count: rows), spacing: LauncherGeometry.gridSpacing) {
+        let occupiedRows = min(rows, max(1, (items.count + model.columnCount - 1) / model.columnCount))
+        let slots = LauncherGeometry.horizontalSlots(itemCount: items.count, rows: occupiedRows, columns: model.columnCount)
+        return LazyHGrid(rows: Array(repeating: GridItem(.fixed(tileHeight), spacing: LauncherGeometry.gridSpacing), count: occupiedRows), spacing: LauncherGeometry.gridSpacing) {
             ForEach(slots, id: \.self) { index in
                 if items.indices.contains(index) {
                     let item = items[index]
@@ -441,8 +451,8 @@ struct LauncherView: View {
                         .accessibilityHidden(true)
                 }
             }
-        }.frame(height: tileHeight * CGFloat(rows) + CGFloat(rows - 1) * LauncherGeometry.gridSpacing)
-            .padding(.vertical, 4).frame(maxHeight: .infinity, alignment: .top)
+        }.frame(height: tileHeight * CGFloat(occupiedRows) + CGFloat(occupiedRows - 1) * LauncherGeometry.gridSpacing)
+            .padding(.vertical, 4).frame(maxHeight: .infinity, alignment: model.openFolderID == nil && !model.isSearching ? .center : .top)
     }
 
     private func pageFrames(size: CGSize) -> some View {

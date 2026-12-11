@@ -16,38 +16,33 @@ struct LauncherEmptyState: View {
                         .fill(model.accentColor.opacity(scheme == .dark ? 0.16 : 0.12))
                         .frame(width: 78, height: 78)
                         .overlay(Circle().strokeBorder(model.accentColor.opacity(0.28), lineWidth: 1))
-                    Image(systemName: model.inlineResult != nil ? "equal" : "magnifyingglass")
+                    Image(systemName: model.isSearching ? "magnifyingglass" : "square.grid.2x2")
                         .font(.system(size: 28, weight: .medium))
                         .foregroundStyle(model.accentColor)
                 }
             }
 
-            Text(model.text(model.initialDiscoveryPending ? "正在查找应用…" : model.inlineResult != nil ? "结果显示在上方" : model.isSearching ? "没有匹配的应用" : "没有找到已安装的应用"))
+            Text(model.text(model.initialDiscoveryPending ? "正在查找应用…" : model.isSearching ? "没有匹配的应用" : "没有找到已安装的应用"))
                 .font(.system(size: model.preferences.textPoints(17), weight: .semibold))
                 .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
                 .shadow(color: clearBackdrop ? .black.opacity(0.65) : .clear, radius: 2, y: 1)
 
-            if !model.initialDiscoveryPending && model.inlineResult == nil {
-                if model.searchCategory != nil {
-                    Button(model.text("清除分类筛选")) { model.selectSearchCategory(nil) }
-                        .settingsButton(.accent(model.accentColor))
-                }
+            if !model.initialDiscoveryPending {
                 Text(model.text(model.isSearching ? "换个名称、拼音或首字母试试。" : "安装应用后会自动出现，也可以手动刷新。"))
                     .font(.system(size: model.preferences.textPoints(12.5)))
                     .foregroundStyle(clearBackdrop ? Color.white.opacity(0.82) : Color.secondary)
                     .multilineTextAlignment(.center)
 
-                HStack(spacing: 10) {
-                    EmptyStateExampleChip(model: model, query: "= 2+3", title: "算式", clearBackdrop: clearBackdrop)
-                    EmptyStateExampleChip(model: model, query: "/sleep", title: "休眠", clearBackdrop: clearBackdrop)
-                    EmptyStateExampleChip(model: model, query: "/lock", title: "锁屏", clearBackdrop: clearBackdrop)
-                }
-
-                Text(model.text("系统指令执行前需要确认；锁屏可使用 ⌃⌘Q。"))
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(clearBackdrop ? Color.white.opacity(0.72) : Color.secondary)
-
-                if !model.isSearching {
+                if model.searchCategory != nil {
+                    Button(model.text("清除分类筛选")) { model.selectSearchCategory(nil) }
+                        .settingsButton(.accent(model.accentColor))
+                } else if model.isSearching {
+                    Button(model.text("清空搜索")) {
+                        model.query = ""
+                        model.focusGeneration += 1
+                    }
+                    .settingsButton(.accent(model.accentColor))
+                } else {
                     Button {
                         model.requestRefresh(resetSearch: false)
                     } label: {
@@ -62,51 +57,6 @@ struct LauncherEmptyState: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private struct EmptyStateExampleChip: View {
-    let model: LauncherModel
-    let query: String
-    let title: String
-    let clearBackdrop: Bool
-    @State private var hovered = false
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-        Button {
-            model.searchExpanded = true
-            model.query = query
-            model.focusGeneration += 1
-        } label: {
-            VStack(spacing: 4) {
-                Text(query)
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                Text(model.text(title))
-                    .font(.system(size: 11))
-                    .foregroundStyle(clearBackdrop ? Color.white.opacity(0.76) : Color.secondary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
-            .background {
-                if clearBackdrop {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(.black.opacity(0.32))
-                } else {
-                    shape.fill(.regularMaterial)
-                }
-            }
-            .overlay(
-                shape.strokeBorder(
-                    hovered ? model.accentColor.opacity(0.55) : .primary.opacity(clearBackdrop ? 0.20 : 0.11),
-                    lineWidth: 1
-                )
-            )
-            .scaleEffect(hovered ? 1.03 : 1)
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
     }
 }
 

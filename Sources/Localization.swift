@@ -378,6 +378,7 @@ enum AppStrings {
         "松开放在后面": "Drop after",
         "松开放在前面": "Drop before",
         "关闭提示": "Dismiss message",
+        "收起搜索": "Close search",
         "搜索应用": "Search apps",
         "退出 Aplo": "Quit Aplo",
         "编辑": "Edit",

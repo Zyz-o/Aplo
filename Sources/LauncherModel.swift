@@ -63,7 +63,15 @@ final class LauncherModel: ObservableObject {
     var requestedColumns: Int { isFullscreen ? preferences.fullscreenGridColumns : preferences.compactGridColumns }
     var requestedRows: Int { isFullscreen ? preferences.fullscreenGridRows : preferences.compactGridRows }
     var customGridEnabled: Bool { requestedColumns != 0 || requestedRows != 0 }
-    var columnCount: Int { requestedColumns == 0 ? LauncherGeometry.columnCount(displayWidth: displayWidth, fullscreen: isFullscreen) : min(12, max(2, requestedColumns)) }
+    var columnCount: Int {
+        if requestedColumns != 0 { return min(12, max(2, requestedColumns)) }
+        let standard = LauncherGeometry.columnCount(displayWidth: displayWidth, fullscreen: isFullscreen)
+        guard requestedRows == 0, preferences.automaticCategories, isContinuousScrolling,
+              openFolderID == nil, !isSearching else { return standard }
+        let count = containerItems.count
+        guard count > 1 else { return standard }
+        return min(standard, max(2, Int(ceil(sqrt(Double(count))))))
+    }
     var tileWidth: CGFloat { max(1, (gridWidth - CGFloat(columnCount - 1) * LauncherGeometry.gridSpacing) / CGFloat(columnCount)) }
     var displayedIconSize: CGFloat { min(preferences.iconPoints(fullscreen: isFullscreen), max(24, tileWidth - 18)) }
     var displayPageCapacity: Int { customGridEnabled ? columnCount * max(1, requestedRows == 0 ? 3 : requestedRows) : LauncherLayout.pageSize }
