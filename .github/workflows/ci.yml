@@ -24,4 +24,4 @@ jobs:
       - name: Layout, search and installer regressions
         run: ./test.sh
       - name: Build and verify application signature
-        run: ./build.sh
+        run: ./build.sh --bundle-only

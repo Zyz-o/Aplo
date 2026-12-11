@@ -2,7 +2,7 @@
 set -euo pipefail
 project_dir="${0:A:h:h}"
 if [[ "${1:-}" != "--skip-build" ]]; then
-  zsh "$project_dir/build.sh"
+  zsh "$project_dir/build.sh" --bundle-only
 fi
 app_dir="$project_dir/build/Aplo.app"
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app_dir/Contents/Info.plist")

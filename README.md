@@ -38,8 +38,9 @@ git clone https://github.com/Zyz-o/Aplo.git
 cd Aplo
 zsh test.sh
 zsh build.sh
-zsh Scripts/install-local.sh
 ```
+
+日常更新只需运行 `./build.sh`。它在临时目录打包，安装后自动清理并启动已安装的 Aplo。如需单独生成发行包，使用 `./build.sh --bundle-only` 输出到 `build/Aplo.app`。
 
 安装脚本会备份已有同身份应用、布局和偏好，再更新 `/Applications/Aplo.app`；共享目录不可写或属于其他用户时安装至 `~/Applications/Aplo.app`，已有用户目录安装会继续原路径。锁位于当前用户的私有缓存目录，进程检查限定当前 UID。请不要同时运行多个副本，以免争用快捷键。
 

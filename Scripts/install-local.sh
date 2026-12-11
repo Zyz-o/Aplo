@@ -1,8 +1,15 @@
 #!/bin/zsh
 set -euo pipefail
 project_dir="${0:A:h:h}"
+if (( $# == 0 )); then
+  exec zsh "$project_dir/build.sh"
+fi
+if [[ $# != 2 || "$1" != "--from-stage" ]]; then
+  print -u2 "Usage: $0"
+  exit 2
+fi
 # A fixed system interpreter: a PATH-provided python3 must not decide what gets replaced.
-/usr/bin/python3 - "$project_dir" <<'PY'
+/usr/bin/python3 - "$project_dir" "$2" <<'PY'
 from pathlib import Path
 import subprocess, sys, plistlib, shutil, os, signal, time, uuid, fcntl
 # Explicit checks: `assert` is stripped under python3 -O / PYTHONOPTIMIZE.
@@ -18,7 +25,7 @@ destination = install_destination('/Applications/Aplo.app', Path.home() / 'Appli
 def processes(paths):
     rows = subprocess.check_output(['ps', '-axo', 'pid=,uid=,comm='], text=True)
     return owned_process_ids(rows, paths, os.getuid())
-built = root / 'build/Aplo.app'
+built = Path(sys.argv[2])
 identity = 'local.jianqi.SimpleLauncher'
 def info(path): return plistlib.loads((path / 'Contents/Info.plist').read_bytes())
 package = info(built)

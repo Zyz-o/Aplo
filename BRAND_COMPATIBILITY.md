@@ -11,7 +11,7 @@
 | 拖放类型 | local.jianqi.layout-item | 保留兼容 |
 | 源码目录 | SimpleLauncher | 内部工程路径，保持现有链接可用 |
 
-构建：zsh build.sh。验证：zsh test.sh。本机安装：zsh Scripts/install-local.sh。
+单独构建应用包：zsh build.sh --bundle-only。验证：zsh test.sh。本机安装：zsh Scripts/install-local.sh。
 
 安装脚本核验 bundle ID 和签名，备份现有应用、布局及偏好，退出旧实例，再覆盖安装并重新登记 LaunchServices。旧 SimpleLauncher.app 只在身份匹配时移入恢复备份，避免双实例争用热键。安装不修改用户数据路径，不导入 LaunchNext 的布局或偏好。
 
