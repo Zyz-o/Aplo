@@ -260,12 +260,14 @@ struct SettingsGroup<Content: View>: View {
     let icon: String
     let model: LauncherModel
     let highlighted: Bool
+    var collapsible = false
+    @State private var expanded = false
     let content: Content
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            HStack(alignment: .center, spacing: 9) {
+            let heading = HStack(alignment: .center, spacing: 9) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(model.accentColor.opacity(scheme == .dark ? 0.18 : 0.12))
@@ -281,7 +283,17 @@ struct SettingsGroup<Content: View>: View {
                 Text(model.text(title))
                     .font(.system(size: 14, weight: .semibold))
             }
-            content.font(.system(size: 13)).controlSize(.regular)
+            if collapsible {
+                DisclosureGroup(isExpanded: $expanded) {
+                    VStack(alignment: .leading, spacing: 13) { content }
+                        .font(.system(size: 13)).controlSize(.regular).padding(.top, 10)
+                } label: { heading }
+                .onAppear { if highlighted { expanded = true } }
+                .onChange(of: highlighted) { if $0 { expanded = true } }
+            } else {
+                heading
+                content.font(.system(size: 13)).controlSize(.regular)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

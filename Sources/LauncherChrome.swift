@@ -92,6 +92,7 @@ struct NativeInput: NSViewRepresentable {
     let placeholder: String
     let focusGeneration: Int
     let identifier: String
+    var onEditingBegan: (() -> Void)? = nil
     var requestsFocus = true
     var language: LauncherLanguage = .system
     var textScale = 1.0
@@ -114,6 +115,7 @@ struct NativeInput: NSViewRepresentable {
         field.alignment = identifier == "folder-title" ? .center : .natural
         field.placeholderString = AppStrings.text(placeholder, language: language)
         field.setAccessibilityLabel(AppStrings.text(identifier == "folder-title" ? "文件夹名称" : "搜索应用", language: language))
+        context.coordinator.onEditingBegan = onEditingBegan
         context.coordinator.text = $text
         if field.stringValue != text { field.stringValue = text }
         if requestsFocus && context.coordinator.generation != focusGeneration {
@@ -141,6 +143,10 @@ struct NativeInput: NSViewRepresentable {
     @MainActor final class Coordinator: NSObject, NSTextFieldDelegate {
         var text: Binding<String>
         var generation: Int?
+        var onEditingBegan: (() -> Void)?
+        func controlTextDidBeginEditing(_ notification: Notification) {
+            onEditingBegan?()
+        }
         init(text: Binding<String>) { self.text = text }
         func controlTextDidChange(_ notification: Notification) {
             if let field = notification.object as? NSTextField { text.wrappedValue = field.stringValue }

@@ -97,7 +97,7 @@ struct SettingsView: View {
             SearchResult(title: "移动与排列", category: .layout, section: "移动与排列", keywords: "网格排列 自由放置 拖拽 grid free placement arrange"),
             SearchResult(title: "网格密度", category: .layout, section: "网格密度", keywords: "列数 行数 小窗口 全屏 横向 分页 columns rows density"),
             SearchResult(title: "呼出快捷键", category: .shortcuts, section: "呼出快捷键", keywords: "全局热键 录制 恢复默认 hotkey shortcut keybinding"),
-            SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "启用 F4 呼出", keywords: "F4 备选呼出键 启动台键 spotlight"),
+            SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "F4 备选呼出键", keywords: "F4 备选呼出键 启动台键 spotlight"),
             SearchResult(title: "屏幕热角", category: .shortcuts, section: "屏幕热角", keywords: "停留角落呼出 左上 右上 左下 右下 hot corner"),
             SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动", keywords: "连续滚动 分页切换 浏览方向 左右 上下 滑动灵敏度 手势 滚轮 scroll swipe sensitivity direction"),
             SearchResult(title: "启用滑动翻页", category: .shortcuts, section: "启用滑动翻页", keywords: "触控板 翻页 swipe paging"),
@@ -559,23 +559,11 @@ struct SettingsView: View {
                 }
                 note("至少包含 ⌘、⌃ 或 ⌥。Esc 取消录制，冲突时保留原快捷键。")
             }
-            card("F4 备选呼出键", icon: "menubar.rectangle") {
-                switchRow("启用 F4 呼出", key: \.f4ShortcutEnabled)
-                if !model.f4ShortcutAvailable {
-                    SettingsStatusPill(text: model.text("F4 已被占用，请继续使用原快捷键或菜单栏入口。"), icon: "exclamationmark.triangle.fill", tint: .orange)
-                }
-                note("默认关闭，不修改系统键盘设置。部分键盘需要 Fn＋F4；带搜索图案的按键可能仍打开 Spotlight。")
-            }
-            card("屏幕热角", icon: "arrow.up.left.and.arrow.down.right") {
-                menuRow("停留角落呼出", selection: preference(\.hotCorner),
-                        options: [
-                            ("off", model.text("不启用")),
-                            ("topLeft", model.text("左上角")),
-                            ("topRight", model.text("右上角")),
-                            ("bottomLeft", model.text("左下角")),
-                            ("bottomRight", model.text("右下角"))
-                        ])
-                note("鼠标在角落停留片刻后打开。默认关闭；若系统热角使用同一角落，建议选择其他位置。")
+            card("键盘操作", icon: "arrow.left.arrow.right") {
+                switchRow("⌘1–⌘9 快速打开前九项", key: \.numberShortcutsEnabled)
+                note(model.isContinuousScrolling
+                     ? "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 跳转一组应用\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起"
+                     : "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起")
             }
             card("浏览与滚动", icon: "hand.point.up.left") {
                 segmentedRow("浏览方式", selection: preference(\.navigationStyle),
@@ -621,7 +609,25 @@ struct SettingsView: View {
                 percentageRow("音量", key: \.soundVolume, range: 0...1, step: 0.05, multiplier: 100)
                 note("仅调整 Aplo 的音效音量，不改变系统音量。默认关闭，试听按钮始终可用。")
             }
-            card("选择音效", icon: "music.note") {
+            card("F4 备选呼出键", collapsible: true, icon: "menubar.rectangle") {
+                switchRow("启用 F4 呼出", key: \.f4ShortcutEnabled)
+                if !model.f4ShortcutAvailable {
+                    SettingsStatusPill(text: model.text("F4 已被占用，请继续使用原快捷键或菜单栏入口。"), icon: "exclamationmark.triangle.fill", tint: .orange)
+                }
+                note("默认关闭，不修改系统键盘设置。部分键盘需要 Fn＋F4；带搜索图案的按键可能仍打开 Spotlight。")
+            }
+            card("屏幕热角", collapsible: true, icon: "arrow.up.left.and.arrow.down.right") {
+                menuRow("停留角落呼出", selection: preference(\.hotCorner),
+                        options: [
+                            ("off", model.text("不启用")),
+                            ("topLeft", model.text("左上角")),
+                            ("topRight", model.text("右上角")),
+                            ("bottomLeft", model.text("左下角")),
+                            ("bottomRight", model.text("右下角"))
+                        ])
+                note("鼠标在角落停留片刻后打开。默认关闭；若系统热角使用同一角落，建议选择其他位置。")
+            }
+            card("选择音效", collapsible: true, icon: "music.note") {
                 soundRow("打开面板", key: \.soundOpen)
                 SettingsDivider()
                 soundRow("收起面板", key: \.soundClose)
@@ -629,50 +635,12 @@ struct SettingsView: View {
                 soundRow("选择与翻页", key: \.soundNavigation)
                 note("使用 macOS 系统音效；选择“无”可单独关闭某项。")
             }
-            card("键盘操作", icon: "arrow.left.arrow.right") {
-                switchRow("⌘1–⌘9 快速打开前九项", key: \.numberShortcutsEnabled)
-                note(model.isContinuousScrolling
-                     ? "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 跳转一组应用\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起"
-                     : "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起")
-            }
-            card("高级诊断", icon: "gauge.with.dots.needle.33percent") {
+            card("高级诊断", collapsible: true, icon: "gauge.with.dots.needle.33percent") {
                 switchRow("显示帧率与帧耗时", key: \.showFrameStats)
                 note("在左上角显示实时帧率、单帧峰值与掉帧数，用于判断滑动是否顺畅。该统计本身会占用少量性能。")
             }
 
         case .hidden:
-            card("卸载工具", icon: "trash") {
-                SettingsFormRow(model.text("卸载工具")) {
-                    HStack(alignment: .center, spacing: 8) {
-                        let usingTrash = model.preferences.uninstallerPath.isEmpty
-                        let toolName = usingTrash
-                            ? model.text("系统废纸篓")
-                            : URL(fileURLWithPath: model.preferences.uninstallerPath).deletingPathExtension().lastPathComponent
-                        SettingsStatusPill(
-                            text: toolName,
-                            icon: usingTrash ? "trash" : "wrench.and.screwdriver.fill",
-                            tint: usingTrash ? nil : model.accentColor
-                        )
-                        Button {
-                            model.onChooseUninstaller?()
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "folder.badge.plus").font(.system(size: 11, weight: .semibold))
-                                Text(model.text("选择卸载工具…"))
-                            }
-                        }
-                        .settingsButton(.secondary)
-
-                        if !usingTrash {
-                            Button(model.text("使用系统废纸篓")) {
-                                model.updatePreferences { $0.uninstallerPath = "" }
-                            }
-                            .settingsButton(.secondary)
-                        }
-                    }
-                }
-                note("右键卸载会将应用交给所选工具。工具须支持接收 .app 文件，卸载由工具确认。")
-            }
             card("自动分类", icon: "square.grid.3x3") {
                 switchRow("自动分类应用", key: \.automaticCategories)
                 SettingsDivider()
@@ -721,6 +689,38 @@ struct SettingsView: View {
             }
             card("管理隐藏应用", icon: "eye.slash") { HiddenApplicationsView(model: model) }
 
+            card("卸载工具", collapsible: true, icon: "trash") {
+                SettingsFormRow(model.text("卸载工具")) {
+                    HStack(alignment: .center, spacing: 8) {
+                        let usingTrash = model.preferences.uninstallerPath.isEmpty
+                        let toolName = usingTrash
+                            ? model.text("系统废纸篓")
+                            : URL(fileURLWithPath: model.preferences.uninstallerPath).deletingPathExtension().lastPathComponent
+                        SettingsStatusPill(
+                            text: toolName,
+                            icon: usingTrash ? "trash" : "wrench.and.screwdriver.fill",
+                            tint: usingTrash ? nil : model.accentColor
+                        )
+                        Button {
+                            model.onChooseUninstaller?()
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "folder.badge.plus").font(.system(size: 11, weight: .semibold))
+                                Text(model.text("选择卸载工具…"))
+                            }
+                        }
+                        .settingsButton(.secondary)
+
+                        if !usingTrash {
+                            Button(model.text("使用系统废纸篓")) {
+                                model.updatePreferences { $0.uninstallerPath = "" }
+                            }
+                            .settingsButton(.secondary)
+                        }
+                    }
+                }
+                note("右键卸载会将应用交给所选工具。工具须支持接收 .app 文件，卸载由工具确认。")
+            }
         case .backup:
             card("备份历史", icon: "clock.arrow.circlepath") { BackupHistoryView(model: model) }
             card("布局备份", icon: "externaldrive") {
@@ -1113,10 +1113,10 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func card<Content: View>(_ title: String, icon: String,
+    private func card<Content: View>(_ title: String, collapsible: Bool = false, icon: String,
                                      @ViewBuilder content: () -> Content) -> some View {
         SettingsGroup(title: title, icon: icon, model: model, highlighted: highlightedSection == title,
-                      content: content())
+                      collapsible: collapsible, content: content())
     }
 }
 

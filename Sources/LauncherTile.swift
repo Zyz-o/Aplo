@@ -162,10 +162,10 @@ struct LauncherTile: View, Equatable {
                         folderPreview(previewChildren ?? item.children)
                     }
                     .frame(width: iconSize, height: iconSize)
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.22 : 0.08), radius: 4, y: 2)
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.22 : 0.08), radius: AploVisual.hoverShadowRadius, y: 2)
                     .scaleEffect(isMerging && !reduceMotion ? 1.07 : (hovered && p.magnify && !model.editing && !reduceMotion ? 1.05 : 1))
-                    .animation(.spring(response: 0.24, dampingFraction: 0.78), value: hovered)
-                    .animation(.spring(response: 0.24, dampingFraction: 0.76), value: isMerging)
+                    .animation(reduceMotion || !p.animate || continuous ? nil : .easeOut(duration: 0.12), value: hovered)
+                    .animation(reduceMotion || !p.animate ? nil : .spring(response: 0.24, dampingFraction: 0.76), value: isMerging)
                     .overlay(alignment: .topTrailing) {
                         if !isMerging {
                             Text("\(item.children.count)")
@@ -276,7 +276,7 @@ struct LauncherTile: View, Equatable {
         // One shadow for both states: a wide accent glow for keyboard focus, a short
         // neutral lift on hover. Kept as a single modifier so idle tiles stay flat.
         .shadow(color: tileShadow, radius: tileShadowRadius)
-        .animation(.easeOut(duration: 0.15), value: keyboardSelected)
+        .animation(reduceMotion || !p.animate ? nil : .easeOut(duration: 0.15), value: keyboardSelected)
         .accessibilityLabel(accessibilityName)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

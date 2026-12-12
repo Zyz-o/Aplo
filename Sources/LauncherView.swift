@@ -109,7 +109,7 @@ struct LauncherView: View {
     private var launcherContent: some View {
         VStack(spacing: 0) {
             header.frame(maxWidth: model.gridWidth).padding(.bottom, model.isFullscreen ? 10 : 4)
-            if showsTopSearch {
+            if model.isFullscreen || model.openFolderID != nil {
                 search.frame(maxWidth: 390).padding(.bottom, 12)
                     .opacity(model.editing ? 0.45 : 1)
                     .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
@@ -249,34 +249,15 @@ struct LauncherView: View {
         }
     }
 
-    private var showsTopSearch: Bool { model.isFullscreen }
 
     private var toolbar: some View {
         HStack(spacing: model.isFullscreen ? 10 : 6) {
             HStack(alignment: .center, spacing: 6) {
-                if !showsTopSearch && !model.editing {
-                    Button {
-                        model.searchExpanded.toggle()
-                        if model.searchExpanded { model.focusGeneration += 1 } else { model.query = "" }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: model.searchExpanded ? "xmark" : "magnifyingglass")
-                            if !model.searchExpanded {
-                                Text(model.text("搜索应用")).lineLimit(1)
-                            }
-                        }
-                        .font(.system(size: model.preferences.textPoints(12), weight: .medium))
-                        .modifier(LauncherHoverPill(clearBackdrop: clearBackdrop, horizontalPadding: 10))
-                    }.buttonStyle(.plain)
-                        .help(model.text(model.searchExpanded ? "收起搜索" : "搜索应用"))
-                        .accessibilityLabel(model.text(model.searchExpanded ? "收起搜索" : "搜索应用"))
-                }
                 if model.editing {
                     OrganizeToolbarStatus(model: model, status: model.dragStatus, clearBackdrop: clearBackdrop)
-                } else if model.searchExpanded && !showsTopSearch {
-                    searchField(inToolbar: true).frame(maxWidth: 290)
-                } else {
-                    Text(model.text("\(model.visibleApplicationCount) 个应用")).monospacedDigit().lineLimit(1).padding(.leading, 4)
+                } else if !model.isSearching {
+                    let count = model.openFolder?.children.count ?? model.visibleApplicationCount
+                    Text(model.text("\(count) 个应用")).monospacedDigit().lineLimit(1).padding(.leading, 4)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             arrangementControls
@@ -386,50 +367,52 @@ struct LauncherView: View {
         }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.vertical, 4)
     }
 
+    private var showsRecentApps: Bool {
+        guard model.preferences.showRecentApps, model.openFolderID == nil, !model.isSearching else { return false }
+        let minimumHeight = max(575, 390 + model.displayedIconSize + model.preferences.labelHeight)
+        return (model.isFullscreen || model.displayHeight >= minimumHeight) && !model.recentApplications.isEmpty
+    }
+
     @ViewBuilder private var frequentRow: some View {
-        // Keep drop targets stationary when a drag switches the grid into editing.
-        if model.preferences.showRecentApps && model.openFolderID == nil && !model.isSearching {
+        if showsRecentApps {
             let recent = model.recentApplications
-            let minimumHeight = max(575, 390 + model.displayedIconSize + model.preferences.labelHeight)
-            if !recent.isEmpty && (model.isFullscreen || model.displayHeight >= minimumHeight) {
-                VStack(spacing: 8) {
-                    if model.isFullscreen {
-                        HStack {
-                            Text(model.text("最近使用"))
-                                .font(.system(size: model.preferences.textPoints(12), weight: .semibold))
-                                .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                                .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 1.5, y: 1)
-                            Spacer()
-                            Button(model.text("清空最近使用")) { model.clearRecentLaunches() }
-                                .buttonStyle(.plain)
-                                .font(.system(size: model.preferences.textPoints(11)))
-                                .foregroundStyle(clearBackdrop ? Color.white.opacity(0.78) : Color.secondary)
-                        }
+            VStack(spacing: 8) {
+                if model.isFullscreen {
+                    HStack {
+                        Text(model.text("最近使用"))
+                            .font(.system(size: model.preferences.textPoints(12), weight: .semibold))
+                            .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+                            .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 1.5, y: 1)
+                        Spacer()
+                        Button(model.text("清空最近使用")) { model.clearRecentLaunches() }
+                            .buttonStyle(.plain)
+                            .font(.system(size: model.preferences.textPoints(11)))
+                            .foregroundStyle(clearBackdrop ? Color.white.opacity(0.78) : Color.secondary)
                     }
-                    HStack(spacing: LauncherGeometry.gridSpacing) {
-                        ForEach(recent, id: \.id) { app in
-                            LauncherTile(model: model, item: .app(app.id), index: -1, selected: false) { launch(app) }
-                                .equatable().frame(width: model.tileWidth)
-                                // Slightly desaturated so the pinned row reads as a
-                                // shortcut strip rather than part of the main grid.
-                                .saturation(0.9)
-                                .modifier(RecentAppContextMenuModifier(model: model, app: app))
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain).accessibilityLabel(model.text("最近使用"))
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            (clearBackdrop ? Color.white : Color.primary).opacity(clearBackdrop ? 0.28 : 0.13),
-                            .clear
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    .frame(height: 1)
-                    .padding(.top, 2)
-                }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.bottom, 8)
-                    .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
-            }
+                }
+                HStack(spacing: LauncherGeometry.gridSpacing) {
+                    ForEach(recent, id: \.id) { app in
+                        LauncherTile(model: model, item: .app(app.id), index: -1, selected: false) { launch(app) }
+                            .equatable().frame(width: model.tileWidth)
+                            // Slightly desaturated so the pinned row reads as a
+                            // shortcut strip rather than part of the main grid.
+                            .saturation(0.9)
+                            .modifier(RecentAppContextMenuModifier(model: model, app: app))
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain).accessibilityLabel(model.text("最近使用"))
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        (clearBackdrop ? Color.white : Color.primary).opacity(clearBackdrop ? 0.28 : 0.13),
+                        .clear
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(height: 1)
+                .padding(.top, 2)
+            }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.bottom, 8)
+                .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
         }
     }
 
@@ -544,6 +527,8 @@ struct LauncherView: View {
                         .accessibilityLabel(model.text(model.preferences.automaticCategories ? "分类名称" : "重命名文件夹"))
                     }
                 }.frame(maxWidth: 320)
+            } else if !model.isFullscreen && model.openFolderID == nil && !model.editing {
+                search.frame(width: min(360, max(140, model.gridWidth - 200)))
             } else {
                 Text("Aplo").font(.system(size: model.preferences.brandNamePoints, weight: .semibold))
                     .padding(.horizontal, clearBackdrop ? 7 : 0)
@@ -563,6 +548,13 @@ struct LauncherView: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
                     .accessibilityLabel(model.text("返回全部应用"))
+                }
+                if !model.isFullscreen && showsRecentApps {
+                    Text(model.text("最近使用"))
+                        .font(.system(size: model.preferences.textPoints(12), weight: .medium))
+                        .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
                 Spacer()
                 HStack(spacing: 4) {
@@ -591,17 +583,16 @@ struct LauncherView: View {
             .help(model.isFullscreen ? model.text("切换小面板") : model.text("拖动顶部移动窗口"))
     }
 
-    private var search: some View { searchField(inToolbar: false) }
-
-    @ViewBuilder private func searchField(inToolbar: Bool) -> some View {
-        let content = HStack(spacing: inToolbar ? 8 : 10) {
+    private var search: some View {
+        let compact = !model.isFullscreen
+        let content = HStack(spacing: compact ? 8 : 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: model.preferences.textPoints(inToolbar ? 13 : 15), weight: .medium))
+                .font(.system(size: model.preferences.textPoints(compact ? 13 : 15), weight: .medium))
                 .foregroundStyle(model.accentColor)
             NativeInput(text: $model.query, placeholder: "搜索应用、拼音或首字母…",
                         focusGeneration: model.focusGeneration,
-                        identifier: "app-search", requestsFocus: model.searchExpanded && !model.editing && model.renamingFolderID == nil, language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
-                .frame(height: inToolbar ? 22 : model.preferences.textPoints(24))
+                        identifier: "app-search", onEditingBegan: { model.searchExpanded = true }, requestsFocus: model.searchExpanded && !model.editing && model.renamingFolderID == nil, language: model.preferences.language, textScale: model.preferences.textScalePercent / 100)
+                .frame(height: compact ? 22 : model.preferences.textPoints(24))
             if !model.query.isEmpty {
                 if model.inlineResult == nil && model.commandSuggestions.isEmpty {
                     Text("\(model.results.count)")
@@ -614,20 +605,20 @@ struct LauncherView: View {
                 }
                 Button { model.query = ""; model.focusGeneration += 1 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(inToolbar && clearBackdrop ? Color.white.opacity(0.72) : Color.secondary)
+                        .foregroundStyle(compact && clearBackdrop ? Color.white.opacity(0.72) : Color.secondary)
                 }.buttonStyle(.plain).accessibilityLabel(model.text("清空搜索"))
             }
         }
-        let shape = RoundedRectangle(cornerRadius: inToolbar ? 17 : AploVisual.panelRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AploVisual.panelRadius, style: .continuous)
         let active = model.searchExpanded
-        content
-            .padding(.horizontal, inToolbar ? 11 : 13)
-            .padding(.vertical, inToolbar ? 0 : 8)
-            .frame(height: inToolbar ? 34 : nil)
+        return content
+            .padding(.horizontal, compact ? 11 : 13)
+            .padding(.vertical, compact ? 0 : 8)
+            .frame(height: compact ? 34 : nil)
             .background {
                 if reduceTransparency {
                     shape.fill(Color(nsColor: .controlBackgroundColor))
-                } else if inToolbar && clearBackdrop {
+                } else if compact && clearBackdrop {
                     shape.fill(.ultraThinMaterial)
                     shape.fill(.black.opacity(0.22))
                 } else {
@@ -654,7 +645,7 @@ struct LauncherView: View {
             }
             .shadow(
                 color: active ? model.accentColor.opacity(scheme == .dark ? 0.20 : 0.12) : .black.opacity(scheme == .dark ? 0.16 : 0.04),
-                radius: active ? 10 : 4,
+                radius: active ? AploVisual.focusShadowRadius : AploVisual.hoverShadowRadius,
                 y: active ? 2 : 1
             )
             .animation(reduceMotion || !model.preferences.animationsEnabled ? nil : .easeOut(duration: 0.16), value: active)

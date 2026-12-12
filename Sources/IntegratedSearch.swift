@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 struct PreparedSearchIndex: Sendable {
     let entries: [String: SearchIndexEntry]
@@ -19,10 +20,31 @@ struct PreparedSearchIndex: Sendable {
 
     nonisolated static func prepare(_ apps: [InstalledApp], reusing entries: [String: SearchIndexEntry]) -> PreparedSearchIndex {
         var next: [String: SearchIndexEntry] = [:]
+        var missing = Set<String>()
         for app in apps {
             for name in [app.name] + app.searchAliases {
-                next[name] = entries[name] ?? SearchIndexEntry(displayName: name, prepareTransliteration: true)
+                if let cached = entries[name] { next[name] = cached }
+                else { missing.insert(name) }
             }
+        }
+        // Tokenization is independent per name. Keep warm refreshes and small batches serial.
+        if missing.count < 32 {
+            for name in missing {
+                next[name] = SearchIndexEntry(displayName: name, prepareTransliteration: true)
+            }
+        } else {
+            let names = Array(missing)
+            let batches = OSAllocatedUnfairLock(initialState: [String: SearchIndexEntry]())
+            let workers = min(4, ProcessInfo.processInfo.activeProcessorCount)
+            DispatchQueue.concurrentPerform(iterations: workers) { worker in
+                var batch = [String: SearchIndexEntry]()
+                for index in stride(from: worker, to: names.count, by: workers) {
+                    let name = names[index]
+                    batch[name] = SearchIndexEntry(displayName: name, prepareTransliteration: true)
+                }
+                batches.withLock { [batch] in $0.merge(batch) { current, _ in current } }
+            }
+            next.merge(batches.withLock { $0 }) { current, _ in current }
         }
         let appEntries = Dictionary(apps.map { app in
             (app.id, ([app.name] + app.searchAliases).compactMap { next[$0] })

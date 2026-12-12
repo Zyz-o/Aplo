@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,9 +10,6 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Multi-Layer Atmospheric Shaders + Grid + Film Grain -->
-  <div class="architectural-grid" aria-hidden="true"></div>
-
   <!-- Floating Glass Capsule Navbar -->
   <div class="navbar-wrap">
     <header class="navbar">
@@ -30,7 +27,7 @@
       <div class="nav-actions">
         <button id="langToggle" class="pill-btn" type="button" aria-label="Switch language">EN</button>
         <button id="themeToggle" class="pill-btn" type="button" aria-label="Toggle theme">
-          <span data-zh="浅色" data-en="Light">浅色</span>
+          <span data-zh="深色" data-en="Dark">深色</span>
         </button>
         <a class="pill-btn" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
@@ -51,8 +48,10 @@
           </div>
         </div>
         <figure class="hero-art">
-          <img src="assets/icon-256.webp" width="128" height="128" alt="" />
-          <figcaption><span data-zh="呼出启动台" data-en="Open the launcher">呼出启动台</span><span class="hero-keys"><kbd>⌃ Control</kbd><kbd>⌥ Option</kbd><kbd>Space</kbd></span></figcaption>
+          <a href="#preview" class="product-shot" aria-label="试用 Aplo / Try Aplo">
+            <img src="assets/launcher.png" width="1920" height="1320" alt="Aplo · macOS" fetchpriority="high" />
+          </a>
+          <figcaption><span data-zh="呼出启动台" data-en="Open Aplo">呼出启动台</span> <kbd>⌃ Control</kbd> <kbd>⌥ Option</kbd> <kbd>Space</kbd></figcaption>
         </figure>
       </div>
     </section>
@@ -68,13 +67,22 @@
 
           <div id="launcherSubControls" class="stage-toggles">
             <button id="modeToggleBtn" class="pill-btn" type="button" data-zh="切换全屏" data-en="Full Screen">切换全屏</button>
-            <button id="cmdBadgeBtn" class="pill-btn" type="button" data-zh="按住 ⌘ 快捷角标" data-en="Hold ⌘ Badges">按住 ⌘ 快捷角标</button>
+            <button id="cmdBadgeBtn" aria-pressed="false" class="pill-btn" type="button" data-zh="⌘ 快捷角标" data-en="⌘ Badges">⌘ 快捷角标</button>
             <label class="slider-inline">
               <span data-zh="磨砂透光度" data-en="Glass Blur">磨砂透光度</span>
               <input id="alphaSlider" type="range" min="15" max="88" value="58" />
               <span id="alphaValue" class="version-pill">58%</span>
             </label>
           </div>
+        </div>
+
+        <div class="try-prompts">
+          <span data-zh="试试搜索" data-en="Try a search">试试搜索</span>
+          <button class="prompt-chip" type="button" data-query="bwl" data-zh="bwl → 备忘录" data-en="bwl → Notes">bwl → 备忘录</button>
+          <button class="prompt-chip" type="button" data-query="zd" data-zh="zd → 终端" data-en="zd → Terminal">zd → 终端</button>
+          <button class="prompt-chip" type="button" data-query="= (128 + 64) * 3">(128 + 64) × 3</button>
+          <button class="prompt-chip" type="button" data-query="/sleep">/sleep</button>
+          <button class="prompt-chip" type="button" data-query="" data-zh="清空" data-en="Clear">清空</button>
         </div>
 
         <!-- Glowing Conic Border-Beam Frame + 3D Perspective Stage -->
@@ -119,9 +127,9 @@
                       class="demo-search-input"
                       type="text"
                       autocomplete="off"
-                      data-placeholder-zh="输入 bwl、zd 搜索，或输入 = (128+64)*3、/sleep 实时体验…"
-                      data-placeholder-en="Type bwl, term, = (128+64)*3, or /sleep…"
-                      placeholder="输入 bwl、zd 搜索，或输入 = (128+64)*3、/sleep 实时体验…"
+                      data-placeholder-zh="搜索应用、拼音或算式…"
+                      data-placeholder-en="Search apps or enter a calculation…"
+                      placeholder="搜索应用、拼音或算式…"
                     />
                     <button id="demoClearBtn" class="demo-clear-btn" type="button" aria-label="Clear">✕</button>
                   </div>
@@ -224,13 +232,7 @@
           </div>
         </div>
 
-        <div class="try-prompts">
-          <span data-zh="点击注入指令体验：" data-en="Click to inject live query:">点击注入指令体验：</span>
-          <button class="prompt-chip" type="button" data-query="bwl">bwl → 拼音首字母</button>
-          <button class="prompt-chip" type="button" data-query="= (128 + 64) * 3">= (128 + 64) * 3</button>
-          <button class="prompt-chip" type="button" data-query="/sleep">/sleep 系统指令</button>
-          <button class="prompt-chip" type="button" data-query="">↺ 重置画布</button>
-        </div>
+
       </div>
     </section>
 
@@ -274,14 +276,14 @@
             <div class="bento-visual">
               <div class="fps-telemetry">
                 <div class="fps-hud">
-                  <span>● 120 fps · ProMotion</span>
-                  <span data-zh="峰值 4.1 ms · 掉帧 0" data-en="Peak 4.1 ms · 0 drops">峰值 4.1 ms · 掉帧 0</span>
+                  <span>ProMotion</span>
+                  <span data-zh="帧时间示意" data-en="Illustrative frame times">帧时间示意</span>
                 </div>
                 <div id="fpsBars" class="fps-bars"></div>
               </div>
             </div>
             <div class="bento-copy">
-              <h3 data-zh="120Hz 连续惯性滚动与帧预算隔离" data-en="120Hz Inertial Scrolling & Frame Isolation">120Hz 连续惯性滚动与帧预算隔离</h3>
+              <h3 data-zh="连续滚动或整页翻动" data-en="Scroll freely or page by page">连续滚动或整页翻动</h3>
               <p data-zh="支持左右与上下任意位置停留的原生惯性滚动及整页吸附分页；手势位移直接驱动 GPU 图层合成，滚动期间智能冻结图标重绘与放大计算。" data-en="Horizontal and vertical native momentum scrolling or connected paging. GPU layer translation keeps every gesture frame silky-smooth.">
                 支持左右与上下任意位置停留的原生惯性滚动及整页吸附分页；手势位移直接驱动 GPU 图层合成，滚动期间智能冻结图标重绘与放大计算。
               </p>
@@ -325,7 +327,7 @@
                   <span class="mini-squircle" style="background:linear-gradient(145deg,#38bdf8,#2563eb)"></span>
                   <span class="mini-squircle" style="background:linear-gradient(145deg,#fbbf24,#d97706)"></span>
                   <span class="mini-squircle" style="background:linear-gradient(145deg,#34d399,#059669)"></span>
-                  <span class="mini-squircle" style="background:linear-gradient(145deg,#f472b6,#db2777)"></span>
+                  <span class="mini-squircle" style="background:linear-gradient(145deg,#ee7898,#db2777)"></span>
                 </div>
                 <span class="orbit-chip">⌘Z · 50 Steps</span>
               </div>
@@ -344,17 +346,17 @@
               <div class="palette-lab">
                 <div style="font-size:12px;opacity:0.78;" data-zh="点击色板实时切换全站主题强调色：" data-en="Click a swatch to re-tint the entire page live:">点击色板实时切换全站主题强调色：</div>
                 <div class="swatch-row">
-                  <button class="swatch-btn active" type="button" data-hex="#63d4bf" data-rgb="99, 212, 191">
+                  <button class="swatch-btn" type="button" data-accent="jade">
                     <span class="swatch-dot" style="background:#63d4bf;"></span>
-                    <span data-zh="标准翡翠" data-en="Jade">标准翡翠</span>
+                    <span data-zh="翡翠" data-en="Jade">翡翠</span>
                   </button>
-                  <button class="swatch-btn" type="button" data-hex="#60a5fa" data-rgb="96, 165, 250">
+                  <button class="swatch-btn" type="button" data-accent="blue">
                     <span class="swatch-dot" style="background:#60a5fa;"></span>
-                    <span data-zh="红绿友好" data-en="Ocean">红绿友好</span>
+                    <span data-zh="海蓝" data-en="Ocean">海蓝</span>
                   </button>
-                  <button class="swatch-btn" type="button" data-hex="#f472b6" data-rgb="244, 114, 182">
-                    <span class="swatch-dot" style="background:#f472b6;"></span>
-                    <span data-zh="蓝黄友好" data-en="Coral">蓝黄友好</span>
+                  <button class="swatch-btn active" type="button" data-accent="rose">
+                    <span class="swatch-dot" style="background:#ee7898;"></span>
+                    <span data-zh="玫瑰" data-en="Rose">玫瑰</span>
                   </button>
                 </div>
               </div>

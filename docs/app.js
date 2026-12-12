@@ -375,9 +375,7 @@
       btn.addEventListener("click", () => {
         $$(".swatch-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        const hex = btn.dataset.hex;
-        document.documentElement.style.setProperty("--accent", hex);
-        document.documentElement.style.setProperty("--accent-rgb", btn.dataset.rgb);
+        document.documentElement.dataset.accent = btn.dataset.accent;
       });
     });
 
@@ -447,6 +445,7 @@
     // Command Badges Toggle
     $("#cmdBadgeBtn").addEventListener("click", () => {
       showCmdBadges = !showCmdBadges;
+      $("#cmdBadgeBtn").setAttribute("aria-pressed", String(showCmdBadges));
       $("#cmdBadgeBtn").classList.toggle("active", showCmdBadges);
       $("#demoGrid").classList.toggle("show-cmd", showCmdBadges);
     });
@@ -502,7 +501,7 @@
     });
 
     // Quick Try Prompt Chips
-    $$(".prompt-chip").forEach((chip) => {
+    $$("[data-query]").forEach((chip) => {
       chip.addEventListener("click", () => {
         if (activeTab !== "launcher") {
           document.querySelector('[data-stage-tab="launcher"]').click();
@@ -511,6 +510,9 @@
         selectedCat = "all";
         searchInput.value = chip.dataset.query;
         renderLauncher();
+        searchInput.focus({ preventScroll: true });
+        searchInput.select();
+        $("#preview").scrollIntoView({ block: "start" });
       });
     });
 
