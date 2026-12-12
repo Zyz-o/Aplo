@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aplo — 原生 macOS 应用启动台 | Native macOS Application Launcher</title>
-  <meta name="description" content="Aplo（原名简启）是一款基于 Swift 6、SwiftUI 与 AppKit 打造的原生 macOS 应用启动台。全屏与小面板双布局独立记忆、120Hz 连续惯性滚动、中英拼音首字母秒搜。" />
+  <meta name="description" content="Aplo 是 macOS 原生应用启动台，支持全屏浏览、分类整理和拼音搜索。在线体验小面板，或下载 Apple Silicon 版本。" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/icon-256.png" />
   <link rel="stylesheet" href="styles.css" />
@@ -22,9 +22,9 @@
         <span class="version-pill">v3.17.4</span>
       </a>
       <nav class="nav-links">
-        <a href="#preview" data-zh="实机试玩" data-en="Interactive Stage">实机试玩</a>
-        <a href="#features" data-zh="视觉与工艺" data-en="Craftsmanship">视觉与工艺</a>
-        <a href="#shortcuts" data-zh="键帽操控台" data-en="Keycap Deck">键帽操控台</a>
+        <a href="#preview" data-zh="在线试玩" data-en="Demo">在线试玩</a>
+        <a href="#features" data-zh="功能" data-en="Features">功能</a>
+        <a href="#shortcuts" data-zh="快捷键" data-en="Shortcuts">快捷键</a>
         <a href="#install" data-zh="安装与编译" data-en="Install & Build">安装与编译</a>
       </nav>
       <div class="nav-actions">
@@ -38,48 +38,22 @@
   </div>
 
   <main>
-    <!-- Cinematic Hero -->
-    <section class="hero">
-      <div class="hero-beam" aria-hidden="true"></div>
-      <div class="container">
-        <div class="hero-pedestal">
-          <img class="hero-icon" src="assets/icon-256.webp" alt="Aplo App Icon" />
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <p class="hero-platform">Apple Silicon · macOS 13+</p>
+          <h1 id="hero-title">Aplo</h1>
+          <p class="hero-heading" data-zh="Mac 上的应用启动台" data-en="An app launcher for Mac">Mac 上的应用启动台</p>
+          <p class="hero-subtitle" data-zh="按快捷键呼出小面板，用拼音首字母找到应用。想浏览时，切换到全屏，按分类看看装了什么。" data-en="Bring up the compact panel and search by name or pinyin initials. Switch to full screen to browse your apps by category.">按快捷键呼出小面板，用拼音首字母找到应用。想浏览时，切换到全屏，按分类看看装了什么。</p>
+          <div class="cta-group">
+            <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases"><span aria-hidden="true">↓</span><span data-zh="下载 macOS 版" data-en="Download for macOS">下载 macOS 版</span></a>
+            <a class="btn-glass" href="#preview"><span data-zh="在线试用" data-en="Try the demo">在线试用</span><span aria-hidden="true">↘</span></a>
+          </div>
         </div>
-
-        <div>
-          <span class="eyebrow">
-            <span class="pulse-dot"></span>
-            <span data-zh="macOS 13+ · Apple Silicon 原生架构 · Swift 6 + AppKit" data-en="macOS 13+ · Native Apple Silicon · Swift 6 + AppKit">macOS 13+ · Apple Silicon 原生架构 · Swift 6 + AppKit</span>
-          </span>
-        </div>
-
-        <h1 data-zh="把每一次启动，打磨成指尖直觉" data-en="Native Speed. Sculpted for macOS.">把每一次启动，打磨成指尖直觉</h1>
-
-        <p class="hero-subtitle" data-zh="Aplo（原名「简启」）兼具全屏沉浸启动台与可自由移动缩放的光学毛玻璃小面板。毫秒级中英拼音首字母检索、横纵连续惯性滚动、超椭圆磨砂文件夹与内联算式指令，零后台驻留负担。" data-en="Aplo unites a full-screen spatial launcher with a movable, frosted-glass compact panel. Instant CJK/pinyin search, 120Hz inertial scrolling, squircle folders, inline math, and zero background bloat.">
-          Aplo（原名「简启」）兼具全屏沉浸启动台与可自由移动缩放的光学毛玻璃小面板。毫秒级中英拼音首字母检索、横纵连续惯性滚动、超椭圆磨砂文件夹与内联算式指令，零后台驻留负担。
-        </p>
-
-        <div class="cta-group">
-          <a class="btn-primary" href="https://github.com/Zyz-o/Aplo/releases" target="_blank" rel="noopener noreferrer">
-            <span>↓</span>
-            <span data-zh="下载 macOS 预览版" data-en="Download for macOS">下载 macOS 预览版</span>
-          </a>
-          <a class="btn-glass" href="https://github.com/Zyz-o/Aplo" target="_blank" rel="noopener noreferrer">
-            <span data-zh="浏览 GitHub 仓库" data-en="Explore on GitHub">浏览 GitHub 仓库</span>
-          </a>
-          <button class="btn-glass" type="button" data-copy="git clone https://github.com/Zyz-o/Aplo.git">
-            <span style="color:var(--accent);font-family:ui-monospace,monospace;">$</span>
-            <code>git clone</code>
-            <span data-zh="复制" data-en="Copy">复制</span>
-          </button>
-        </div>
-
-        <div class="hero-metrics">
-          <span><strong>arm64</strong> <span data-zh="纯原生二进制" data-en="Native Binary">纯原生二进制</span></span>
-          <span><strong>120Hz</strong> <span data-zh="ProMotion 帧预算隔离" data-en="Frame-Budget Isolated">ProMotion 帧预算隔离</span></span>
-          <span><strong>0</strong> <span data-zh="隐私权限与静默联网" data-en="Silent Network / Telemetry">隐私权限与静默联网</span></span>
-          <span><strong>GPL-3.0</strong> <span data-zh="100% 开源可审计" data-en="Open Source">100% 开源可审计</span></span>
-        </div>
+        <figure class="hero-art">
+          <img src="assets/icon-256.webp" width="128" height="128" alt="" />
+          <figcaption><span data-zh="呼出启动台" data-en="Open the launcher">呼出启动台</span><span class="hero-keys"><kbd>⌃ Control</kbd><kbd>⌥ Option</kbd><kbd>Space</kbd></span></figcaption>
+        </figure>
       </div>
     </section>
 
@@ -88,8 +62,8 @@
       <div class="container">
         <div class="stage-toolbar">
           <div class="segmented" role="tablist">
-            <button class="seg-btn active" type="button" data-stage-tab="launcher" data-zh="✦ 启动台实机试玩" data-en="✦ Live Launcher">✦ 启动台实机试玩</button>
-            <button class="seg-btn" type="button" data-stage-tab="settings" data-zh="⚙ 分层氛围设置中心" data-en="⚙ Layered Settings">⚙ 分层氛围设置中心</button>
+            <button class="seg-btn active" type="button" data-stage-tab="launcher" data-zh="启动台" data-en="Launcher">启动台</button>
+            <button class="seg-btn" type="button" data-stage-tab="settings" data-zh="设置" data-en="Settings">设置</button>
           </div>
 
           <div id="launcherSubControls" class="stage-toggles">
@@ -265,10 +239,8 @@
       <div class="container">
         <div class="section-header">
           <span class="section-kicker">NATIVE CRAFTSMANSHIP</span>
-          <h2 data-zh="每一处细节，皆有原生视觉与工程支撑" data-en="Every Pixel Backed by Native Engineering">每一处细节，皆有原生视觉与工程支撑</h2>
-          <p data-zh="摒弃臃肿的跨平台壳框架，以纯正 Swift 6、Core Animation 与 AppKit 打造旗舰级桌面质感。" data-en="Zero Electron bloat. Built from the ground up with Swift 6, Core Animation, and AppKit.">
-            摒弃臃肿的跨平台壳框架，以纯正 Swift 6、Core Animation 与 AppKit 打造旗舰级桌面质感。
-          </p>
+          <h2 data-zh="浏览、搜索与整理应用" data-en="Browse, search and organize">浏览、搜索与整理应用</h2>
+          <p data-zh="主界面的自动分类网格会随分类数量调整列数；也可以在设置中指定行列。" data-en="The home grid adapts to the number of categories. You can also set the rows and columns yourself.">主界面的自动分类网格会随分类数量调整列数；也可以在设置中指定行列。</p>
         </div>
 
         <div class="bento-grid">
@@ -290,7 +262,7 @@
               </div>
             </div>
             <div class="bento-copy">
-              <h3 data-zh="全屏与小面板，两套独立空间记忆" data-en="Dual Independent Layouts for Full Screen & Compact">全屏与小面板，两套独立空间记忆</h3>
+              <h3 data-zh="全屏和小面板，各自记住布局" data-en="Dual Independent Layouts for Full Screen & Compact">全屏和小面板，各自记住布局</h3>
               <p data-zh="按 ⌃⌘F 瞬时切换全屏启动台与可自由拖拽缩放的居中小面板。两套模式各自独立保存应用顺序、文件夹、自定义行列密度与自由画布坐标，外接显示器单独记忆位置。" data-en="Toggle instantly with ⌃⌘F. Full Screen and the resizable Compact Panel independently preserve app order, folders, grid density, and per-display placement.">
                 按 ⌃⌘F 瞬时切换全屏启动台与可自由拖拽缩放的居中小面板。两套模式各自独立保存应用顺序、文件夹、自定义行列密度与自由画布坐标，外接显示器单独记忆位置。
               </p>
@@ -423,12 +395,12 @@
       </div>
     </section>
 
-    <!-- Interactive 3D Mechanical Keycap Deck -->
+    <!-- Interactive 3D Mechanical Shortcuts -->
     <section id="shortcuts" class="section" style="padding-top:16px;">
       <div class="container">
         <div class="section-header">
           <span class="section-kicker">TACTILE KEYCAP DECK</span>
-          <h2 data-zh="全键盘肌肉记忆，按一下直接体验" data-en="Built for Keyboard Muscle Memory">全键盘肌肉记忆，按一下直接体验</h2>
+          <h2 data-zh="试试常用快捷键" data-en="Try the keyboard shortcuts">试试常用快捷键</h2>
           <p data-zh="现在直接敲击你键盘上的 Space、F、1、Z、Esc，或点击下方立体键帽感受触发反馈。" data-en="Press Space, F, 1, Z, or Esc on your physical keyboard right now—or click any card below.">
             现在直接敲击你键盘上的 Space、F、1、Z、Esc，或点击下方立体键帽感受触发反馈。
           </p>
@@ -495,9 +467,9 @@
       <div class="container">
         <div class="section-header">
           <span class="section-kicker">GET STARTED</span>
-          <h2 data-zh="即刻安装，或从源码一分钟构建" data-en="Install Ready-to-Run or Build in Seconds">即刻安装，或从源码一分钟构建</h2>
-          <p data-zh="支持搭载 Apple Silicon（M1 / M2 / M3 / M4）且运行 macOS 13 或更高版本的 Mac。" data-en="Designed for Apple Silicon Macs (M1–M4) running macOS 13 Ventura or later.">
-            支持搭载 Apple Silicon（M1 / M2 / M3 / M4）且运行 macOS 13 或更高版本的 Mac。
+          <h2 data-zh="下载与安装" data-en="Download and install">下载与安装</h2>
+          <p data-zh="支持搭载 Apple Silicon且运行 macOS 13 或更高版本的 Mac。" data-en="Designed for Apple Silicon Macs running macOS 13 Ventura or later.">
+            支持搭载 Apple Silicon且运行 macOS 13 或更高版本的 Mac。
           </p>
         </div>
 

@@ -157,6 +157,23 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+  const allApps = APPS.flatMap(item => item.isFolder ? item.children : [item]);
+
+  async function copyText(button, value) {
+    const action = button.onclick;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+    } catch {
+      // Clipboard access may be unavailable or denied by the browser.
+    }
+    if (button.onclick !== action) return;
+    button.textContent = copied
+      ? (lang === "zh" ? "已复制" : "Copied")
+      : (lang === "zh" ? "复制失败" : "Copy failed");
+  }
+
   function renderLauncher() {
     const queryInput = $("#demoSearchInput");
     const clearBtn = $("#demoClearBtn");
@@ -182,10 +199,7 @@
       $("#demoInlineSub").textContent = lang === "zh" ? "回车或点击右侧按钮拷贝结果" : "Press Return or click Copy";
       const copyBtn = $("#demoInlineAction");
       copyBtn.textContent = lang === "zh" ? "拷贝结果" : "Copy";
-      copyBtn.onclick = () => {
-        navigator.clipboard?.writeText(mathVal);
-        copyBtn.textContent = lang === "zh" ? "✓ 已拷贝" : "✓ Copied";
-      };
+      copyBtn.onclick = () => copyText(copyBtn, mathVal);
     } else if (cmdKey) {
       const cmd = COMMANDS[cmdKey];
       inlineCard.style.display = "flex";
@@ -208,7 +222,14 @@
       backBtn.style.display = "none";
     }
 
-    const allApps = APPS.flatMap((item) => (item.isFolder ? item.children : [item]));
+    const grid = $("#demoGrid");
+    grid.replaceChildren();
+    const hasInlineResult = mathVal !== null || Boolean(cmdKey);
+    gridWrap.hidden = hasInlineResult;
+    if (hasInlineResult) {
+      $("#demoAppCount").textContent = "";
+      return;
+    }
     let items = [];
 
     if (raw) {
@@ -216,7 +237,7 @@
       const matched = allApps.filter((a) =>
         a.zh.toLowerCase().includes(q) || a.en.toLowerCase().includes(q) || a.py.includes(q)
       );
-      if (matched.length > 0 && mathVal === null && !cmdKey) {
+      if (matched.length > 0) {
         chipsBar.style.display = "flex";
         renderCategoryChips(matched);
       }
@@ -228,19 +249,24 @@
     }
 
     gridWrap.className = activeFolder ? "demo-folder-drawer" : "";
-    const grid = $("#demoGrid");
     grid.className = `demo-grid${showCmdBadges ? " show-cmd" : ""}`;
-    grid.innerHTML = "";
+
 
     if (items.length === 0) {
       grid.style.display = "block";
-      grid.innerHTML = `<div style="text-align:center;padding:38px 12px;opacity:0.82;font-size:13.5px;">${
-        lang === "zh" ? "没有匹配的应用 · 试试输入 bwl、zd、= (128+64)*3 或 /sleep" : "No matching apps · Try bwl, term, = (128+64)*3 or /sleep"
-      }</div>`;
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "pill-btn";
+      reset.textContent = lang === "zh" ? "清空搜索" : "Clear search";
+      reset.onclick = () => $("#demoClearBtn").click();
+      const message = document.createElement("p");
+      message.textContent = lang === "zh" ? "没有匹配的应用" : "No matching apps";
+      grid.append(message, reset);
     } else {
       grid.style.display = "grid";
       items.forEach((item, idx) => {
-        const tile = document.createElement("div");
+        const tile = document.createElement("button");
+        tile.type = "button";
         tile.className = "demo-tile";
         const badgeHtml = idx < 9 ? `<span class="cmd-badge">⌘${idx + 1}</span>` : "";
 
@@ -279,7 +305,8 @@
       });
     }
 
-    $("#demoAppCount").textContent = lang === "zh" ? `${allApps.length} 个应用 · 连续惯性滚动` : `${allApps.length} apps · Inertial Scroll`;
+    const count = raw || activeFolder ? items.length : allApps.length;
+    $("#demoAppCount").textContent = lang === "zh" ? `${count} 个应用` : `${count} ${count === 1 ? "app" : "apps"}`;
   }
 
   function renderCategoryChips(matched) {
@@ -380,9 +407,10 @@
     themeBtn.addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", next);
-      themeBtn.querySelector("span").textContent = next === "light"
-        ? (lang === "zh" ? "深色" : "Dark")
-        : (lang === "zh" ? "浅色" : "Light");
+      const label = themeBtn.querySelector("span");
+      label.dataset.zh = next === "light" ? "深色" : "浅色";
+      label.dataset.en = next === "light" ? "Dark" : "Light";
+      label.textContent = label.dataset[lang];
     });
 
     // Language Toggle
@@ -434,6 +462,17 @@
 
     // Search Input & Clear
     const searchInput = $("#demoSearchInput");
+    searchInput.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.key === "Enter" && calculate(searchInput.value) !== null) {
+        event.preventDefault();
+        $("#demoInlineAction").click();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        if (searchInput.value) $("#demoClearBtn").click();
+        else if (openFolderId) $("#demoBackBtn").click();
+      }
+    });
     searchInput.addEventListener("input", () => {
       selectedCat = "all";
       renderLauncher();
@@ -477,11 +516,13 @@
 
     // Copy Terminal Commands
     $$("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        navigator.clipboard?.writeText(btn.dataset.copy);
-        const old = btn.textContent;
-        btn.textContent = lang === "zh" ? "✓ 已复制" : "✓ Copied";
-        setTimeout(() => { btn.textContent = old; }, 1600);
+      let resetTimer;
+      btn.addEventListener("click", async () => {
+        clearTimeout(resetTimer);
+        btn.disabled = true;
+        await copyText(btn, btn.dataset.copy);
+        btn.disabled = false;
+        resetTimer = setTimeout(() => { btn.textContent = btn.dataset[lang]; }, 1600);
       });
     });
 
