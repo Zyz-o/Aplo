@@ -1,4 +1,6 @@
-# 本机 LaunchNext 偏好参考
+# Aplo 3.2 的 LaunchNext 偏好参考记录
+
+以下内容记录当时的音效适配。当前实现见 [LauncherSounds.swift](Sources/LauncherSounds.swift)。
 
 读取已安装 LaunchNext.app 的 Info.plist，确认偏好域为 com.roversx.launchnext。仅核对与本次需求相关的偏好，未修改该域或 Data.store。
 

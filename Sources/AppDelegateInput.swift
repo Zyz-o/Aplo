@@ -97,7 +97,12 @@ extension AppDelegate {
             }
             if Int(event.keyCode) == kVK_Space, !self.model.searchExpanded {
                 if self.model.multiSelectionActive, let item = self.model.selectedItem { self.model.toggleItemSelection(item) }
-                else { self.model.inspectSelection() }
+                else {
+                    let hovered = self.model.keyboardSelectionActive ? nil : DockMagnificationController.shared.applicationID(
+                        at: self.panel.mouseLocationOutsideOfEventStream, in: self.panel,
+                        tileWidth: self.model.tileWidth, labelHeight: self.model.preferences.labelHeight)
+                    self.model.inspectSelection(hoveredAppID: hovered)
+                }
                 return nil
             }
             switch Int(event.keyCode) {

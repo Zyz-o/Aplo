@@ -788,7 +788,7 @@ struct SettingsView: View {
             aboutHeroCard
             card("软件更新", icon: "arrow.down.circle") { UpdateCheckView(model: model, version: version) }
             card("开源与许可", icon: "curlybraces") {
-                note("搜索模块来自 LaunchNext，采用 GPL 第 3 版许可。对应源码随本版本提供。")
+                note("Aplo 采用 GPL 第 3 版许可，随附本版本源码和第三方声明。")
                 HStack(alignment: .center, spacing: 10) {
                     Button {
                         openLicenseFile()
@@ -1052,7 +1052,7 @@ struct SettingsView: View {
     }
 
     private func soundRow(_ title: String, key: WritableKeyPath<LauncherPreferences, String>) -> some View {
-        let soundOptions: [(String, String)] = [("", model.text("无"))] + SoundManager.systemSoundOptions.map { ($0.id, $0.displayName) }
+        let soundOptions: [(String, String)] = [("", model.text("无"))] + LauncherSounds.options.map { ($0.name, $0.name) }
         return SettingsFormRow(model.text(title)) {
             HStack(alignment: .center, spacing: 8) {
                 SettingsMenuPicker(
@@ -1064,7 +1064,7 @@ struct SettingsView: View {
                     maxWidth: 160
                 )
                 Button {
-                    SoundManager.shared.preview(systemSoundNamed: model.preferences[keyPath: key])
+                    model.playSound(.preview(model.preferences[keyPath: key]))
                 } label: {
                     HStack(alignment: .center, spacing: 4) {
                         Image(systemName: "play.fill").font(.system(size: 9.5))

@@ -192,7 +192,7 @@ extension AppDelegate {
                 panel.animator().alphaValue = 1
             }
         }
-        if !wasVisible { SoundManager.shared.play(.launchpadOpen) }
+        if !wasVisible { model.playSound(.open) }
         NSApp.activate(ignoringOtherApps: true)
         updatePresentation()
         model.focusGeneration += 1
@@ -204,7 +204,7 @@ extension AppDelegate {
         resetPageMotion()
         let wasVisible = panel.isVisible && !closingPanel
         saveCompactPosition()
-        if wasVisible { SoundManager.shared.play(.launchpadClose) }
+        if wasVisible { model.playSound(.close) }
         restorePresentation()
         if restorePrevious, let previousApplication, previousApplication.bundleIdentifier != Bundle.main.bundleIdentifier {
             previousApplication.activate()

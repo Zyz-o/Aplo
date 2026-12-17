@@ -184,7 +184,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func configureActions() {
-        SoundManager.shared.bind(appStore: model)
         model.onSystemCommand = { [weak self] command in self?.confirmSystemCommand(command) }
         model.onChooseUninstaller = { [weak self] in self?.chooseUninstaller() }
         model.onTrashApplication = { [weak self] app in self?.confirmTrashApplication(app) }
@@ -196,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.onRestoreHistory = { [weak self] url in self?.startImport(url, legacy: false) }
         model.onNavigate = { [weak self] in
             guard let self, self.panel.isVisible, !self.model.showingSettings, !self.model.isSearching else { return }
-            SoundManager.shared.play(.navigation)
+            self.model.playSound(.navigation)
         }
         model.onSettingsVisibilityChanged = { [weak self] in
             self?.updateSettingsWindow()

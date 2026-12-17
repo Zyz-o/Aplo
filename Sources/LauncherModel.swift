@@ -132,7 +132,6 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var layout: LauncherLayout { didSet { cachedContainerItems = nil; cachedBrowsingLayout = nil } }
     @Published private(set) var pageIndex = 0 { didSet { if oldValue != pageIndex { onNavigate?() } } }
     @Published private(set) var openFolderID: String? { didSet { cachedContainerItems = nil; selectedItemIDs = []; pageMotion.axis = navigationDirection == .vertical ? .vertical : .horizontal } }
-    var hoveredAppID: String?
     @Published var inspectingApp: InstalledApp?
     var onSystemCommand: ((SystemCommand) -> Void)?
     var onChooseUninstaller: (() -> Void)?
@@ -147,7 +146,7 @@ final class LauncherModel: ObservableObject {
         case .command(let command): onSystemCommand?(command)
         }
     }
-    func inspectSelection() {
+    func inspectSelection(hoveredAppID: String?) {
         guard draggingID == nil, !editing else { return }
         inspectingApp = (!keyboardSelectionActive ? hoveredAppID.flatMap { app(for: $0) } : nil) ?? selectedApp
     }
@@ -224,6 +223,10 @@ final class LauncherModel: ObservableObject {
     private var pendingPreferencesSave: Task<Void, Never>?
     private var preferencesDirty = false
     private let searchIndex = IntegratedSearch()
+    private let sounds = LauncherSounds()
+    func playSound(_ event: LauncherSounds.Event) {
+        sounds.play(event, preferences: preferences)
+    }
     private let catalog: AppCatalog
     let store: LayoutStore
     private let iconProvider = IconProvider()

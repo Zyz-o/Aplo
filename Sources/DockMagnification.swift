@@ -106,6 +106,22 @@ import QuartzCore
         if let target { target.setScale(targetScale) }
     }
 
+    // Resolve the tile only when Space is pressed, including the label below its icon.
+    func applicationID(at point: NSPoint, in window: NSWindow, tileWidth: CGFloat, labelHeight: CGFloat) -> String? {
+        for entry in entries.values {
+            guard let view = entry.view, view.window === window, let id = view.applicationID,
+                  !view.isHiddenOrHasHiddenAncestor else { continue }
+            let icon = view.convert(view.bounds, to: nil)
+            let tile = CGRect(x: icon.midX - tileWidth / 2, y: icon.minY - labelHeight - 8,
+                              width: tileWidth, height: icon.height + labelHeight + 18)
+            guard tile.contains(point) else { continue }
+            if let clip = view.enclosingScrollView?.contentView,
+               !clip.visibleRect.contains(clip.convert(point, from: nil)) { continue }
+            return id
+        }
+        return nil
+    }
+
     func sourceFrame(appID: String, in window: NSWindow) -> CGRect? {
         guard let content = window.contentView else { return nil }
         return entries.values.compactMap(\.view).first {
@@ -126,8 +142,10 @@ class MagnificationIconView: NSView {
     /// made the wobble restart with a new rhythm whenever tiles were rebuilt after a
     /// drop, which read as a sudden shake.
     var wiggleSeed = ""
+    private var wiggling = false
     func setWiggling(_ value: Bool) {
-        guard let layer else { return }
+        guard wiggling != value, let layer else { return }
+        wiggling = value
         if !value { layer.removeAnimation(forKey: "aplo.editWiggle"); return }
         guard layer.animation(forKey: "aplo.editWiggle") == nil else { return }
         let animation = CAKeyframeAnimation(keyPath: "transform.rotation.z")
@@ -167,23 +185,25 @@ class MagnificationIconView: NSView {
 }
 final class MagnificationHost<Content: View>: MagnificationIconView {
     var identity: IconRenderIdentity?
-    private let imageView = NSImageView()
+    private var bitmap: CGImage?
     private var hosting: NSHostingView<Content>?
     init() {
         super.init(frame: .zero)
         wantsLayer = true; layer?.masksToBounds = false
-        imageView.imageScaling = .scaleProportionallyUpOrDown
-        imageView.wantsLayer = true
-        imageView.isEditable = false
-        addSubview(imageView)
+        layer?.contentsGravity = .resizeAspect
     }
     required init?(coder: NSCoder) { nil }
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() { layer?.contents = bitmap }
+
     func updateContent(image: NSImage?, content: () -> Content) {
-        if let image {
+        // IconRaster already produced a bitmap at the target display scale.
+        // Use this layer directly rather than laying out another view per app.
+        bitmap = image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        needsDisplay = true
+        if bitmap != nil {
             hosting?.isHidden = true
-            imageView.isHidden = false; imageView.image = image
         } else {
-            imageView.isHidden = true
             if let hosting { hosting.rootView = content(); hosting.isHidden = false }
             else {
                 let view = NSHostingView(rootView: content())
@@ -192,7 +212,7 @@ final class MagnificationHost<Content: View>: MagnificationIconView {
             }
         }
     }
-    override func layout() { super.layout(); imageView.frame = bounds; hosting?.frame = bounds }
+    override func layout() { super.layout(); hosting?.frame = bounds }
 }
 struct IconRenderIdentity: Equatable {
     let item: LayoutItem

@@ -36,7 +36,7 @@ struct LauncherTile: View, Equatable {
     init(model: LauncherModel, item: LayoutItem, index: Int, selected: Bool, action: @escaping () -> Void) {
         self.model = model; self.item = item; self.index = index; self.selected = selected; self.keyboardSelected = selected && model.keyboardSelectionActive; self.action = action
         self.displayName = model.name(for: item)
-        self.accessibilityName = model.text((item.kind == .folder ? "打开文件夹 " : "打开 ") + displayName)
+        self.accessibilityName = model.text(item.kind == .folder ? "打开文件夹 " : "打开 ") + displayName
         self.editing = model.editing; self.draggingID = model.draggingID
         self.wigglesInEditMode = model.editing && model.organizesExplicitly && model.preferences.organizeWiggleEnabled
         self.freePlacement = model.usesFreePlacement; self.continuous = model.isContinuousScrolling
@@ -96,17 +96,18 @@ struct LauncherTile: View, Equatable {
         guard item.kind == .app, previewChildren == nil, let id = item.appID, let app = model.app(for: id) else { return nil }
         return model.icon(for: app, notifying: dragFeedback)
     }
-    private var iconIdentity: IconRenderIdentity {
-        let ids = previewChildren ?? (item.kind == .folder ? item.children : [item.appID].compactMap { $0 })
-        // One pass over the children: resolve the app and read the cached bitmap pointer
-        // without scheduling raster work on each SwiftUI diff pass.
+    private func iconIdentity(_ image: NSImage?) -> IconRenderIdentity {
+        let preview = previewChildren
         var images: [ObjectIdentifier] = []
-        images.reserveCapacity(min(ids.count, 9))
-        for id in ids.prefix(9) {
-            guard let app = model.app(for: id) else { continue }
-            images.append(model.cachedIconIdentity(for: app))
+        if let image {
+            images.append(ObjectIdentifier(image))
+        } else {
+            for id in (preview ?? item.children).prefix(9) {
+                guard let app = model.app(for: id) else { continue }
+                images.append(model.cachedIconIdentity(for: app))
+            }
         }
-        return IconRenderIdentity(item: item, children: previewChildren,
+        return IconRenderIdentity(item: item, children: preview,
                                   images: images,
                                   size: iconSize, colorVision: appearance.vision,
                                   badgePoints: 8 * appearance.textScale / 100, dark: colorScheme == .dark)
@@ -115,11 +116,11 @@ struct LauncherTile: View, Equatable {
         // Read the preference bundle once instead of copying the whole struct for every
         // modifier below; this body runs for every visible tile on every scroll frame.
         let p = appearance
-        let continuous = model.isContinuousScrolling
+        let image = nativeIcon
         let dragging = model.draggingID
         return Button(action: action) {
             VStack(spacing: 4) {
-                DockMagnifiedIcon(identity: iconIdentity, image: nativeIcon, enabled: p.magnify && !model.editing && dragging == nil && !reduceMotion,
+                DockMagnifiedIcon(identity: iconIdentity(image), image: image, enabled: p.magnify && !model.editing && dragging == nil && !reduceMotion,
                                   animated: p.animate && !reduceMotion,
                                   wiggling: wigglesInEditMode && draggingID == nil && p.animate && !reduceMotion) {
                 Group {
@@ -195,6 +196,7 @@ struct LauncherTile: View, Equatable {
                 }
                 }
                 }.frame(width: iconSize, height: iconSize)
+                    .allowsHitTesting(false)
                     .opacity(dragging == item.id && !model.usesFreePlacement ? 0.25 : 1)
                 Text(displayName).font(model.applicationLabelFont)
                     .foregroundStyle(model.applicationLabelColor)
@@ -210,14 +212,9 @@ struct LauncherTile: View, Equatable {
             .contentShape(Rectangle())
         }
         .zIndex(hovered ? 1 : 0)
-        .buttonStyle(LauncherPressStyle(animated: p.animate && !reduceMotion, externallyPressed: dragFeedback.isPressed)).onHover { if dragging == nil && !model.editing {
-            hovered = $0
-            if $0 { model.hoveredAppID = item.appID }
-            else if model.hoveredAppID == item.appID { model.hoveredAppID = nil }
-        } }
-        // The label already shows the name, so a tooltip only adds an AppKit tracking
-        // area per tile. Keep it solely for the name-hidden mode where it still helps.
-        .help(p.showNames ? "" : displayName)
+        .buttonStyle(LauncherPressStyle(animated: p.animate && !reduceMotion, externallyPressed: dragFeedback.isPressed))
+        .modifier(TilePointerFeedback(continuous: continuous, hovered: $hovered,
+                                      tooltip: p.showNames ? nil : displayName))
         .animation(reduceMotion || continuous || !p.animate || dragging != nil ? nil : .easeOut(duration: 0.12), value: hovered)
         .overlay {
             if let indicator = dragFeedback.indicator {
@@ -283,11 +280,28 @@ struct LauncherTile: View, Equatable {
     private var tileShadow: Color {
         guard appearance.animate, !reduceMotion else { return .clear }
         if keyboardSelected { return model.accentColor.opacity(0.30) }
-        if hovered && !model.isContinuousScrolling && model.draggingID == nil { return .black.opacity(0.16) }
+        if hovered && !continuous && !editing && draggingID == nil { return .black.opacity(0.16) }
         return .clear
     }
     private var tileShadowRadius: CGFloat {
         keyboardSelected ? AploVisual.focusShadowRadius : AploVisual.hoverShadowRadius
+    }
+}
+
+// Continuous scrolling uses the native magnification controller. Registering another
+// SwiftUI hover handler per tile makes every scroll step hit-test the whole grid.
+private struct TilePointerFeedback: ViewModifier {
+    let continuous: Bool
+    @Binding var hovered: Bool
+    let tooltip: String?
+
+    func body(content: Content) -> some View {
+        let tile = Group {
+            if continuous { content }
+            else { content.onHover { hovered = $0 } }
+        }
+        if let tooltip { tile.help(tooltip) }
+        else { tile }
     }
 }
 

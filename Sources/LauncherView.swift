@@ -106,13 +106,15 @@ struct LauncherView: View {
         .environment(\.locale, Locale(identifier: model.preferences.language.localeIdentifier))
     }
 
+    private var inlineFullscreenSearch: Bool {
+        model.isFullscreen && model.openFolderID == nil && model.gridWidth >= 640
+    }
+
     private var launcherContent: some View {
         VStack(spacing: 0) {
             header.frame(maxWidth: model.gridWidth).padding(.bottom, model.isFullscreen ? 10 : 4)
-            if model.isFullscreen || model.openFolderID != nil {
-                search.frame(maxWidth: 390).padding(.bottom, 12)
-                    .opacity(model.editing ? 0.45 : 1)
-                    .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
+            if model.openFolderID != nil || (model.isFullscreen && !inlineFullscreenSearch) {
+                browsingSearch.frame(maxWidth: 390).padding(.bottom, 12)
             }
             if model.preferences.toolbarPosition == .top { toolbar.padding(.bottom, 12) }
             MessageBanner(model: model).frame(maxWidth: model.gridWidth)
@@ -351,18 +353,26 @@ struct LauncherView: View {
         let columns = model.columnCount
         let count = items.count
         let rowCount = (count + columns - 1) / columns
-        return LazyVStack(alignment: .leading, spacing: LauncherGeometry.gridSpacing) {
-            ForEach(0..<rowCount, id: \.self) { row in
-                let start = row * columns
-                let end = min(count, start + columns)
-                HStack(spacing: LauncherGeometry.gridSpacing) {
-                    ForEach(start..<end, id: \.self) { index in
-                        tile(items[index], index: index)
-                            .frame(width: model.tileWidth, height: tileHeight)
-                    }
+        let tileWidth = model.tileWidth
+        let rows = ForEach(0..<rowCount, id: \.self) { row in
+            let start = row * columns
+            let end = min(count, start + columns)
+            HStack(spacing: LauncherGeometry.gridSpacing) {
+                ForEach(start..<end, id: \.self) { index in
+                    tile(items[index], index: index)
+                        .frame(width: tileWidth, height: tileHeight)
                 }
-                .frame(height: tileHeight)
-                .id("row:" + items[start].id)
+            }
+            .frame(height: tileHeight)
+            .id("row:" + items[start].id)
+        }
+        return Group {
+            // Keep small grids mounted across scrolls. Bound both the view count and
+            // the number of rows so tall lists still load only the visible portion.
+            if LauncherGeometry.keepsRowsMounted(itemCount: count, rowCount: rowCount) {
+                VStack(alignment: .leading, spacing: LauncherGeometry.gridSpacing) { rows }
+            } else {
+                LazyVStack(alignment: .leading, spacing: LauncherGeometry.gridSpacing) { rows }
             }
         }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.vertical, 4)
     }
@@ -502,9 +512,18 @@ struct LauncherView: View {
         }
     }
 
+    private var brandTitle: some View {
+        Text("Aplo")
+            .font(.system(size: model.preferences.brandNamePoints, weight: .semibold))
+            .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
+            .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 2, y: 1)
+            .allowsHitTesting(false)
+    }
+
     private var header: some View {
         ZStack {
             WindowDragHandle(enabled: !model.isFullscreen)
+                .help(model.text("拖动顶部移动窗口"))
             if let folder = model.openFolder, !model.isSearching {
                 HStack(alignment: .center, spacing: 6) {
                     if model.renamingFolderID != nil {
@@ -527,14 +546,12 @@ struct LauncherView: View {
                         .accessibilityLabel(model.text(model.preferences.automaticCategories ? "分类名称" : "重命名文件夹"))
                     }
                 }.frame(maxWidth: 320)
+            } else if inlineFullscreenSearch {
+                browsingSearch.frame(width: min(440, model.gridWidth - 240))
             } else if !model.isFullscreen && model.openFolderID == nil && !model.editing {
                 search.frame(width: min(360, max(140, model.gridWidth - 200)))
             } else {
-                Text("Aplo").font(.system(size: model.preferences.brandNamePoints, weight: .semibold))
-                    .padding(.horizontal, clearBackdrop ? 7 : 0)
-                    .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
-                    .shadow(color: clearBackdrop ? .black.opacity(0.75) : .clear, radius: 2, y: 1)
-                    .allowsHitTesting(false)
+                brandTitle.padding(.horizontal, clearBackdrop ? 7 : 0)
             }
             HStack(alignment: .center) {
                 if model.openFolder != nil && !model.isSearching {
@@ -549,7 +566,9 @@ struct LauncherView: View {
                     .foregroundStyle(clearBackdrop ? Color.white : Color.primary)
                     .accessibilityLabel(model.text("返回全部应用"))
                 }
-                if !model.isFullscreen && showsRecentApps {
+                if inlineFullscreenSearch {
+                    brandTitle
+                } else if !model.isFullscreen && showsRecentApps {
                     Text(model.text("最近使用"))
                         .font(.system(size: model.preferences.textPoints(12), weight: .medium))
                         .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
@@ -579,8 +598,13 @@ struct LauncherView: View {
                 }
                 .foregroundStyle(clearBackdrop ? Color.white : Color.secondary)
             }.frame(maxHeight: .infinity, alignment: .center)
-        }.frame(height: max(44, model.preferences.brandNamePoints * 1.3 + 8))
-            .help(model.isFullscreen ? model.text("切换小面板") : model.text("拖动顶部移动窗口"))
+        }.frame(height: max(44, model.preferences.brandNamePoints * 1.3 + 8,
+                            inlineFullscreenSearch ? model.preferences.textPoints(24) + 16 : 0))
+    }
+
+    private var browsingSearch: some View {
+        search.opacity(model.editing ? 0.45 : 1)
+            .allowsHitTesting(!model.editing).accessibilityHidden(model.editing)
     }
 
     private var search: some View {
@@ -709,7 +733,7 @@ struct LauncherView: View {
                     .padding(4).allowsHitTesting(false)
             }
         }
-        .modifier(TileDropModifier(model: model, target: item, width: model.tileWidth, enabled: interactive))
+        .modifier(TileDropModifier(model: model, target: item, width: model.tileWidth, enabled: interactive && model.canBeginIconDrag))
         .modifier(TileContextMenuModifier(model: model, item: item, enabled: interactive))
     }
 

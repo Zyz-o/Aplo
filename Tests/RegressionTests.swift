@@ -16,6 +16,85 @@ import SwiftUI
     func testClassification() async throws { try ClassificationTests.main() }
     func testPageMotion() async { PageMotionTests.main() }
 
+    func testContinuousGridBounds() {
+        XCTAssertTrue(LauncherGeometry.keepsRowsMounted(itemCount: 105, rowCount: 10))
+        XCTAssertTrue(LauncherGeometry.keepsRowsMounted(itemCount: 105, rowCount: 18))
+        XCTAssertFalse(LauncherGeometry.keepsRowsMounted(itemCount: 105, rowCount: 35))
+        XCTAssertFalse(LauncherGeometry.keepsRowsMounted(itemCount: 240, rowCount: 10))
+    }
+
+    func testInspectUnderPointerHonorsLabelsAndClipping() {
+        _ = NSApplication.shared
+        let frame = NSRect(x: 0, y: 0, width: 320, height: 300)
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 100, width: 300, height: 180))
+        let document = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 600))
+        window.contentView?.addSubview(scroll)
+        scroll.documentView = document
+        let icon = MagnificationIconView(frame: NSRect(x: 30, y: 60, width: 64, height: 64))
+        icon.applicationID = "test.app"
+        document.addSubview(icon)
+        func app(at point: NSPoint) -> String? {
+            DockMagnificationController.shared.applicationID(at: point, in: window, tileWidth: 120, labelHeight: 34)
+        }
+        scroll.contentView.scroll(to: .zero)
+        let rect = icon.convert(icon.bounds, to: nil)
+        XCTAssertEqual(app(at: NSPoint(x: rect.midX, y: rect.midY)), "test.app")
+        XCTAssertEqual(app(at: NSPoint(x: rect.midX, y: rect.minY - 12)), "test.app")
+        XCTAssertNil(app(at: NSPoint(x: rect.midX + 70, y: rect.midY)))
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: 130))
+        let clipped = icon.convert(icon.bounds, to: nil)
+        XCTAssertNil(app(at: NSPoint(x: clipped.midX, y: clipped.midY)))
+    }
+
+    func testSoundChoicesAndNavigationThrottle() async throws {
+        var settings = LauncherPreferences()
+        settings.soundEffectsEnabled = false
+        settings.soundVolume = 0.25
+        for name in [settings.soundOpen, settings.soundClose, settings.soundNavigation] {
+            let option = try XCTUnwrap(LauncherSounds.options.first { $0.name == name })
+            XCTAssertNotNil(NSSound(contentsOf: option.url, byReference: true))
+        }
+
+        var played: [String] = []
+        var success = true
+        let sounds = LauncherSounds { url, volume in
+            XCTAssertEqual(volume, 0.25)
+            played.append(url.deletingPathExtension().lastPathComponent)
+            return success
+        }
+        let start = ContinuousClock.now
+        func send(_ event: LauncherSounds.Event, _ ms: Int = 0) {
+            sounds.play(event, preferences: settings, at: start.advanced(by: .milliseconds(ms)))
+        }
+        send(.open)
+        send(.navigation)
+        send(.preview(""))
+        send(.preview("unknown"))
+        XCTAssertTrue(played.isEmpty)
+        send(.preview(settings.soundClose))
+        XCTAssertEqual(played, [settings.soundClose])
+
+        settings.soundEffectsEnabled = true
+        played.removeAll()
+        success = false
+        send(.navigation)
+        success = true
+        send(.navigation, 1)
+        send(.open, 2)
+        send(.close, 3)
+        send(.navigation, 50)
+        send(.navigation, 51)
+        XCTAssertEqual(played, [settings.soundNavigation, settings.soundNavigation,
+                                settings.soundOpen, settings.soundClose, settings.soundNavigation])
+        settings.soundVolume = 0
+        send(.preview(settings.soundOpen))
+        send(.open)
+        XCTAssertEqual(played.count, 5)
+    }
+
     private func fixture() -> (LauncherModel, UserDefaults, () -> Void) {
         let domain = "local.aplo.performance-tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: domain)!

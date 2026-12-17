@@ -78,7 +78,9 @@ enum LauncherLanguage: String, Codable, CaseIterable {
     case system, chinese, traditional, english
     var title: String { switch self { case .system: return "跟随系统"; case .chinese: return "简体中文"; case .traditional: return "繁體中文"; case .english: return "English" } }
     var usesTraditionalChinese: Bool {
-        self == .traditional || (self == .system && ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"].contains(where: { (Locale.preferredLanguages.first ?? "").hasPrefix($0) }))
+        guard self == .system else { return self == .traditional }
+        guard let primary = Locale.preferredLanguages.first else { return false }
+        return ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"].contains { primary.hasPrefix($0) }
     }
     var localeIdentifier: String { isEnglish ? "en" : usesTraditionalChinese ? "zh-Hant" : "zh-Hans" }
     var isEnglish: Bool { self == .english || (self == .system && !(Locale.preferredLanguages.first ?? "en").hasPrefix("zh")) }
@@ -325,6 +327,9 @@ enum LauncherGeometry {
     }
     static func contentInset(fullscreen: Bool) -> CGFloat { fullscreen ? 32 : 24 }
     static let gridSpacing: CGFloat = 8
+    static func keepsRowsMounted(itemCount: Int, rowCount: Int) -> Bool {
+        itemCount <= 128 && rowCount <= 20
+    }
     static func gridWidth(displayWidth: CGFloat, fullscreen: Bool) -> CGFloat {
         max(1, fullscreen ? displayWidth - 2 * contentInset(fullscreen: true) : min(displayWidth - 2 * contentInset(fullscreen: false), 768))
     }

@@ -1,4 +1,6 @@
-# 当前集成状态：Aplo 3.0
+# Aplo 3.0 集成记录
+
+以下内容记录旧版实现。当前版本已替换当时引入的搜索和音效源码，详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
 
 自 3.0 起，已将 LaunchNext 的 FuzzyMatcher.swift、SearchIndexEntry.swift、CJKTransliterator.swift 原样复制到 Sources/Vendor/LaunchNextSearch，直接参与编译，并由 IntegratedSearch 接入 LauncherModel。支持拼音、首字母、英文缩写与不连续字母搜索。来源、版本、许可与源码交付见 THIRD_PARTY_NOTICES.md。
 

@@ -436,7 +436,7 @@ enum AppStrings {
         "左右与上下均支持任意位置停留，分页模式独立保留。": "Both axes support arbitrary scroll positions; paged navigation remains available.",
         "保留两个方向的整页衔接，完善模式切换和原布局兼容。": "Keeps connected pages in both directions and improves mode switching and layout compatibility.",
         "搜索、整理，快速启动应用。": "Find, organize and launch your apps.",
-        "搜索模块来自 LaunchNext，采用 GPL 第 3 版许可。对应源码随本版本提供。": "Search modules are adapted from LaunchNext under GPLv3. Corresponding source is included with this version.",
+        "Aplo 采用 GPL 第 3 版许可，随附本版本源码和第三方声明。": "Aplo is licensed under GPLv3. This version includes its source code and third-party notices.",
         "方向键选择 · 回车打开 · Tab / Shift＋Tab 跳转一组应用": "Arrow keys to select · Return to open · Tab / Shift+Tab moves a group of apps",
         "方向键选择 · 回车打开 · Tab / Shift＋Tab 翻页": "Arrow keys to select · Return to open · Tab / Shift+Tab changes pages",
         "⌃⌘F 切换显示方式 · Esc 逐层返回或收起": "⌃⌘F changes display mode · Esc goes back or hides the launcher",
