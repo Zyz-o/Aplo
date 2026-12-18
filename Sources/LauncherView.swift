@@ -315,30 +315,49 @@ struct LauncherView: View {
 
     private var continuousContent: some View {
         GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                let vertical = model.navigationDirection == .vertical
-                let tileHeight = model.displayedIconSize + model.preferences.labelHeight + 18
-                let rows = model.fittedRows(height: geometry.size.height, tileHeight: tileHeight)
-                ScrollView(vertical ? .vertical : .horizontal) {
-                    if vertical {
-                        verticalSections(tileHeight: tileHeight)
-                            .frame(minHeight: geometry.size.height, alignment: model.openFolderID == nil && !model.isSearching ? .center : .top)
-                    } else {
-                        horizontalGrid(tileHeight: tileHeight, rows: rows)
-                            .frame(minWidth: geometry.size.width, alignment: model.openFolderID == nil && !model.isSearching ? .center : .leading)
+            let vertical = model.navigationDirection == .vertical
+            let tileHeight = model.displayedIconSize + model.preferences.labelHeight + 18
+            let rows = model.fittedRows(height: geometry.size.height, tileHeight: tileHeight)
+            let count = model.containerItems.count
+            let columns = model.columnCount
+            let rowCount = (count + columns - 1) / columns
+            let centered = model.openFolderID == nil && !model.isSearching
+            Group {
+                if vertical && LauncherGeometry.keepsRowsMounted(itemCount: count, rowCount: rowCount) {
+                    MountedGridScrollView(
+                        viewport: geometry.size, rowCount: rowCount, tileHeight: tileHeight,
+                        query: model.query, selectedRow: model.selectedIndex / columns,
+                        navigationGeneration: model.keyboardNavigationGeneration,
+                        content: verticalSections(tileHeight: tileHeight, rowCount: rowCount, lazy: false)
+                            .frame(minHeight: geometry.size.height, alignment: centered ? .center : .top)
+                            .tint(model.accentColor)
+                            .environment(\.locale, Locale(identifier: model.preferences.language.localeIdentifier))
+                    )
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                } else {
+                    ScrollViewReader { proxy in
+                        ScrollView(vertical ? .vertical : .horizontal) {
+                            if vertical {
+                                verticalSections(tileHeight: tileHeight, rowCount: rowCount, lazy: true)
+                                    .frame(minHeight: geometry.size.height, alignment: centered ? .center : .top)
+                            } else {
+                                horizontalGrid(tileHeight: tileHeight, rows: rows)
+                                    .frame(minWidth: geometry.size.width, alignment: centered ? .center : .leading)
+                            }
+                        }
+                        .onChange(of: model.selectedIndex) { index in
+                            guard model.containerItems.indices.contains(index) else { return }
+                            proxy.scrollTo(vertical ? verticalRowAnchor(for: index) : model.containerItems[index].id)
+                        }
+                        .onChange(of: model.query) { _ in
+                            if let first = model.containerItems.first { proxy.scrollTo(vertical ? verticalRowAnchor(for: 0) : first.id, anchor: .topLeading) }
+                        }
                     }
                 }
-                .onAppear { model.horizontalRowCount = rows }
-                .onChange(of: rows) { model.horizontalRowCount = $0 }
-                .onChange(of: model.selectedIndex) { index in
-                    guard model.containerItems.indices.contains(index) else { return }
-                    proxy.scrollTo(vertical ? verticalRowAnchor(for: index) : model.containerItems[index].id)
-                }
-                .onChange(of: model.query) { _ in
-                    if let first = model.containerItems.first { proxy.scrollTo(vertical ? verticalRowAnchor(for: 0) : first.id, anchor: .topLeading) }
-                }
-                .id("\(model.isFullscreen)-\(model.navigationDirection)-\(model.openFolderID ?? "continuous-root")")
             }
+            .onAppear { model.horizontalRowCount = rows }
+            .onChange(of: rows) { model.horizontalRowCount = $0 }
+            .id("\(model.isFullscreen)-\(model.navigationDirection)-\(model.openFolderID ?? "continuous-root")")
         }
     }
 
@@ -348,11 +367,10 @@ struct LauncherView: View {
         return "row:" + items[index / model.columnCount * model.columnCount].id
     }
 
-    private func verticalSections(tileHeight: CGFloat) -> some View {
+    private func verticalSections(tileHeight: CGFloat, rowCount: Int, lazy: Bool) -> some View {
         let items = model.containerItems
         let columns = model.columnCount
         let count = items.count
-        let rowCount = (count + columns - 1) / columns
         let tileWidth = model.tileWidth
         let rows = ForEach(0..<rowCount, id: \.self) { row in
             let start = row * columns
@@ -367,14 +385,12 @@ struct LauncherView: View {
             .id("row:" + items[start].id)
         }
         return Group {
-            // Keep small grids mounted across scrolls. Bound both the view count and
-            // the number of rows so tall lists still load only the visible portion.
-            if LauncherGeometry.keepsRowsMounted(itemCount: count, rowCount: rowCount) {
-                VStack(alignment: .leading, spacing: LauncherGeometry.gridSpacing) { rows }
-            } else {
+            if lazy {
                 LazyVStack(alignment: .leading, spacing: LauncherGeometry.gridSpacing) { rows }
+            } else {
+                VStack(alignment: .leading, spacing: LauncherGeometry.gridSpacing) { rows }
             }
-        }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.vertical, 4)
+        }.frame(width: model.gridWidth).frame(maxWidth: .infinity).padding(.vertical, LauncherGeometry.gridSpacing / 2)
     }
 
     private var showsRecentApps: Bool {

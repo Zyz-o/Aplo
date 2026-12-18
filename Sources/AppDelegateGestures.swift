@@ -85,23 +85,16 @@ extension AppDelegate {
 
     func configureGestures() {
         gestureMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .swipe]) { [weak self] event in
-            guard let self else { return event }
-            if event.type == .scrollWheel, event.window === self.panel {
-                self.model.noteScrollInteraction()
-            }
-            // Keep precision vertical scrolling on AppKit's original event and momentum path.
-            if event.type == .scrollWheel, event.hasPreciseScrollingDeltas,
-               self.model.isContinuousScrolling, self.model.navigationDirection == .vertical { return event }
-            if event.phase.contains(.began) { self.continuousScrollScaler.reset() }
-            if self.panel.isKeyWindow, !self.model.showingSettings, !self.presentingSystemDialog,
-               self.model.isContinuousScrolling, event.type == .scrollWheel,
-               let source = event.cgEvent, let copy = self.continuousScrollScaler.adjusted(source, factor: self.model.preferences.gestureSensitivity) {
-                return NSEvent(cgEvent: copy) ?? event
-            }
+            guard let self, event.window === self.panel else { return event }
+            if event.type == .scrollWheel { self.model.noteScrollInteraction() }
             guard self.panel.isKeyWindow, !self.model.showingSettings,
-                  !self.model.isContinuousScrolling, !self.model.usesFreePlacement,
+                  !self.presentingSystemDialog else { return event }
+            if self.model.isContinuousScrolling {
+                return self.continuousScrollScaler.adjusted(event, factor: self.model.preferences.gestureSensitivity)
+            }
+            guard !self.model.usesFreePlacement,
                   self.model.preferences.swipeEnabled, self.model.draggingID == nil,
-                  !self.presentingSystemDialog, self.model.pageCount > 1 else { return event }
+                  self.model.pageCount > 1 else { return event }
             let preferences = self.model.preferences
             let horizontal = self.model.navigationDirection == .horizontal
             if event.type == .swipe {

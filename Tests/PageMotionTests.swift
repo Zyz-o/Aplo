@@ -1,8 +1,7 @@
 #if SWIFT_PACKAGE
 @testable import Aplo
 #endif
-import Foundation
-import CoreGraphics
+import AppKit
 
 #if !SWIFT_PACKAGE
 @main
@@ -79,6 +78,36 @@ import CoreGraphics
         expect(scaler.adjusted(fineScroll, factor: 0.8)!.getDoubleValueField(.scrollWheelEventPointDeltaAxis1) == -1, "direction reversal responds immediately without stale fractional carry")
         fineScroll.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: 0)
         expect(scaler.adjusted(fineScroll, factor: 0.8)!.getDoubleValueField(.scrollWheelEventPointDeltaAxis1) == 0, "zero-delta phase events cannot create unwanted scroll motion")
+
+        func trackpad(_ y: Int32, phase: CGScrollPhase? = nil, momentum: CGMomentumScrollPhase = .none) -> NSEvent {
+            let raw = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: 0, wheel3: 0)!
+            raw.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase?.rawValue ?? 0))
+            raw.setIntegerValueField(.scrollWheelEventMomentumPhase, value: Int64(momentum.rawValue))
+            raw.timestamp = 876543210
+            return NSEvent(cgEvent: raw)!
+        }
+        let began = trackpad(-1, phase: .began)
+        expect(scaler.adjusted(began, factor: 1) === began, "1x passes the native trackpad event through unchanged")
+        let first = scaler.adjusted(began, factor: 1.7)
+        expect(first.hasPreciseScrollingDeltas && first.phase == .began && first.scrollingDeltaY == -2 && first.scrollingDeltaX == 0,
+               "precise vertical scrolling responds to sensitivity from the first sample")
+        var distance = first.scrollingDeltaY
+        for _ in 1..<10 {
+            distance += scaler.adjusted(trackpad(-1, phase: .changed), factor: 1.7).scrollingDeltaY
+        }
+        expect(distance == -17 && began.scrollingDeltaY == -1, "1.7x retains direction and cumulative trackpad distance")
+        expect(scaler.adjusted(trackpad(1, phase: .changed), factor: 1.7).scrollingDeltaY == 2,
+               "a precise trackpad reversal moves in the new direction immediately")
+        let ended = scaler.adjusted(trackpad(0, phase: .ended), factor: 1.7)
+        expect(ended.phase == .ended && ended.scrollingDeltaY == 0, "finger release passes through without extra motion")
+        let momentum = trackpad(1, momentum: .begin)
+        let coast = scaler.adjusted(momentum, factor: 1.7)
+        expect(coast.phase.isEmpty && coast.momentumPhase == .began && coast.timestamp == momentum.timestamp && coast.scrollingDeltaY == 1,
+               "momentum retains the native phase, timing and fractional carry")
+        expect(scaler.adjusted(began, factor: 1.7).scrollingDeltaY == -2 &&
+               scaler.adjusted(began, factor: 1.7).scrollingDeltaY == -2,
+               "each new gesture starts without carry from earlier gestures")
+
         var viewportGate = CanvasViewportGate()
         let tile = CGSize(width: 100, height: 120)
         var publishedRect = CGRect.zero

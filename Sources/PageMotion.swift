@@ -1,5 +1,4 @@
-import Foundation
-import CoreGraphics
+import AppKit
 
 /// The canvas already renders two tiles beyond the viewport. Keep that window
 /// stable across small scroll deltas instead of rebuilding SwiftUI every pixel.
@@ -83,6 +82,16 @@ struct ContinuousScrollSensitivity {
     static let deltaFields: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventDeltaAxis2,
         .scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis2,
         .scrollWheelEventPointDeltaAxis1, .scrollWheelEventPointDeltaAxis2]
+
+    mutating func adjusted(_ event: NSEvent, factor: Double) -> NSEvent {
+        guard event.type == .scrollWheel else { return event }
+        // Carry fractional pixels through momentum, but never into the next finger gesture.
+        if event.phase.contains(.began) { reset() }
+        if factor == 1 { previousFactor = factor; return event }
+        guard let source = event.cgEvent, let copy = adjusted(source, factor: factor) else { return event }
+        return NSEvent(cgEvent: copy) ?? event
+    }
+
     mutating func adjusted(_ event: CGEvent, factor: Double) -> CGEvent? {
         guard factor.isFinite, factor > 0, let copy = event.copy() else { return nil }
         if previousFactor != factor { reset(); previousFactor = factor }

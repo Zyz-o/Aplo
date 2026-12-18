@@ -23,6 +23,66 @@ import SwiftUI
         XCTAssertFalse(LauncherGeometry.keepsRowsMounted(itemCount: 240, rowCount: 10))
     }
 
+    func testMountedGridPreservesScrollUntilSearchOrKeyboardNavigation() throws {
+        _ = NSApplication.shared
+        let frame = CGRect(x: 0, y: 0, width: 400, height: 240)
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        func grid(query: String = "", row: Int = 0, generation: Int = 0, rows: Int = 10) -> some View {
+            MountedGridScrollView(viewport: frame.size, rowCount: rows, tileHeight: 92,
+                                  query: query, selectedRow: row, navigationGeneration: generation, content: Color.clear)
+        }
+        let host = NSHostingView(rootView: grid())
+        host.sizingOptions = []
+        host.frame = frame
+        window.contentView = host
+        window.layoutIfNeeded()
+        func findScrollView(_ view: NSView) -> NSScrollView? {
+            if let scroll = view as? NSScrollView { return scroll }
+            return view.subviews.lazy.compactMap { findScrollView($0) }.first
+        }
+        let scroll = try XCTUnwrap(findScrollView(host))
+        let doc = try XCTUnwrap(scroll.documentView)
+        XCTAssertTrue(doc.isFlipped)
+        XCTAssertEqual(doc.bounds.height, 1000)
+        var sensitivity = ContinuousScrollSensitivity()
+        func wheel(_ delta: Int32, phase: CGScrollPhase? = nil, momentum: CGMomentumScrollPhase = .none) throws {
+            let raw = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
+                                            wheelCount: 1, wheel1: delta, wheel2: 0, wheel3: 0))
+            raw.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase?.rawValue ?? 0))
+            raw.setIntegerValueField(.scrollWheelEventMomentumPhase, value: Int64(momentum.rawValue))
+            let event = try XCTUnwrap(NSEvent(cgEvent: raw))
+            scroll.scrollWheel(with: sensitivity.adjusted(event, factor: 1.7))
+        }
+        try wheel(-10, phase: .began)
+        XCTAssertEqual(scroll.documentVisibleRect.minY, 17)
+        try wheel(-20, phase: .changed)
+        XCTAssertEqual(scroll.documentVisibleRect.minY, 51)
+        try wheel(10, phase: .changed)
+        XCTAssertEqual(scroll.documentVisibleRect.minY, 34)
+        try wheel(0, phase: .ended)
+        try wheel(10, momentum: .begin)
+        XCTAssertEqual(scroll.documentVisibleRect.minY, 17)
+        try wheel(0, momentum: .end)
+        host.rootView = grid(row: 1)
+        window.layoutIfNeeded()
+        XCTAssertEqual(scroll.documentVisibleRect.minY, 17)
+        host.rootView = grid(row: 9, generation: 1)
+        window.layoutIfNeeded()
+        XCTAssertGreaterThanOrEqual(scroll.documentVisibleRect.maxY, 996)
+        try wheel(-60, phase: .began)
+        XCTAssertEqual(scroll.documentVisibleRect.maxY, doc.bounds.maxY)
+        try wheel(10, phase: .changed)
+        XCTAssertEqual(scroll.documentVisibleRect.maxY, doc.bounds.maxY - 17)
+        try wheel(0, phase: .ended)
+        host.rootView = grid(query: "app", generation: 1, rows: 5)
+        window.layoutIfNeeded()
+        XCTAssertTrue(scroll.documentView === doc)
+        XCTAssertEqual(scroll.documentVisibleRect.minY, 0)
+        XCTAssertEqual(doc.bounds.height, 500)
+    }
+
     func testInspectUnderPointerHonorsLabelsAndClipping() {
         _ = NSApplication.shared
         let frame = NSRect(x: 0, y: 0, width: 320, height: 300)
