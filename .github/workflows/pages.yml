@@ -4,9 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "docs/index.html"
-      - "docs/styles.css"
-      - "docs/app.js"
+      - "website/**"
       - "docs/assets/**"
       - "docs/.nojekyll"
       - "Scripts/build-website.cjs"
@@ -28,7 +26,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify website assets and calculator
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Install website dependencies
+        working-directory: website
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production website into docs/
+        working-directory: website
+        run: pnpm run build
+
+      - name: Verify calculator, design tokens, i18n and built assets
         run: node --test Scripts/test-website.cjs
 
       - name: Publish clean site tree to gh-pages
@@ -36,11 +54,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           set -euo pipefail
-          # Stage the generated HTML separately from the main checkout.
+          # Keep docs/ clean (exclude untracked/validation docs) and publish to gh-pages
           export GIT_INDEX_FILE="${RUNNER_TEMP}/aplo-pages.index"
-          git read-tree HEAD:docs
-          html=$(node Scripts/build-website.cjs | git hash-object -w --stdin)
-          git update-index --cacheinfo "100644,$html,index.html"
+          rm -f "$GIT_INDEX_FILE"
+          cd docs
+          find . -maxdepth 3 \( -name "index.html" -o -name ".nojekyll" -o -path "./assets/*" -o -path "./dist-assets/*" \) -type f | while read -r rel; do
+            clean="${rel#./}"
+            blob=$(git hash-object -w "$rel")
+            git update-index --add --cacheinfo "100644,$blob,$clean"
+          done
           tree=$(git write-tree)
           commit=$(git commit-tree "$tree" -m "Deploy Aplo project website (${GITHUB_SHA::7})")
           git push --force origin "$commit:refs/heads/gh-pages"

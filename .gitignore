@@ -13,3 +13,6 @@ VALIDATION*.md
 
 __pycache__/
 *.pyc
+node_modules/
+website/dist/
+*.tsbuildinfo

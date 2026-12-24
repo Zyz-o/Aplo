@@ -1,0 +1,320 @@
+@import "tailwindcss";
+@import "../tokens/tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-recessed: var(--bg-recessed);
+  --color-recessed-hover: var(--bg-recessed-hover);
+  --color-ink: var(--fg-primary);
+  --color-ink-secondary: var(--fg-secondary);
+  --color-ink-muted: var(--fg-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-accent-fg: var(--fg-on-accent);
+  --color-cobalt: var(--accent-secondary);
+  --color-emerald-signal: var(--accent-emerald);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* ============================================================================
+   BASE RESET & CJK/LATIN TYPOGRAPHY SWITCHES (Vibe Design Tips #007)
+   ============================================================================ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--fg-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-autospace: normal;
+    text-spacing-trim: trim-start;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--fg-primary);
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--ring-focus);
+  }
+}
+
+/* ============================================================================
+   CONTINUOUS CURVATURE CORNERS (Vibe Design Tips #004)
+   Progressive enhancement with superellipse(1.25) + Apple squircle clip-path
+   ============================================================================ */
+@supports (corner-shape: superellipse(1.25)) {
+  [data-continuous-corner="true"],
+  .continuous-corner {
+    corner-shape: superellipse(1.25);
+  }
+}
+
+@supports (corner-shape: squircle) {
+  [data-continuous-corner="squircle"],
+  .squircle-native {
+    corner-shape: squircle;
+  }
+}
+
+/* True G2 Apple Squircle SVG clip-path for app icons across all browsers */
+.aplo-squircle-clip {
+  clip-path: url(#aplo-squircle-mask);
+}
+
+/* ============================================================================
+   EDITORIAL ARCHITECTURAL CANVAS BACKDROP (Subtle 4px-aligned 32px technical grid)
+   ============================================================================ */
+.editorial-grid-bg {
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--border-strong) 1px, transparent 0);
+  background-size: 32px 32px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   VIBE DESIGN TIPS #001 — 5-LAYER SKEUOMORPHIC TACTILE BUTTONS
+   ============================================================================ */
+.btn-tactile-neutral {
+  background: linear-gradient(180deg, var(--btn-neutral-top) 0%, var(--btn-neutral-bottom) 100%);
+  border: 1px solid var(--btn-neutral-border);
+  box-shadow:
+    inset 0 1px 0 var(--btn-neutral-highlight),
+    inset 0 -1px 0 var(--btn-neutral-dark-edge),
+    var(--shadow-button);
+  transition:
+    transform var(--dur-press) var(--ease-snap),
+    box-shadow var(--dur-press) var(--ease-snap),
+    border-color var(--dur-fast) var(--ease-snap);
+}
+
+.btn-tactile-neutral:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.btn-tactile-neutral:active:not(:disabled),
+.btn-tactile-neutral[data-pressed="true"] {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, var(--btn-neutral-bottom) 0%, var(--btn-neutral-top) 100%);
+  box-shadow: var(--shadow-button-pressed);
+}
+
+.btn-tactile-accent {
+  background: linear-gradient(180deg, var(--btn-accent-top) 0%, var(--btn-accent-bottom) 100%);
+  border: 1px solid var(--btn-accent-border);
+  color: var(--fg-on-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(21, 22, 24, 0.16),
+    0 6px 18px -4px color-mix(in oklch, var(--accent-primary) 42%, transparent);
+  transition:
+    transform var(--dur-press) var(--ease-snap),
+    box-shadow var(--dur-press) var(--ease-snap),
+    filter var(--dur-fast) var(--ease-snap);
+}
+
+.btn-tactile-accent:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.btn-tactile-accent:active:not(:disabled),
+.btn-tactile-accent[data-pressed="true"] {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, var(--btn-accent-bottom) 0%, var(--btn-accent-top) 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.28),
+    0 0 0 transparent;
+}
+
+/* ============================================================================
+   VIBE DESIGN TIPS #010 — MULTI-LAYER OPTICAL LIQUID GLASS
+   ============================================================================ */
+.liquid-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.03);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.03);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 var(--border-specular-top),
+    inset 0 -1px 0 var(--border-specular-bottom),
+    var(--shadow-card);
+}
+
+.liquid-glass-strong {
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(26px) saturate(180%) brightness(1.04);
+  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(1.04);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--border-specular-top),
+    inset 0 -1px 0 var(--border-specular-bottom),
+    var(--shadow-elevated);
+}
+
+/* ============================================================================
+   TACTILE 3D KEYCAP PHYSICS
+   ============================================================================ */
+.keycap-3d {
+  background: linear-gradient(180deg, var(--keycap-top) 0%, var(--keycap-bottom) 100%);
+  border: 1px solid var(--keycap-border);
+  box-shadow:
+    0 3px 0 var(--keycap-side),
+    inset 0 1px 0 var(--border-specular-top);
+  transition:
+    transform var(--dur-press) var(--ease-snap),
+    box-shadow var(--dur-press) var(--ease-snap),
+    border-color var(--dur-press) var(--ease-snap),
+    color var(--dur-press) var(--ease-snap);
+}
+
+.keycap-3d[data-active="true"],
+.group:active .keycap-3d {
+  transform: translateY(2.5px);
+  box-shadow: 0 0.5px 0 var(--keycap-side);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* ============================================================================
+   BASE UI POPUP & OVERLAY MOTION (Vibe Design Tips #011)
+   ============================================================================ */
+@keyframes aploPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes aploSheetIn {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes aploOvershootPop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pop-in {
+  animation: aploPopIn var(--dur-fast) var(--ease-enter) both;
+}
+
+.animate-sheet-in {
+  animation: aploSheetIn var(--dur-base) var(--ease-enter) both;
+}
+
+.animate-overshoot {
+  animation: aploOvershootPop 220ms var(--ease-overshoot) both;
+}
+
+/* ============================================================================
+   X-RAY DESIGN SPEC INSPECTOR OVERLAY (Toggleable live concentric blueprint)
+   ============================================================================ */
+html[data-xray="true"] [data-concentric-meta]::after {
+  content: attr(data-concentric-meta);
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 40;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--accent-primary) 92%, black);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+html[data-xray="true"] [data-surface-depth="1"][data-concentric-meta]::after {
+  top: auto;
+  bottom: 4px;
+  right: 6px;
+  background: color-mix(in oklch, var(--accent-secondary) 92%, black);
+}
+
+html[data-xray="true"] [data-concentric-meta] {
+  outline: 1px dashed color-mix(in oklch, var(--accent-primary) 55%, transparent);
+  outline-offset: -1px;
+}
+
+/* Safe area bottom spacing for Mobile Dock */
+.pb-mobile-dock {
+  padding-bottom: calc(var(--dock-height-mobile) + env(safe-area-inset-bottom, 0px) + 24px);
+}
+
+@media (min-width: 768px) {
+  .pb-mobile-dock {
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

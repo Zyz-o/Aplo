@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Aplo — 轻盈克制的原生 macOS 启动台仪器</title>
+    <meta
+      name="description"
+      content="Aplo 是基于 Swift、SwiftUI 与 AppKit 打造的免费开源 macOS 应用启动台：全屏与小窗双独立布局、毫秒级拼音首字母检索、连续惯性滚动、触控板微震动与零遥测隐私架构。"
+    />
+    <meta name="theme-color" content="#F5F4F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/icon-256.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("aplo-theme");
+          var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          var savedLang = localStorage.getItem("aplo-lang");
+          var lang = savedLang === "en" || savedLang === "zh" ? savedLang : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+          document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

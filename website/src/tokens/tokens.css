@@ -1,0 +1,192 @@
+/* ============================================================================
+   APLO DESIGN TOKEN SYSTEM — SINGLE SOURCE OF TRUTH
+   3-Tier Architecture: Primitive -> Semantic -> Component / Concentric Nesting
+   Grid: Strict 4px spatial scale | Corners: Concentric R_inner = max(4, R - p)
+   Curvature: Continuous Superellipse (Vibe Design Tips #004)
+   Motion & Tactile Rules: Vibe Design Tips #001, #007, #010, #011, #025, #028
+   ============================================================================ */
+
+:root {
+  /* --------------------------------------------------------------------------
+     TIER 1: PRIMITIVE TOKENS (4px Spatial Scale)
+     -------------------------------------------------------------------------- */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* 4px-Aligned Concentric Radius Scale */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-4xl: 32px;
+  --radius-pill: 9999px;
+
+  /* Typography */
+  --font-sans: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  /* Motion Curves by Role (Vibe Design Tips #011) */
+  --ease-linear: linear;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+
+  /* Durations & Hover Timing (Vibe Design Tips #001, #025) */
+  --dur-press: 140ms;
+  --dur-fast: 180ms;
+  --dur-base: 260ms;
+  --dur-slow: 380ms;
+  --hover-warm-delay: 350ms;
+  --hover-leave-grace: 180ms;
+
+  /* Touch & Mobile Layout Tokens */
+  --touch-target-min: 44px;
+  --rail-height-desktop: 64px;
+  --dock-height-mobile: 64px;
+
+  /* --------------------------------------------------------------------------
+     TIER 2: SEMANTIC TOKENS — LIGHT MODE (Warm Architectural Stone Paper)
+     -------------------------------------------------------------------------- */
+  --bg-canvas: #f5f4f0;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #fdfcfa;
+  --bg-recessed: #ebe8e0;
+  --bg-recessed-hover: #e2dfd5;
+  --bg-glass: rgba(255, 255, 255, 0.78);
+  --bg-glass-strong: rgba(255, 255, 255, 0.90);
+  --bg-overlay-scrim: rgba(16, 18, 22, 0.42);
+  --bg-terminal: #14161a;
+
+  --fg-primary: #151618;
+  --fg-secondary: #50545e;
+  --fg-muted: #727784;
+  --fg-on-accent: #ffffff;
+  --fg-on-terminal: #edf0f5;
+
+  --accent-primary: #de451a;
+  --accent-primary-hover: #c53b14;
+  --accent-secondary: #1b5ee0;
+  --accent-emerald: #0f8a5f;
+  --accent-amber: #c97706;
+  --accent-soft: color-mix(in oklch, var(--accent-primary) 11%, transparent);
+  --accent-border: color-mix(in oklch, var(--accent-primary) 34%, transparent);
+  --accent-secondary-soft: color-mix(in oklch, var(--accent-secondary) 11%, transparent);
+
+  --border-subtle: rgba(21, 22, 24, 0.09);
+  --border-strong: rgba(21, 22, 24, 0.18);
+  --border-specular-top: rgba(255, 255, 255, 0.95);
+  --border-specular-bottom: rgba(21, 22, 24, 0.08);
+
+  /* Skeuomorphic 5-Layer Button Tokens (Vibe Design Tips #001) */
+  --btn-neutral-top: #ffffff;
+  --btn-neutral-bottom: #f1efe9;
+  --btn-neutral-border: rgba(21, 22, 24, 0.18);
+  --btn-neutral-highlight: rgba(255, 255, 255, 0.96);
+  --btn-neutral-dark-edge: rgba(21, 22, 24, 0.08);
+  --btn-accent-top: #ef562a;
+  --btn-accent-bottom: #d13b12;
+  --btn-accent-border: #a92d0b;
+
+  /* Dual Contact + Elevation Shadows */
+  --shadow-contact: 0 1px 2px rgba(21, 22, 24, 0.08);
+  --shadow-card: 0 1px 2px rgba(21, 22, 24, 0.06), 0 8px 24px -8px rgba(21, 22, 24, 0.08);
+  --shadow-elevated: 0 2px 6px rgba(21, 22, 24, 0.08), 0 20px 48px -12px rgba(21, 22, 24, 0.16);
+  --shadow-stage: 0 2px 6px rgba(21, 22, 24, 0.08), 0 32px 72px -20px rgba(21, 22, 24, 0.22);
+  --shadow-button: 0 1px 1px rgba(21, 22, 24, 0.10), 0 3px 8px -2px rgba(21, 22, 24, 0.12);
+  --shadow-button-pressed: inset 0 1px 3px rgba(21, 22, 24, 0.20), 0 0 0 rgba(21, 22, 24, 0);
+
+  /* Tactile 3D Keycap Tokens */
+  --keycap-top: #ffffff;
+  --keycap-bottom: #ece9e1;
+  --keycap-side: #cbc6b9;
+  --keycap-border: rgba(21, 22, 24, 0.16);
+
+  /* Focus Ring */
+  --ring-focus: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent-primary);
+
+  /* Concentric Nesting Defaults (Tier 3) */
+  --surface-r: var(--radius-2xl);
+  --surface-p: var(--space-4);
+}
+
+/* --------------------------------------------------------------------------
+   TIER 2 OVERRIDES — DARK MODE (Anodized Graphite Hardware)
+   -------------------------------------------------------------------------- */
+:root[data-theme="dark"],
+.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0f1013;
+  --bg-surface: #17191e;
+  --bg-surface-elevated: #1f2229;
+  --bg-recessed: #0a0b0e;
+  --bg-recessed-hover: #13151a;
+  --bg-glass: rgba(23, 25, 30, 0.76);
+  --bg-glass-strong: rgba(26, 29, 36, 0.90);
+  --bg-overlay-scrim: rgba(0, 0, 0, 0.64);
+  --bg-terminal: #090a0d;
+
+  --fg-primary: #f4f3ef;
+  --fg-secondary: #a2a7b3;
+  --fg-muted: #707582;
+  --fg-on-accent: #ffffff;
+  --fg-on-terminal: #e7ebf2;
+
+  --accent-primary: #ff5d32;
+  --accent-primary-hover: #ff714b;
+  --accent-secondary: #5c94ff;
+  --accent-emerald: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-soft: color-mix(in oklch, var(--accent-primary) 16%, transparent);
+  --accent-border: color-mix(in oklch, var(--accent-primary) 42%, transparent);
+  --accent-secondary-soft: color-mix(in oklch, var(--accent-secondary) 16%, transparent);
+
+  --border-subtle: rgba(244, 243, 239, 0.09);
+  --border-strong: rgba(244, 243, 239, 0.18);
+  --border-specular-top: rgba(255, 255, 255, 0.12);
+  --border-specular-bottom: rgba(0, 0, 0, 0.48);
+
+  --btn-neutral-top: #262932;
+  --btn-neutral-bottom: #1b1e25;
+  --btn-neutral-border: rgba(244, 243, 239, 0.16);
+  --btn-neutral-highlight: rgba(255, 255, 255, 0.14);
+  --btn-neutral-dark-edge: rgba(0, 0, 0, 0.45);
+  --btn-accent-top: #ff6a42;
+  --btn-accent-bottom: #e1451b;
+  --btn-accent-border: #a82e0d;
+
+  --shadow-contact: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 32px -12px rgba(0, 0, 0, 0.52);
+  --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.55), 0 28px 64px -16px rgba(0, 0, 0, 0.72);
+  --shadow-stage: 0 4px 14px rgba(0, 0, 0, 0.55), 0 36px 88px -20px rgba(0, 0, 0, 0.78);
+  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 12px -3px rgba(0, 0, 0, 0.50);
+  --shadow-button-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 rgba(0, 0, 0, 0);
+
+  --keycap-top: #272b34;
+  --keycap-bottom: #1a1d24;
+  --keycap-side: #0b0d11;
+  --keycap-border: rgba(244, 243, 239, 0.18);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
