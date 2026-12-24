@@ -552,9 +552,6 @@ export function LauncherInstrument({
 
       {/* One-Click Query Presets Bar (4px aligned) */}
       <div className="flex flex-wrap items-center gap-2 px-1">
-        <span className="text-xs font-medium text-[var(--fg-muted)]">
-          {t.instrument.presetsLabel}
-        </span>
         {[
           { q: "bwl", label: t.instrument.presetPinyin },
           { q: "= (128+64)*3", label: t.instrument.presetMath },

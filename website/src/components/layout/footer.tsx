@@ -4,23 +4,18 @@ export function Footer() {
   const { t } = useI18n();
 
   return (
-    <footer className="border-t border-[var(--border-subtle)] py-10">
+    <footer className="border-t border-[var(--border-subtle)] py-8">
       <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-4 px-4 sm:px-6 md:flex-row md:items-center">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="assets/favicon.png"
-              width={20}
-              height={20}
-              alt=""
-              className="aplo-squircle-clip h-5 w-5"
-            />
-            <span className="text-sm font-bold text-[var(--fg-primary)]">Aplo</span>
-            <span className="text-xs text-[var(--fg-secondary)]">{t.footer.tagline}</span>
-          </div>
-          <p className="font-mono text-[11px] text-[var(--fg-muted)]">
-            {t.footer.designTokensNote}
-          </p>
+        <div className="flex items-center gap-2.5 text-xs text-[var(--fg-secondary)]">
+          <img
+            src="assets/favicon.png"
+            width={18}
+            height={18}
+            alt=""
+            className="aplo-squircle-clip h-[18px] w-[18px]"
+          />
+          <span className="font-semibold text-[var(--fg-primary)]">Aplo</span>
+          <span>{t.footer.note}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--fg-secondary)]">

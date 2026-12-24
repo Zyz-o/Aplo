@@ -31,6 +31,7 @@ export function TabsList({
       {children}
       <BaseTabs.Indicator
         data-continuous-corner="true"
+        data-tab-indicator=""
         style={{
           borderRadius: "var(--tab-indicator-r, 8px)",
         }}

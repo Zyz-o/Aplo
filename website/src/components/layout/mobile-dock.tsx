@@ -3,24 +3,18 @@ import {
   ArrowUpRight,
   Compass,
   Download,
-  FlaskConical,
   Languages,
   Menu as MenuIcon,
   Moon,
   Ruler,
   Sparkles,
   Sun,
+  ToyBrick,
 } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 import { useTheme } from "@/theme/context";
 import { Button, Drawer, DrawerSheet, Surface, Switch } from "@/components/ui";
 
-/**
- * Dedicated Mobile Component Architecture (Vibe Design Tips #036):
- * - Ergonomic floating bottom thumb-zone dock (64px + safe-area inset)
- * - >= 44px touch targets on every control
- * - Swipeable Base UI Drawer Sheet for full mobile settings & navigation
- */
 export function MobileDock({ onSummon }: { onSummon: () => void }) {
   const { locale, t, toggleLocale } = useI18n();
   const { theme, toggleTheme, xray, setXray } = useTheme();
@@ -41,18 +35,17 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
             <Compass className="h-4 w-4" />
-            <span>{t.mobileDock.home}</span>
+            <span>{t.mobileDock.desk}</span>
           </a>
 
           <a
-            href="#labs"
+            href="#play"
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
-            <FlaskConical className="h-4 w-4" />
-            <span>{t.mobileDock.labs}</span>
+            <ToyBrick className="h-4 w-4" />
+            <span>{t.mobileDock.play}</span>
           </a>
 
-          {/* Center Tactile Summon Button */}
           <button
             type="button"
             onClick={onSummon}
@@ -82,11 +75,10 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
         </div>
       </nav>
 
-      {/* Mobile Swipeable Bottom Drawer powered by @base-ui/react/drawer */}
       <Drawer open={menuOpen} onOpenChange={setMenuOpen} swipeDirection="down">
         <DrawerSheet
           title={t.nav.menu}
-          description="Aplo v3.17.4 · Design Tokens & Navigation"
+          description="Aplo v3.17.4"
           closeLabel={t.nav.close}
           footer={
             <a
@@ -97,13 +89,12 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
             >
               <Button variant="accent" size="lg" radiusPx={12} className="w-full">
                 <Download className="h-4 w-4" />
-                <span>{t.hero.ctaDownload}</span>
+                <span>{t.hero.download}</span>
               </Button>
             </a>
           }
         >
           <div className="space-y-4">
-            {/* Quick Controls Surface */}
             <Surface radius={16} paddingStep={3} variant="recessed" inspectable={false} className="space-y-3">
               <div className="flex min-h-[44px] items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 text-sm font-medium">
@@ -140,12 +131,11 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
               </div>
             </Surface>
 
-            {/* Section Jump Links (44px min touch height) */}
             <div className="grid grid-cols-2 gap-2">
               {[
-                { href: "#top", label: t.nav.instrument },
-                { href: "#labs", label: t.nav.labs },
-                { href: "#shortcuts", label: t.nav.keycaps },
+                { href: "#play", label: t.nav.play },
+                { href: "#gallery", label: t.nav.gallery },
+                { href: "#shortcuts", label: t.nav.keys },
                 { href: "#install", label: t.nav.install },
               ].map((item) => (
                 <a
@@ -168,7 +158,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
               className="flex min-h-[44px] items-center justify-between rounded-[12px] border border-[var(--border-subtle)] px-4 text-sm font-semibold text-[var(--fg-primary)]"
             >
               <span>GitHub · Zyz-o/Aplo</span>
-              <ArrowUpRight className="h-4 w-4 opacity-65" />
+              <ArrowUpRight className="h-4 w-4 opacity-60" />
             </a>
           </div>
         </DrawerSheet>

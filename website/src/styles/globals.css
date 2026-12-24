@@ -24,9 +24,6 @@
   --font-mono: var(--font-mono);
 }
 
-/* ============================================================================
-   BASE RESET & CJK/LATIN TYPOGRAPHY SWITCHES (Vibe Design Tips #007)
-   ============================================================================ */
 @layer base {
   *,
   *::before,
@@ -80,7 +77,6 @@
 
 /* ============================================================================
    CONTINUOUS CURVATURE CORNERS (Vibe Design Tips #004)
-   Progressive enhancement with superellipse(1.25) + Apple squircle clip-path
    ============================================================================ */
 @supports (corner-shape: superellipse(1.25)) {
   [data-continuous-corner="true"],
@@ -96,18 +92,8 @@
   }
 }
 
-/* True G2 Apple Squircle SVG clip-path for app icons across all browsers */
 .aplo-squircle-clip {
   clip-path: url(#aplo-squircle-mask);
-}
-
-/* ============================================================================
-   EDITORIAL ARCHITECTURAL CANVAS BACKDROP (Subtle 4px-aligned 32px technical grid)
-   ============================================================================ */
-.editorial-grid-bg {
-  background-image:
-    radial-gradient(circle at 1px 1px, var(--border-strong) 1px, transparent 0);
-  background-size: 32px 32px;
 }
 
 .tabular-nums {
@@ -148,8 +134,8 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
     inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-    0 1px 2px rgba(21, 22, 24, 0.16),
-    0 6px 18px -4px color-mix(in oklch, var(--accent-primary) 42%, transparent);
+    0 1px 2px rgba(15, 19, 26, 0.16),
+    0 8px 20px -6px color-mix(in oklch, var(--accent-primary) 50%, transparent);
   transition:
     transform var(--dur-press) var(--ease-snap),
     box-shadow var(--dur-press) var(--ease-snap),
@@ -157,16 +143,14 @@
 }
 
 .btn-tactile-accent:hover:not(:disabled) {
-  filter: brightness(1.04);
+  filter: brightness(1.05);
 }
 
 .btn-tactile-accent:active:not(:disabled),
 .btn-tactile-accent[data-pressed="true"] {
   transform: translateY(1px);
   background: linear-gradient(180deg, var(--btn-accent-bottom) 0%, var(--btn-accent-top) 100%);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.28),
-    0 0 0 transparent;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
 }
 
 /* ============================================================================
@@ -174,8 +158,8 @@
    ============================================================================ */
 .liquid-glass {
   background: var(--bg-glass);
-  backdrop-filter: blur(18px) saturate(165%) brightness(1.03);
-  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.03);
+  backdrop-filter: blur(20px) saturate(175%) brightness(1.04);
+  -webkit-backdrop-filter: blur(20px) saturate(175%) brightness(1.04);
   border: 1px solid var(--border-subtle);
   box-shadow:
     inset 0 1px 0 var(--border-specular-top),
@@ -185,13 +169,75 @@
 
 .liquid-glass-strong {
   background: var(--bg-glass-strong);
-  backdrop-filter: blur(26px) saturate(180%) brightness(1.04);
-  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(1.04);
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
   border: 1px solid var(--border-strong);
   box-shadow:
     inset 0 1px 0 var(--border-specular-top),
     inset 0 -1px 0 var(--border-specular-bottom),
     var(--shadow-elevated);
+}
+
+/* Subtle glass menu bar overlay inside desktop hero */
+.desktop-menubar-glass {
+  background: var(--bg-desktop-bar);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 24px -8px rgba(10, 20, 40, 0.18);
+}
+
+:root[data-theme="dark"] .desktop-menubar-glass,
+.dark .desktop-menubar-glass {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 28px -8px rgba(0, 0, 0, 0.52);
+}
+
+/* 3D Wordmark sculpture floating shadow */
+.wordmark-sculpture {
+  filter:
+    drop-shadow(0 28px 46px rgba(12, 34, 78, 0.24))
+    drop-shadow(0 6px 14px rgba(12, 34, 78, 0.14));
+}
+
+:root[data-theme="dark"] .wordmark-sculpture,
+.dark .wordmark-sculpture {
+  filter:
+    drop-shadow(0 28px 54px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 0 44px rgba(90, 148, 255, 0.22));
+}
+
+/* Draggable 3D glossy cube shadow & gentle ambient float */
+@keyframes cubeFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(var(--cube-rot, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(calc(var(--cube-rot, 0deg) + 1.5deg));
+  }
+}
+
+.cube-float {
+  animation: cubeFloat var(--cube-dur, 6.4s) ease-in-out infinite;
+  animation-delay: var(--cube-delay, 0s);
+}
+
+.cube-shadow {
+  filter:
+    drop-shadow(0 18px 28px rgba(14, 24, 48, 0.26))
+    drop-shadow(0 4px 8px rgba(14, 24, 48, 0.14));
+}
+
+:root[data-theme="dark"] .cube-shadow,
+.dark .cube-shadow {
+  filter:
+    drop-shadow(0 20px 30px rgba(0, 0, 0, 0.65))
+    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.36));
 }
 
 /* ============================================================================
@@ -218,8 +264,13 @@
   color: var(--accent-primary);
 }
 
+/* Thermal receipt perforated edge */
+.receipt-divider {
+  border-top: 1px dashed var(--border-strong);
+}
+
 /* ============================================================================
-   BASE UI POPUP & OVERLAY MOTION (Vibe Design Tips #011)
+   OVERLAY & MICRO-POP MOTION (Vibe Design Tips #011)
    ============================================================================ */
 @keyframes aploPopIn {
   from {
@@ -265,7 +316,7 @@
 }
 
 /* ============================================================================
-   X-RAY DESIGN SPEC INSPECTOR OVERLAY (Toggleable live concentric blueprint)
+   X-RAY DESIGN SPEC INSPECTOR OVERLAY (Toggle inside Menu Bar)
    ============================================================================ */
 html[data-xray="true"] [data-concentric-meta]::after {
   content: attr(data-concentric-meta);
@@ -289,7 +340,7 @@ html[data-xray="true"] [data-surface-depth="1"][data-concentric-meta]::after {
   top: auto;
   bottom: 4px;
   right: 6px;
-  background: color-mix(in oklch, var(--accent-secondary) 92%, black);
+  background: color-mix(in oklch, var(--accent-rose) 90%, black);
 }
 
 html[data-xray="true"] [data-concentric-meta] {
@@ -297,7 +348,7 @@ html[data-xray="true"] [data-concentric-meta] {
   outline-offset: -1px;
 }
 
-/* Safe area bottom spacing for Mobile Dock */
+/* Safe-area spacing for Mobile Dock */
 .pb-mobile-dock {
   padding-bottom: calc(var(--dock-height-mobile) + env(safe-area-inset-bottom, 0px) + 24px);
 }

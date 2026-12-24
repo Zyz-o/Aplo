@@ -60,65 +60,67 @@
 
   /* Touch & Mobile Layout Tokens */
   --touch-target-min: 44px;
-  --rail-height-desktop: 64px;
+  --rail-height-desktop: 56px;
   --dock-height-mobile: 64px;
 
   /* --------------------------------------------------------------------------
-     TIER 2: SEMANTIC TOKENS — LIGHT MODE (Warm Architectural Stone Paper)
+     TIER 2: SEMANTIC TOKENS — LIGHT MODE (Alpine Daylight Gallery)
      -------------------------------------------------------------------------- */
-  --bg-canvas: #f5f4f0;
+  --bg-canvas: #eef1f6;
   --bg-surface: #ffffff;
-  --bg-surface-elevated: #fdfcfa;
-  --bg-recessed: #ebe8e0;
-  --bg-recessed-hover: #e2dfd5;
-  --bg-glass: rgba(255, 255, 255, 0.78);
-  --bg-glass-strong: rgba(255, 255, 255, 0.90);
-  --bg-overlay-scrim: rgba(16, 18, 22, 0.42);
-  --bg-terminal: #14161a;
+  --bg-surface-elevated: #fcfdff;
+  --bg-recessed: #e5e9f0;
+  --bg-recessed-hover: #dbe1ea;
+  --bg-glass: rgba(255, 255, 255, 0.68);
+  --bg-glass-strong: rgba(255, 255, 255, 0.86);
+  --bg-desktop-bar: rgba(255, 255, 255, 0.56);
+  --bg-overlay-scrim: rgba(12, 18, 30, 0.38);
+  --bg-terminal: #101318;
+  --bg-receipt: #faf9f5;
 
-  --fg-primary: #151618;
-  --fg-secondary: #50545e;
-  --fg-muted: #727784;
+  --fg-primary: #0f131a;
+  --fg-secondary: #4e5664;
+  --fg-muted: #707988;
   --fg-on-accent: #ffffff;
-  --fg-on-terminal: #edf0f5;
+  --fg-on-terminal: #edf1f7;
 
-  --accent-primary: #de451a;
-  --accent-primary-hover: #c53b14;
-  --accent-secondary: #1b5ee0;
-  --accent-emerald: #0f8a5f;
-  --accent-amber: #c97706;
+  --accent-primary: #0a66ff;
+  --accent-primary-hover: #0054e0;
+  --accent-secondary: #2563eb;
+  --accent-emerald: #0b8a5a;
+  --accent-rose: #d12c4f;
   --accent-soft: color-mix(in oklch, var(--accent-primary) 11%, transparent);
-  --accent-border: color-mix(in oklch, var(--accent-primary) 34%, transparent);
+  --accent-border: color-mix(in oklch, var(--accent-primary) 30%, transparent);
   --accent-secondary-soft: color-mix(in oklch, var(--accent-secondary) 11%, transparent);
 
-  --border-subtle: rgba(21, 22, 24, 0.09);
-  --border-strong: rgba(21, 22, 24, 0.18);
-  --border-specular-top: rgba(255, 255, 255, 0.95);
-  --border-specular-bottom: rgba(21, 22, 24, 0.08);
+  --border-subtle: rgba(15, 19, 26, 0.08);
+  --border-strong: rgba(15, 19, 26, 0.16);
+  --border-specular-top: rgba(255, 255, 255, 0.96);
+  --border-specular-bottom: rgba(15, 19, 26, 0.07);
 
   /* Skeuomorphic 5-Layer Button Tokens (Vibe Design Tips #001) */
   --btn-neutral-top: #ffffff;
-  --btn-neutral-bottom: #f1efe9;
-  --btn-neutral-border: rgba(21, 22, 24, 0.18);
-  --btn-neutral-highlight: rgba(255, 255, 255, 0.96);
-  --btn-neutral-dark-edge: rgba(21, 22, 24, 0.08);
-  --btn-accent-top: #ef562a;
-  --btn-accent-bottom: #d13b12;
-  --btn-accent-border: #a92d0b;
+  --btn-neutral-bottom: #f1f4f8;
+  --btn-neutral-border: rgba(15, 19, 26, 0.16);
+  --btn-neutral-highlight: rgba(255, 255, 255, 0.98);
+  --btn-neutral-dark-edge: rgba(15, 19, 26, 0.08);
+  --btn-accent-top: #2679ff;
+  --btn-accent-bottom: #0058e6;
+  --btn-accent-border: #0044b8;
 
   /* Dual Contact + Elevation Shadows */
-  --shadow-contact: 0 1px 2px rgba(21, 22, 24, 0.08);
-  --shadow-card: 0 1px 2px rgba(21, 22, 24, 0.06), 0 8px 24px -8px rgba(21, 22, 24, 0.08);
-  --shadow-elevated: 0 2px 6px rgba(21, 22, 24, 0.08), 0 20px 48px -12px rgba(21, 22, 24, 0.16);
-  --shadow-stage: 0 2px 6px rgba(21, 22, 24, 0.08), 0 32px 72px -20px rgba(21, 22, 24, 0.22);
-  --shadow-button: 0 1px 1px rgba(21, 22, 24, 0.10), 0 3px 8px -2px rgba(21, 22, 24, 0.12);
-  --shadow-button-pressed: inset 0 1px 3px rgba(21, 22, 24, 0.20), 0 0 0 rgba(21, 22, 24, 0);
+  --shadow-contact: 0 1px 2px rgba(15, 19, 26, 0.07);
+  --shadow-card: 0 1px 2px rgba(15, 19, 26, 0.05), 0 10px 28px -10px rgba(15, 19, 26, 0.09);
+  --shadow-elevated: 0 2px 6px rgba(15, 19, 26, 0.08), 0 22px 54px -14px rgba(15, 19, 26, 0.18);
+  --shadow-stage: 0 2px 8px rgba(15, 19, 26, 0.08), 0 36px 84px -22px rgba(15, 25, 45, 0.24);
+  --shadow-button: 0 1px 1px rgba(15, 19, 26, 0.09), 0 4px 10px -3px rgba(15, 19, 26, 0.12);
+  --shadow-button-pressed: inset 0 1px 3px rgba(15, 19, 26, 0.18), 0 0 0 rgba(15, 19, 26, 0);
 
   /* Tactile 3D Keycap Tokens */
   --keycap-top: #ffffff;
-  --keycap-bottom: #ece9e1;
-  --keycap-side: #cbc6b9;
-  --keycap-border: rgba(21, 22, 24, 0.16);
+  --keycap-bottom: #edf0f5;
+  --keycap-side: #c7cedb;
+  --keycap-border: rgba(15, 19, 26, 0.15);
 
   /* Focus Ring */
   --ring-focus: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent-primary);
@@ -129,62 +131,64 @@
 }
 
 /* --------------------------------------------------------------------------
-   TIER 2 OVERRIDES — DARK MODE (Anodized Graphite Hardware)
+   TIER 2 OVERRIDES — DARK MODE (Twilight Rose Obsidian)
    -------------------------------------------------------------------------- */
 :root[data-theme="dark"],
 .dark {
   color-scheme: dark;
 
-  --bg-canvas: #0f1013;
-  --bg-surface: #17191e;
-  --bg-surface-elevated: #1f2229;
-  --bg-recessed: #0a0b0e;
-  --bg-recessed-hover: #13151a;
-  --bg-glass: rgba(23, 25, 30, 0.76);
-  --bg-glass-strong: rgba(26, 29, 36, 0.90);
+  --bg-canvas: #090b10;
+  --bg-surface: #12151d;
+  --bg-surface-elevated: #181c26;
+  --bg-recessed: #0c0e14;
+  --bg-recessed-hover: #141822;
+  --bg-glass: rgba(18, 21, 29, 0.62);
+  --bg-glass-strong: rgba(20, 24, 34, 0.86);
+  --bg-desktop-bar: rgba(10, 12, 18, 0.48);
   --bg-overlay-scrim: rgba(0, 0, 0, 0.64);
-  --bg-terminal: #090a0d;
+  --bg-terminal: #080a0e;
+  --bg-receipt: #151821;
 
-  --fg-primary: #f4f3ef;
-  --fg-secondary: #a2a7b3;
-  --fg-muted: #707582;
+  --fg-primary: #f4f6fa;
+  --fg-secondary: #a1a9b8;
+  --fg-muted: #6e7788;
   --fg-on-accent: #ffffff;
-  --fg-on-terminal: #e7ebf2;
+  --fg-on-terminal: #e8edf5;
 
-  --accent-primary: #ff5d32;
-  --accent-primary-hover: #ff714b;
-  --accent-secondary: #5c94ff;
+  --accent-primary: #4c8dff;
+  --accent-primary-hover: #69a0ff;
+  --accent-secondary: #74a7ff;
   --accent-emerald: #34d399;
-  --accent-amber: #fbbf24;
-  --accent-soft: color-mix(in oklch, var(--accent-primary) 16%, transparent);
+  --accent-rose: #f43f5e;
+  --accent-soft: color-mix(in oklch, var(--accent-primary) 17%, transparent);
   --accent-border: color-mix(in oklch, var(--accent-primary) 42%, transparent);
   --accent-secondary-soft: color-mix(in oklch, var(--accent-secondary) 16%, transparent);
 
-  --border-subtle: rgba(244, 243, 239, 0.09);
-  --border-strong: rgba(244, 243, 239, 0.18);
-  --border-specular-top: rgba(255, 255, 255, 0.12);
+  --border-subtle: rgba(244, 246, 250, 0.09);
+  --border-strong: rgba(244, 246, 250, 0.18);
+  --border-specular-top: rgba(255, 255, 255, 0.14);
   --border-specular-bottom: rgba(0, 0, 0, 0.48);
 
-  --btn-neutral-top: #262932;
-  --btn-neutral-bottom: #1b1e25;
-  --btn-neutral-border: rgba(244, 243, 239, 0.16);
+  --btn-neutral-top: #232834;
+  --btn-neutral-bottom: #171b24;
+  --btn-neutral-border: rgba(244, 246, 250, 0.16);
   --btn-neutral-highlight: rgba(255, 255, 255, 0.14);
   --btn-neutral-dark-edge: rgba(0, 0, 0, 0.45);
-  --btn-accent-top: #ff6a42;
-  --btn-accent-bottom: #e1451b;
-  --btn-accent-border: #a82e0d;
+  --btn-accent-top: #5c98ff;
+  --btn-accent-bottom: #2b70eb;
+  --btn-accent-border: #1e4ea8;
 
   --shadow-contact: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 32px -12px rgba(0, 0, 0, 0.52);
-  --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.55), 0 28px 64px -16px rgba(0, 0, 0, 0.72);
-  --shadow-stage: 0 4px 14px rgba(0, 0, 0, 0.55), 0 36px 88px -20px rgba(0, 0, 0, 0.78);
-  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 12px -3px rgba(0, 0, 0, 0.50);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 14px 36px -12px rgba(0, 0, 0, 0.56);
+  --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.56), 0 30px 72px -16px rgba(0, 0, 0, 0.74);
+  --shadow-stage: 0 4px 14px rgba(0, 0, 0, 0.55), 0 38px 92px -20px rgba(0, 0, 0, 0.8);
+  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 12px -3px rgba(0, 0, 0, 0.52);
   --shadow-button-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 rgba(0, 0, 0, 0);
 
-  --keycap-top: #272b34;
-  --keycap-bottom: #1a1d24;
-  --keycap-side: #0b0d11;
-  --keycap-border: rgba(244, 243, 239, 0.18);
+  --keycap-top: #262b38;
+  --keycap-bottom: #181c25;
+  --keycap-side: #0a0c12;
+  --keycap-border: rgba(244, 246, 250, 0.18);
 }
 
 :root[data-theme="light"] {

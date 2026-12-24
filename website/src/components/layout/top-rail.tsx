@@ -1,16 +1,14 @@
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
-  Command,
   Compass,
   Languages,
   Moon,
   MoreHorizontal,
-  Ruler,
   Sun,
 } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 import { useTheme } from "@/theme/context";
-import { cn } from "@/lib/utils";
 import {
   Badge,
   Button,
@@ -27,93 +25,90 @@ import {
 export function TopRail({ onSummon }: { onSummon: () => void }) {
   const { locale, t, toggleLocale } = useI18n();
   const { theme, toggleTheme, xray, toggleXray } = useTheme();
+  const [clock, setClock] = useState("");
+
+  useEffect(() => {
+    const update = () => {
+      const now = new Date();
+      setClock(
+        now.toLocaleTimeString(locale === "zh" ? "zh-CN" : "en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      );
+    };
+    update();
+    const id = window.setInterval(update, 15000);
+    return () => window.clearInterval(id);
+  }, [locale]);
 
   return (
-    <header className="sticky top-0 z-40 w-full px-3 pt-3 sm:px-6">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
       <div
         data-continuous-corner="true"
-        className={cn(
-          "liquid-glass mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 rounded-[16px] px-3 sm:px-4"
-        )}
+        className="pointer-events-auto desktop-menubar-glass mx-auto flex h-12 max-w-[1120px] items-center justify-between gap-2 rounded-[14px] px-2.5 sm:px-3.5"
       >
-        {/* Brand Mark */}
-        <a href="#top" className="flex items-center gap-2.5 min-w-0">
-          <img
-            src="assets/icon-256.png"
-            width={28}
-            height={28}
-            alt="Aplo"
-            className="aplo-squircle-clip h-7 w-7 shrink-0"
-          />
-          <span className="text-base font-bold tracking-tight text-[var(--fg-primary)]">
-            Aplo
-          </span>
-          <Badge variant="accent" size="sm" className="hidden xs:inline-flex sm:inline-flex">
-            v3.17.4
-          </Badge>
-        </a>
+        {/* Left: Authentic Mac Menu Bar Brand & Links */}
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+          <a
+            href="#top"
+            className="inline-flex h-8 items-center gap-2 rounded-[8px] px-1.5 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+          >
+            <img
+              src="assets/icon-256.webp"
+              width={22}
+              height={22}
+              alt="Aplo"
+              className="aplo-squircle-clip h-[22px] w-[22px] shrink-0"
+            />
+            <span className="text-sm font-bold tracking-tight text-[var(--fg-primary)]">
+              Aplo
+            </span>
+          </a>
 
-        {/* Desktop Editorial Links */}
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-          {[
-            { href: "#top", label: t.nav.instrument },
-            { href: "#labs", label: t.nav.labs },
-            { href: "#shortcuts", label: t.nav.keycaps },
-            { href: "#install", label: t.nav.install },
-          ].map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              data-continuous-corner="true"
-              className="inline-flex h-9 items-center rounded-[8px] px-3 text-xs font-semibold text-[var(--fg-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--fg-primary)] transition-colors duration-[140ms]"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
+            {[
+              { href: "#play", label: t.nav.play },
+              { href: "#gallery", label: t.nav.gallery },
+              { href: "#shortcuts", label: t.nav.keys },
+              { href: "#install", label: t.nav.install },
+            ].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="inline-flex h-8 items-center rounded-[8px] px-2.5 text-xs font-medium text-[var(--fg-primary)]/85 hover:bg-black/6 dark:hover:bg-white/10 hover:text-[var(--fg-primary)] transition-colors"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </div>
 
-        {/* Right Tactile Controls (Warm-Start Tooltip Group — Vibe Design Tips #025) */}
-        <div className="flex items-center gap-1.5">
-          {/* Spec X-Ray Blueprint Inspector */}
-          <Tooltip content={t.nav.xrayTip}>
-            <Button
-              variant={xray ? "accent" : "tactile"}
-              size="sm"
-              radiusPx={8}
-              onClick={toggleXray}
-              aria-pressed={xray}
-              aria-label={t.nav.xray}
-              className="hidden sm:inline-flex"
-            >
-              <Ruler className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{t.nav.xray}</span>
-            </Button>
-          </Tooltip>
-
-          {/* Language Switcher */}
+        {/* Right: Quiet Menu Bar Controls + Live Clock */}
+        <div className="flex items-center gap-1">
           <Tooltip content={t.nav.switchLang}>
             <Button
-              variant="tactile"
-              size="sm"
+              variant="ghost"
+              size="xs"
               radiusPx={8}
               onClick={toggleLocale}
               aria-label={t.nav.switchLang}
-              className="font-mono min-w-[40px]"
+              className="h-8 px-2 font-mono text-[var(--fg-primary)]"
             >
               <Languages className="h-3.5 w-3.5 hidden sm:inline" />
               <span>{locale === "zh" ? "EN" : "中"}</span>
             </Button>
           </Tooltip>
 
-          {/* Light / Dark Theme Toggle */}
           <Tooltip content={theme === "dark" ? t.nav.themeLight : t.nav.themeDark}>
             <Button
-              variant="tactile"
-              size="icon"
+              variant="ghost"
+              size="xs"
               radiusPx={8}
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t.nav.themeLight : t.nav.themeDark}
-              className="h-8 w-8 sm:h-8 sm:w-8"
+              className="h-8 w-8 p-0 text-[var(--fg-primary)]"
             >
               {theme === "dark" ? (
                 <Sun className="h-3.5 w-3.5" />
@@ -123,16 +118,16 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
             </Button>
           </Tooltip>
 
-          {/* Base UI Cascade Menu with Safe-Triangle Submenu (Vibe Design Tips #002) */}
+          {/* Base UI Safe-Triangle Cascade Menu */}
           <Menu>
             <MenuTrigger
               render={
                 <Button
-                  variant="tactile"
-                  size="icon"
+                  variant="ghost"
+                  size="xs"
                   radiusPx={8}
                   aria-label={t.nav.more}
-                  className="hidden h-8 w-8 md:inline-flex"
+                  className="hidden h-8 w-8 p-0 text-[var(--fg-primary)] md:inline-flex"
                 >
                   <MoreHorizontal className="h-3.5 w-3.5" />
                 </Button>
@@ -144,21 +139,21 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
                   <Compass className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
                   <span>{t.nav.systemSpec}</span>
                 </MenuSubTrigger>
-                <MenuContent side="left" align="start" sideOffset={6} className="min-w-[224px]">
+                <MenuContent side="left" align="start" sideOffset={6} className="min-w-[232px]">
                   <MenuItem onClick={toggleXray}>
-                    <span>4px Grid · R − p = r</span>
+                    <span>{t.nav.xray}</span>
                     <Badge variant={xray ? "accent" : "neutral"} size="sm">
                       {xray ? "ON" : "OFF"}
                     </Badge>
                   </MenuItem>
                   <MenuItem disabled>
                     <span className="font-mono text-[11px] text-[var(--fg-secondary)]">
-                      corner-shape: superellipse(1.25)
+                      4px grid · R − p = r
                     </span>
                   </MenuItem>
                   <MenuItem disabled>
                     <span className="font-mono text-[11px] text-[var(--fg-secondary)]">
-                      Base UI 1.10 + shadcn/ui
+                      superellipse(1.25)
                     </span>
                   </MenuItem>
                 </MenuContent>
@@ -171,8 +166,8 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
                   window.open("https://github.com/Zyz-o/Aplo", "_blank", "noopener,noreferrer")
                 }
               >
-                <span>GitHub Repository</span>
-                <ArrowUpRight className="h-3.5 w-3.5 opacity-65" />
+                <span>GitHub</span>
+                <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
               </MenuItem>
               <MenuItem
                 onClick={() =>
@@ -184,21 +179,25 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
                 }
               >
                 <span>{t.nav.releaseNotes}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 opacity-65" />
+                <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
               </MenuItem>
             </MenuContent>
           </Menu>
 
-          {/* Desktop Quick Summon CTA */}
+          {clock && (
+            <span className="hidden px-2 font-mono text-[11px] font-medium tabular-nums text-[var(--fg-primary)]/85 lg:inline">
+              {clock}
+            </span>
+          )}
+
           <Button
             variant="accent"
-            size="sm"
+            size="xs"
             radiusPx={8}
             onClick={onSummon}
-            className="hidden sm:inline-flex"
+            className="hidden h-8 px-3 sm:inline-flex"
           >
-            <Command className="h-3.5 w-3.5" />
-            <span>{t.nav.summon}</span>
+            {t.nav.summon}
           </Button>
         </div>
       </div>
