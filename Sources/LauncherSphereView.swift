@@ -316,8 +316,8 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
     }
 }
 
-/// Native GPU-composited `NSView` rendering a seamless background-matched 3D sphere
-/// where every app icon wraps tangentially onto the curved spherical surface with
+/// Native GPU-composited `NSView` rendering a borderless 3D spherical cloud of app icons
+/// where every icon wraps tangentially onto the curved spherical surface with
 /// Retina peak-resolution trilinear filtering (never upscaled blurry) at 120Hz.
 @MainActor
 final class LauncherSphereNSView: NSView {
@@ -343,8 +343,7 @@ final class LauncherSphereNSView: NSView {
     private var projected: ContiguousArray<SphereProjectedNode> = []
     private var slots: [NodeSlot] = []
 
-    // Minimalist GPU-composited layer hierarchy.
-    private let sphereBackdropLayer = CALayer()
+    // Borderless GPU-composited node layer directly over the native window backdrop.
     private let nodesContainerLayer = CALayer()
 
     // Rotation & inertial physics state.
@@ -371,8 +370,6 @@ final class LauncherSphereNSView: NSView {
     private var showNames = true
     private var magnifyEnabled = true
     private var sensitivity: Double = 1.6
-    private var cachedBackdropSize: CGSize = .zero
-    private var cachedBackdropDark: Bool?
     private var trackingArea: NSTrackingArea?
 
     // Display-synced animation timer (CADisplayLink on macOS 14+, Timer fallback on macOS 13).
@@ -396,12 +393,12 @@ final class LauncherSphereNSView: NSView {
     private func setupLayers() {
         guard let root = layer else { return }
         root.masksToBounds = true
+        root.backgroundColor = nil
 
-        sphereBackdropLayer.zPosition = 0
         nodesContainerLayer.zPosition = 50
         nodesContainerLayer.masksToBounds = false
+        nodesContainerLayer.backgroundColor = nil
 
-        root.addSublayer(sphereBackdropLayer)
         root.addSublayer(nodesContainerLayer)
     }
 
@@ -433,8 +430,6 @@ final class LauncherSphereNSView: NSView {
             }
             renderFrame()
         } else if appearanceChanged {
-            cachedBackdropDark = nil
-            updateBackdropIfNeeded()
             updateNodeLabelAppearance()
             renderFrame()
         }
@@ -603,17 +598,15 @@ final class LauncherSphereNSView: NSView {
         }
     }
 
-    // MARK: - Layout & Seamless Background-Matched Sphere Shading
+    // MARK: - Layout & Borderless Sphere Geometry
 
     override func layout() {
         super.layout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        sphereBackdropLayer.frame = bounds
         nodesContainerLayer.frame = bounds
         CATransaction.commit()
 
-        updateBackdropIfNeeded()
         renderFrame()
     }
 
@@ -635,8 +628,6 @@ final class LauncherSphereNSView: NSView {
         if window == nil {
             stopAnimationLoop()
         } else {
-            cachedBackdropDark = nil
-            updateBackdropIfNeeded()
             renderFrame()
         }
     }
@@ -649,129 +640,12 @@ final class LauncherSphereNSView: NSView {
         return (center, radius)
     }
 
-    /// Re-renders the seamless background-matched sphere ONLY on resize or theme change.
-    /// Interior stays 100% faithful to the exact window background color (zero milky blue/grey tint),
-    /// using only subtle same-tone limb shading and an ultra-fine specular edge contour.
-    private func updateBackdropIfNeeded() {
-        let size = bounds.size
-        guard size.width > 10, size.height > 10 else { return }
-        if cachedBackdropSize == size, cachedBackdropDark == isDark { return }
-        cachedBackdropSize = size
-        cachedBackdropDark = isDark
-
-        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
-        sphereBackdropLayer.contents = drawSeamlessOrbBackdrop(size: size, scale: scale)
-        sphereBackdropLayer.contentsScale = scale
-    }
-
-    private func drawSeamlessOrbBackdrop(size: CGSize, scale: CGFloat) -> CGImage? {
-        let pxW = Int((size.width * scale).rounded())
-        let pxH = Int((size.height * scale).rounded())
-        guard pxW > 0, pxH > 0, let ctx = CGContext(
-            data: nil,
-            width: pxW,
-            height: pxH,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-
-        ctx.translateBy(x: 0, y: CGFloat(pxH))
-        ctx.scaleBy(x: scale, y: -scale)
-
-        let (center, radius) = sphereGeometry()
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let orbRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        let spherePath = CGPath(ellipseIn: orbRect, transform: nil)
-
-        // 1. Subtle same-hue tonal limb shading inside the orb so its color matches the window
-        // background seamlessly while still conveying gentle 3D spherical curvature.
-        ctx.saveGState()
-        ctx.addPath(spherePath)
-        ctx.clip()
-
-        let limbColors: [CGColor] = isDark
-            ? [
-                CGColor(gray: 0, alpha: 0.00),
-                CGColor(gray: 0, alpha: 0.00),
-                CGColor(gray: 0, alpha: 0.16),
-                CGColor(gray: 0, alpha: 0.30)
-            ]
-            : [
-                CGColor(gray: 0.05, alpha: 0.00),
-                CGColor(gray: 0.05, alpha: 0.00),
-                CGColor(gray: 0.05, alpha: 0.045),
-                CGColor(gray: 0.05, alpha: 0.095)
-            ]
-        if let limbGrad = CGGradient(colorsSpace: colorSpace, colors: limbColors as CFArray, locations: [0.0, 0.62, 0.88, 1.0]) {
-            ctx.drawRadialGradient(
-                limbGrad,
-                startCenter: center,
-                startRadius: 0,
-                endCenter: center,
-                endRadius: radius,
-                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
-            )
-        }
-
-        // Whisper-soft top-left neutral highlight (same neutral white, ultra-low opacity, zero hole)
-        let lightOrigin = CGPoint(x: center.x - radius * 0.30, y: center.y - radius * 0.36)
-        let sheenColors: [CGColor] = isDark
-            ? [CGColor(gray: 1, alpha: 0.042), CGColor(gray: 1, alpha: 0.012), CGColor(gray: 1, alpha: 0.0)]
-            : [CGColor(gray: 1, alpha: 0.30), CGColor(gray: 1, alpha: 0.08), CGColor(gray: 1, alpha: 0.0)]
-        if let sheenGrad = CGGradient(colorsSpace: colorSpace, colors: sheenColors as CFArray, locations: [0.0, 0.45, 1.0]) {
-            ctx.drawRadialGradient(
-                sheenGrad,
-                startCenter: lightOrigin,
-                startRadius: 0,
-                endCenter: lightOrigin,
-                endRadius: radius * 0.78,
-                options: [.drawsBeforeStartLocation]
-            )
-        }
-        ctx.restoreGState()
-
-        // 2. Delicate hairline rim glint defining the sphere contour without color shift
-        ctx.saveGState()
-        let rimPath = CGPath(ellipseIn: orbRect.insetBy(dx: 0.5, dy: 0.5), transform: nil)
-        ctx.addPath(rimPath)
-        ctx.setLineWidth(0.9)
-        ctx.replacePathWithStrokedPath()
-        ctx.clip()
-        let rimColors: [CGColor] = isDark
-            ? [
-                CGColor(gray: 1, alpha: 0.16),
-                CGColor(gray: 1, alpha: 0.055),
-                CGColor(gray: 1, alpha: 0.015),
-                CGColor(gray: 1, alpha: 0.065)
-            ]
-            : [
-                CGColor(gray: 1, alpha: 0.75),
-                CGColor(gray: 0.1, alpha: 0.10),
-                CGColor(gray: 0.1, alpha: 0.05),
-                CGColor(gray: 0.1, alpha: 0.12)
-            ]
-        if let rimGrad = CGGradient(colorsSpace: colorSpace, colors: rimColors as CFArray, locations: [0.0, 0.36, 0.70, 1.0]) {
-            ctx.drawLinearGradient(
-                rimGrad,
-                start: CGPoint(x: center.x - radius, y: center.y - radius),
-                end: CGPoint(x: center.x + radius, y: center.y + radius),
-                options: []
-            )
-        }
-        ctx.restoreGState()
-
-        return ctx.makeImage()
-    }
-
     // MARK: - Per-Frame GPU Render with True 3D Spherical Surface Wrap & Crisp Downscaling
 
     func renderFrame() {
         guard bounds.width > 10, bounds.height > 10 else { return }
         let (center, radius) = sphereGeometry()
-        // Slightly inset icon projection radius so 3D-wrapped edge icons stay cleanly inside the orb contour.
-        let iconSphereRadius = radius * 0.88
+        let iconSphereRadius = radius * 0.90
 
         let newFocus = SphereProjectionEngine.project(
             points: unitPoints,
