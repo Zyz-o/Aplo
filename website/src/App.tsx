@@ -3,9 +3,8 @@ import { I18nProvider } from "@/i18n/context";
 import { ThemeProvider } from "@/theme/context";
 import { TooltipProvider } from "@/components/ui";
 import { SquircleClipDefs } from "@/components/aplo/app-glyph";
-import { DesktopHero } from "@/components/aplo/desktop-hero";
-import { ObjectsSpread } from "@/components/aplo/objects-spread";
-import { LiquidStage } from "@/components/aplo/liquid-stage";
+import { OrbitalGlobe } from "@/components/aplo/orbital-globe";
+import { SpatialWorkbench } from "@/components/aplo/spatial-workbench";
 import { KeycapMatrix } from "@/components/aplo/keycap-matrix";
 import { InstallBlueprint } from "@/components/aplo/install-blueprint";
 import { SummonModal } from "@/components/aplo/summon-modal";
@@ -43,19 +42,16 @@ function AploExperience() {
       <TopRail onSummon={() => openSummon("")} />
 
       <main>
-        {/* Full-Viewport Zero-Slogan Interactive Desktop Stage */}
-        <DesktopHero onSummon={openSummon} />
+        {/* Flagship Textured-Black 3D Rotating Orbital App Globe */}
+        <OrbitalGlobe onSummon={openSummon} />
 
-        {/* Asymmetric 4-Object Interactive Spread */}
-        <ObjectsSpread />
+        {/* Interactive Dual-Layout Morph, 50-Step Drag Ripple & Privacy Spec */}
+        <SpatialWorkbench />
 
-        {/* Interactive Multi-Layer Liquid Glass Showcase */}
-        <LiquidStage />
-
-        {/* Minimal Tactile Keyboard Chord Strip */}
+        {/* Tactile 3D Keycap Console */}
         <KeycapMatrix onSummon={() => openSummon("")} />
 
-        {/* Clean Install & Build Strip */}
+        {/* Obsidian Release & Build Terminal */}
         <InstallBlueprint />
       </main>
 

@@ -40,9 +40,9 @@ function GlyphSvg({ glyph }: { glyph: MockApp["glyph"] }) {
     case "terminal":
       return (
         <svg viewBox="0 0 32 32" className="h-[58%] w-[58%]" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="4" y="6" width="24" height="20" rx="4.5" fill="rgba(255,93,50,0.16)" stroke="rgba(255,255,255,0.55)" />
+          <rect x="4" y="6" width="24" height="20" rx="4.5" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.46)" />
           <path d="M9.5 13l4 3.5-4 3.5" />
-          <path d="M16.5 20h6" stroke="#FF714B" />
+          <path d="M16.5 20h6" stroke="#34D399" />
         </svg>
       );
     case "safari":

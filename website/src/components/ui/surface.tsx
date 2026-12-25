@@ -34,14 +34,14 @@ export interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const VARIANT_CLASSES: Record<SurfaceVariant, string> = {
-  card: "bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)]",
+  card: "obsidian-chassis chamfer-rim border border-[var(--border-subtle)]",
   elevated:
-    "bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-[var(--shadow-elevated)]",
+    "obsidian-chassis chamfer-rim border border-[var(--border-strong)] shadow-[var(--shadow-elevated)]",
   recessed:
-    "bg-[var(--bg-recessed)] border border-[var(--border-subtle)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)]",
+    "bg-[var(--bg-recessed)] border border-[var(--border-subtle)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)]",
   glass: "liquid-glass",
   terminal:
-    "bg-[var(--bg-terminal)] text-[var(--fg-on-terminal)] border border-white/12 shadow-[var(--shadow-elevated)]",
+    "bg-[var(--bg-terminal)] text-[var(--fg-on-terminal)] border border-white/10 shadow-[var(--shadow-elevated)]",
   plain: "",
 };
 

@@ -57,7 +57,7 @@
   h3,
   h4 {
     text-wrap: balance;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
   }
 
   p {
@@ -101,6 +101,58 @@
 }
 
 /* ============================================================================
+   TEXTURED OBSIDIAN STAGE MATERIALITY (Matte Carbon + Studio Rim + Micro-Grain)
+   ============================================================================ */
+.obsidian-stage-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    var(--stage-zenith),
+    radial-gradient(circle, var(--stage-grid-dot) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
+  background-position: 0 0, center center;
+}
+
+/* Micro-etched anodized optical film tooth (removes flat digital plastic feel) */
+.etched-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+}
+
+/* Machined Obsidian Chassis Card with subtle overhead bevel */
+.obsidian-chassis {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    var(--bg-surface-elevated) 0%,
+    var(--bg-surface) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--border-specular-top),
+    inset 0 -1px 0 var(--border-specular-bottom),
+    var(--shadow-card);
+}
+
+/* Token-Driven Chamfered Specular Border (Works cleanly in BOTH Dark & Light) */
+.chamfer-rim {
+  position: relative;
+}
+
+.chamfer-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--rim-gradient);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: 3;
+}
+
+/* ============================================================================
    VIBE DESIGN TIPS #001 — 5-LAYER SKEUOMORPHIC TACTILE BUTTONS
    ============================================================================ */
 .btn-tactile-neutral {
@@ -132,10 +184,9 @@
   border: 1px solid var(--btn-accent-border);
   color: var(--fg-on-accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-    0 1px 2px rgba(15, 19, 26, 0.16),
-    0 8px 20px -6px color-mix(in oklch, var(--accent-primary) 50%, transparent);
+    inset 0 1px 0 var(--btn-accent-highlight),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    var(--shadow-button);
   transition:
     transform var(--dur-press) var(--ease-snap),
     box-shadow var(--dur-press) var(--ease-snap),
@@ -143,23 +194,23 @@
 }
 
 .btn-tactile-accent:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.04);
 }
 
 .btn-tactile-accent:active:not(:disabled),
 .btn-tactile-accent[data-pressed="true"] {
   transform: translateY(1px);
   background: linear-gradient(180deg, var(--btn-accent-bottom) 0%, var(--btn-accent-top) 100%);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.24);
 }
 
 /* ============================================================================
-   VIBE DESIGN TIPS #010 — MULTI-LAYER OPTICAL LIQUID GLASS
+   VIBE DESIGN TIPS #010 — DISCIPLINED FLOATING GLASS (Budgeted for 120Hz Scroll)
    ============================================================================ */
 .liquid-glass {
   background: var(--bg-glass);
-  backdrop-filter: blur(20px) saturate(175%) brightness(1.04);
-  -webkit-backdrop-filter: blur(20px) saturate(175%) brightness(1.04);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--border-subtle);
   box-shadow:
     inset 0 1px 0 var(--border-specular-top),
@@ -169,8 +220,8 @@
 
 .liquid-glass-strong {
   background: var(--bg-glass-strong);
-  backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
-  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid var(--border-strong);
   box-shadow:
     inset 0 1px 0 var(--border-specular-top),
@@ -178,268 +229,14 @@
     var(--shadow-elevated);
 }
 
-/* Subtle glass menu bar overlay inside desktop hero */
 .desktop-menubar-glass {
   background: var(--bg-desktop-bar);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border-subtle);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 6px 24px -8px rgba(10, 20, 40, 0.18);
-}
-
-/* ============================================================================
-   OPTICAL LIQUID GLASS SHOWCASE (WWDC25 / Linear / Raycast Multi-Layer Recipe)
-   Layers:
-   1. Saturated optical backdrop refraction (blur + saturate + brightness)
-   2. Directional overhead rim light (brighter top border catching light)
-   3. Inner specular bevel thickness (inset white top curve + subtle dark base)
-   4. Multi-stop ambient + contact elevation shadows
-   5. Pointer-reactive specular sheen (zero idle animation loop)
-   ============================================================================ */
-.lg-stage-pane {
-  position: relative;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(10, 13, 22, var(--lg-tint, 0.34)) 100%
-  );
-  backdrop-filter: blur(var(--lg-blur, 30px)) saturate(var(--lg-sat, 185%)) brightness(1.04);
-  -webkit-backdrop-filter: blur(var(--lg-blur, 30px)) saturate(var(--lg-sat, 185%)) brightness(1.04);
-  box-shadow:
-    0 40px 90px -20px rgba(0, 0, 0, 0.62),
-    0 12px 28px -8px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.42);
-}
-
-.lg-stage-pane-light {
-  position: relative;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(244, 247, 252, var(--lg-tint, 0.34)) 100%
-  );
-  backdrop-filter: blur(var(--lg-blur, 30px)) saturate(var(--lg-sat, 185%)) brightness(1.07);
-  -webkit-backdrop-filter: blur(var(--lg-blur, 30px)) saturate(var(--lg-sat, 185%)) brightness(1.07);
-  box-shadow:
-    0 34px 74px -20px rgba(15, 28, 56, 0.24),
-    0 10px 24px -8px rgba(15, 28, 56, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    inset 0 -1px 0 rgba(15, 28, 56, 0.06);
-}
-
-/* Gradient-Masked Diagonal Chamfered Specular Border (Linear / Raycast / Apple craft) */
-.chamfer-rim::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.14) 38%,
-    rgba(160, 195, 255, 0.08) 68%,
-    rgba(255, 255, 255, 0.28) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  z-index: 3;
-}
-
-.chamfer-rim-light::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(255, 255, 255, 0.35) 45%,
-    rgba(15, 28, 56, 0.08) 78%,
-    rgba(255, 255, 255, 0.72) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  z-index: 3;
-}
-
-/* Fine etched optical film tooth (eliminates sterile digital plastic look) */
-.etched-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  opacity: 0.035;
-  mix-blend-mode: overlay;
-}
-
-.lg-folder-pod {
-  position: relative;
-  background: linear-gradient(
-    152deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.06) 54%,
-    rgba(255, 255, 255, 0.12) 100%
-  );
-  backdrop-filter: blur(26px) saturate(210%) brightness(1.06);
-  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.06);
-  box-shadow:
-    0 22px 38px -12px rgba(0, 0, 0, 0.50),
-    0 6px 14px -4px rgba(0, 0, 0, 0.28),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -3px 10px rgba(0, 0, 0, 0.26);
-  transition:
-    transform var(--dur-base) var(--ease-spring),
-    box-shadow var(--dur-base) var(--ease-enter);
-}
-
-.lg-folder-pod:hover {
-  transform: translateY(-7px) scale(1.055);
-  box-shadow:
-    0 32px 54px -14px rgba(0, 0, 0, 0.62),
-    0 10px 22px -6px rgba(0, 0, 0, 0.34),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -2px 10px rgba(0, 0, 0, 0.18);
-}
-
-.lg-folder-pod-light {
-  background: linear-gradient(
-    152deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(255, 255, 255, 0.34) 55%,
-    rgba(255, 255, 255, 0.52) 100%
-  );
-  box-shadow:
-    0 20px 36px -14px rgba(15, 28, 56, 0.24),
-    0 6px 14px -4px rgba(15, 28, 56, 0.10),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -2px 10px rgba(15, 28, 56, 0.06);
-}
-
-.lg-folder-pod-light:hover {
-  transform: translateY(-7px) scale(1.055);
-  box-shadow:
-    0 30px 48px -14px rgba(15, 28, 56, 0.30),
-    0 10px 20px -6px rgba(15, 28, 56, 0.12),
-    inset 0 1.5px 0 rgba(255, 255, 255, 1);
-}
-
-.lg-folder-pod::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(255, 255, 255, 0.02) 44%,
-    rgba(255, 255, 255, 0) 100%
-  );
-}
-
-.lg-specular-cursor {
-  background: radial-gradient(
-    520px circle at var(--lx, 50%) var(--ly, 22%),
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(190, 218, 255, 0.05) 34%,
-    transparent 68%
-  );
-}
-
-/* Sculpted Architectural Quiet-Luxury Lighting Moods */
-.lg-mesh-obsidian {
-  background:
-    radial-gradient(ellipse 68% 58% at 20% 18%, rgba(86, 134, 240, 0.50), transparent 62%),
-    radial-gradient(ellipse 56% 54% at 82% 24%, rgba(124, 108, 198, 0.38), transparent 60%),
-    radial-gradient(ellipse 64% 56% at 56% 90%, rgba(16, 128, 138, 0.34), transparent 64%),
-    linear-gradient(155deg, #07090f 0%, #0f1422 48%, #070b14 100%);
-}
-
-.lg-mesh-alabaster {
-  background:
-    radial-gradient(ellipse 72% 64% at 16% 18%, rgba(226, 206, 188, 0.88), transparent 62%),
-    radial-gradient(ellipse 66% 62% at 84% 22%, rgba(196, 216, 246, 0.92), transparent 62%),
-    radial-gradient(ellipse 72% 64% at 54% 90%, rgba(218, 208, 232, 0.78), transparent 64%),
-    linear-gradient(155deg, #f7f4ef 0%, #edf1f8 52%, #f4eff3 100%);
-}
-
-.lg-dock-rail {
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(22px) saturate(200%);
-  -webkit-backdrop-filter: blur(22px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  border-top-color: rgba(255, 255, 255, 0.62);
-  box-shadow:
-    0 14px 30px -8px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.48);
-}
-
-.lg-dock-rail-dark {
-  background: rgba(14, 18, 28, 0.44);
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-top-color: rgba(255, 255, 255, 0.36);
-  box-shadow:
-    0 16px 34px -8px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-}
-
-:root[data-theme="dark"] .desktop-menubar-glass,
-.dark .desktop-menubar-glass {
-  border-color: rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 8px 28px -8px rgba(0, 0, 0, 0.52);
-}
-
-/* 3D Wordmark sculpture floating shadow */
-.wordmark-sculpture {
-  filter:
-    drop-shadow(0 28px 46px rgba(12, 34, 78, 0.24))
-    drop-shadow(0 6px 14px rgba(12, 34, 78, 0.14));
-}
-
-:root[data-theme="dark"] .wordmark-sculpture,
-.dark .wordmark-sculpture {
-  filter:
-    drop-shadow(0 28px 54px rgba(0, 0, 0, 0.62))
-    drop-shadow(0 0 44px rgba(90, 148, 255, 0.22));
-}
-
-/* Draggable 3D glossy cube shadow & gentle ambient float */
-@keyframes cubeFloat {
-  0%,
-  100% {
-    transform: translateY(0px) rotate(var(--cube-rot, 0deg));
-  }
-  50% {
-    transform: translateY(-8px) rotate(calc(var(--cube-rot, 0deg) + 1.5deg));
-  }
-}
-
-.cube-float {
-  animation: cubeFloat var(--cube-dur, 6.4s) ease-in-out infinite;
-  animation-delay: var(--cube-delay, 0s);
-}
-
-.cube-shadow {
-  filter:
-    drop-shadow(0 18px 28px rgba(14, 24, 48, 0.26))
-    drop-shadow(0 4px 8px rgba(14, 24, 48, 0.14));
-}
-
-:root[data-theme="dark"] .cube-shadow,
-.dark .cube-shadow {
-  filter:
-    drop-shadow(0 20px 30px rgba(0, 0, 0, 0.65))
-    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.36));
+    inset 0 1px 0 var(--border-specular-top),
+    0 12px 32px -12px rgba(0, 0, 0, 0.48);
 }
 
 /* ============================================================================
@@ -466,7 +263,6 @@
   color: var(--accent-primary);
 }
 
-/* Thermal receipt perforated edge */
 .receipt-divider {
   border-top: 1px dashed var(--border-strong);
 }
@@ -532,21 +328,22 @@ html[data-xray="true"] [data-concentric-meta]::after {
   line-height: 1;
   padding: 3px 6px;
   border-radius: 4px;
-  background: color-mix(in oklch, var(--accent-primary) 92%, black);
-  color: #ffffff;
+  background: var(--fg-primary);
+  color: var(--bg-canvas);
   letter-spacing: 0.01em;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 html[data-xray="true"] [data-surface-depth="1"][data-concentric-meta]::after {
   top: auto;
   bottom: 4px;
   right: 6px;
-  background: color-mix(in oklch, var(--accent-rose) 90%, black);
+  background: var(--accent-rose);
+  color: #ffffff;
 }
 
 html[data-xray="true"] [data-concentric-meta] {
-  outline: 1px dashed color-mix(in oklch, var(--accent-primary) 55%, transparent);
+  outline: 1px dashed var(--border-strong);
   outline-offset: -1px;
 }
 

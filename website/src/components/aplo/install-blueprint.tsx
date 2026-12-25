@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download, Info, Terminal } from "lucide-react";
 import { useI18n } from "@/i18n/context";
+import { APP_ARCH, APP_MIN_OS, APP_VERSION, GITHUB_RELEASES_URL } from "@/lib/constants";
 import {
   Button,
   CopyButton,
@@ -30,9 +31,9 @@ export function InstallBlueprint() {
 
   return (
     <section id="install" className="scroll-mt-20 pt-6 pb-16 sm:pb-24">
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="grid items-stretch gap-4 lg:grid-cols-12">
-          {/* Left: Clean Icon Sculpture + Download Strip */}
+          {/* Left: Sculpted Monochrome Obsidian Release Monolith */}
           <Surface
             radius={28}
             paddingStep={5}
@@ -42,22 +43,24 @@ export function InstallBlueprint() {
             <div className="flex items-center gap-4">
               <img
                 src="assets/icon-256.webp"
-                width={72}
-                height={72}
+                width={68}
+                height={68}
                 alt="Aplo"
-                className="aplo-squircle-clip h-[72px] w-[72px] shrink-0 shadow-[var(--shadow-card)]"
+                className="aplo-squircle-clip h-[68px] w-[68px] shrink-0 shadow-[var(--shadow-card)]"
               />
               <div className="min-w-0 space-y-1">
                 <h2 className="text-xl font-bold tracking-tight text-[var(--fg-primary)]">
-                  {t.install.title}
+                  Aplo {APP_VERSION}
                 </h2>
-                <p className="font-mono text-xs text-[var(--fg-secondary)]">{t.install.meta}</p>
+                <p className="font-mono text-xs text-[var(--fg-secondary)]">
+                  {APP_MIN_OS} · {APP_ARCH}
+                </p>
               </div>
             </div>
 
             <div className="space-y-3">
               <a
-                href="https://github.com/Zyz-o/Aplo/releases"
+                href={GITHUB_RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block"
@@ -79,7 +82,7 @@ export function InstallBlueprint() {
             </div>
           </Surface>
 
-          {/* Right: Crisp Dark Terminal */}
+          {/* Right: Crisp Obsidian Terminal */}
           <Surface
             radius={28}
             paddingStep={4}
@@ -89,9 +92,9 @@ export function InstallBlueprint() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                 </div>
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-neutral-400">
                   <Terminal className="h-3.5 w-3.5" />
@@ -114,7 +117,7 @@ export function InstallBlueprint() {
               value={activeScript}
               onValueChange={(v) => setActiveScript(v as keyof typeof SCRIPTS)}
             >
-              <TabsList className="bg-white/8 border-white/12 [&>[data-tab-indicator]]:bg-white/18 [&>[data-tab-indicator]]:border-white/20">
+              <TabsList className="bg-white/6 border-white/10 [&>[data-tab-indicator]]:bg-white/14 [&>[data-tab-indicator]]:border-white/18">
                 <TabsTrigger
                   value="source"
                   className="text-neutral-400 hover:text-white data-[active]:text-white"
@@ -137,10 +140,10 @@ export function InstallBlueprint() {
 
               {(Object.keys(SCRIPTS) as Array<keyof typeof SCRIPTS>).map((key) => (
                 <TabsPanel key={key} value={key} className="mt-3">
-                  <pre className="overflow-x-auto rounded-[12px] bg-black/40 p-4 font-mono text-[13px] leading-7 text-neutral-100 border border-white/8">
+                  <pre className="overflow-x-auto rounded-[12px] bg-black/50 p-4 font-mono text-[13px] leading-7 text-neutral-100 border border-white/8">
                     {SCRIPTS[key].split("\n").map((line, idx) => (
                       <div key={idx} className="flex gap-2">
-                        <span className="select-none text-[var(--accent-primary)]">%</span>
+                        <span className="select-none text-neutral-500">%</span>
                         <span>{line}</span>
                       </div>
                     ))}

@@ -1,18 +1,19 @@
 import { useState } from "react";
 import {
   ArrowUpRight,
-  Compass,
   Download,
+  Globe,
   Languages,
   Menu as MenuIcon,
   Moon,
   Ruler,
+  SlidersHorizontal,
   Sparkles,
   Sun,
-  ToyBrick,
 } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 import { useTheme } from "@/theme/context";
+import { APP_VERSION, GITHUB_RELEASES_URL, GITHUB_REPO_URL } from "@/lib/constants";
 import { Button, Drawer, DrawerSheet, Surface, Switch } from "@/components/ui";
 
 export function MobileDock({ onSummon }: { onSummon: () => void }) {
@@ -34,16 +35,16 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
             href="#top"
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
-            <Compass className="h-4 w-4" />
-            <span>{t.mobileDock.desk}</span>
+            <Globe className="h-4 w-4" />
+            <span>{t.mobileDock.globe}</span>
           </a>
 
           <a
-            href="#play"
+            href="#workbench"
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
-            <ToyBrick className="h-4 w-4" />
-            <span>{t.mobileDock.play}</span>
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>{t.mobileDock.workbench}</span>
           </a>
 
           <button
@@ -78,11 +79,11 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
       <Drawer open={menuOpen} onOpenChange={setMenuOpen} swipeDirection="down">
         <DrawerSheet
           title={t.nav.menu}
-          description="Aplo v3.17.4"
+          description={`Aplo v${APP_VERSION}`}
           closeLabel={t.nav.close}
           footer={
             <a
-              href="https://github.com/Zyz-o/Aplo/releases"
+              href={GITHUB_RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="block"
@@ -99,7 +100,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
               <div className="flex min-h-[44px] items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 text-sm font-medium">
                   {theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-                  <span>{theme === "dark" ? t.nav.themeLight : t.nav.themeDark}</span>
+                  <span>{t.nav.themeDark}</span>
                 </span>
                 <Switch
                   checked={theme === "dark"}
@@ -112,7 +113,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
 
               <div className="flex min-h-[44px] items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 text-sm font-medium">
-                  <Ruler className="h-4 w-4 text-[var(--accent-primary)]" />
+                  <Ruler className="h-4 w-4 text-[var(--fg-primary)]" />
                   <span>{t.nav.xray}</span>
                 </span>
                 <Switch checked={xray} onCheckedChange={setXray} ariaLabel={t.nav.xray} />
@@ -133,8 +134,8 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
 
             <div className="grid grid-cols-2 gap-2">
               {[
-                { href: "#play", label: t.nav.play },
-                { href: "#gallery", label: t.nav.gallery },
+                { href: "#top", label: t.nav.globe },
+                { href: "#workbench", label: t.nav.workbench },
                 { href: "#shortcuts", label: t.nav.keys },
                 { href: "#install", label: t.nav.install },
               ].map((item) => (
@@ -151,7 +152,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
             </div>
 
             <a
-              href="https://github.com/Zyz-o/Aplo"
+              href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-continuous-corner="true"

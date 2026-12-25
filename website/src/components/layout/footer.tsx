@@ -1,11 +1,18 @@
 import { useI18n } from "@/i18n/context";
+import {
+  GITHUB_CHANGELOG_URL,
+  GITHUB_LICENSE_URL,
+  GITHUB_NOTICES_URL,
+  GITHUB_RELEASES_URL,
+  GITHUB_REPO_URL,
+} from "@/lib/constants";
 
 export function Footer() {
   const { t } = useI18n();
 
   return (
     <footer className="border-t border-[var(--border-subtle)] py-8">
-      <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-4 px-4 sm:px-6 md:flex-row md:items-center">
+      <div className="mx-auto flex max-w-[1240px] flex-col justify-between gap-4 px-4 sm:px-6 md:flex-row md:items-center">
         <div className="flex items-center gap-2.5 text-xs text-[var(--fg-secondary)]">
           <img
             src="assets/favicon.png"
@@ -20,42 +27,42 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--fg-secondary)]">
           <a
-            href="https://github.com/Zyz-o/Aplo"
+            href={GITHUB_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[var(--accent-primary)] transition-colors"
+            className="hover:text-[var(--fg-primary)] transition-colors"
           >
             GitHub
           </a>
           <a
-            href="https://github.com/Zyz-o/Aplo/releases"
+            href={GITHUB_RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[var(--accent-primary)] transition-colors"
+            className="hover:text-[var(--fg-primary)] transition-colors"
           >
             Releases
           </a>
           <a
-            href="https://github.com/Zyz-o/Aplo/blob/main/CHANGELOG.md"
+            href={GITHUB_CHANGELOG_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[var(--accent-primary)] transition-colors"
+            className="hover:text-[var(--fg-primary)] transition-colors"
           >
             {t.footer.changelog}
           </a>
           <a
-            href="https://github.com/Zyz-o/Aplo/blob/main/LICENSE"
+            href={GITHUB_LICENSE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[var(--accent-primary)] transition-colors"
+            className="hover:text-[var(--fg-primary)] transition-colors"
           >
             {t.footer.license}
           </a>
           <a
-            href="https://github.com/Zyz-o/Aplo/blob/main/THIRD_PARTY_NOTICES.md"
+            href={GITHUB_NOTICES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[var(--accent-primary)] transition-colors"
+            className="hover:text-[var(--fg-primary)] transition-colors"
           >
             {t.footer.credits}
           </a>

@@ -25,9 +25,9 @@ export function Switch({ checked, onCheckedChange, ariaLabel, className }: Switc
     >
       <BaseSwitch.Thumb
         className={cn(
-          "block h-5 w-5 rounded-full bg-white shadow-[var(--shadow-contact)]",
-          "transition-transform duration-[200ms] ease-[var(--ease-spring)]",
-          "data-[checked]:translate-x-5"
+          "block h-5 w-5 rounded-full bg-[var(--fg-secondary)] shadow-[var(--shadow-contact)]",
+          "transition-[transform,background-color] duration-[200ms] ease-[var(--ease-spring)]",
+          "data-[checked]:translate-x-5 data-[checked]:bg-[var(--fg-on-accent)]"
         )}
       />
     </BaseSwitch.Root>

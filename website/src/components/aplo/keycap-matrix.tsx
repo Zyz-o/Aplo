@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { Kbd, Surface } from "@/components/ui";
@@ -7,6 +7,7 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
   const { t } = useI18n();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [hudText, setHudText] = useState<string | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   const triggerCard = useCallback(
     (id: string, hud: string) => {
@@ -22,6 +23,7 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
     [onSummon]
   );
 
+  // Scoped keyboard feedback: NEVER hijack bare Spacebar scrolling across the page
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -33,12 +35,20 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
       ) {
         return;
       }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       const key = e.key === " " ? " " : e.key.toLowerCase();
+      // Only handle bare Space when focus is explicitly inside the keycap console
+      if (key === " ") {
+        const insideSection = sectionRef.current?.contains(document.activeElement);
+        if (!insideSection) return;
+        e.preventDefault();
+      }
+
       const matched = t.keys.items.find(
         (item) => item.triggerKey.toLowerCase() === key
       );
       if (matched) {
-        if (key === " ") e.preventDefault();
         setActiveId(matched.id);
         setHudText(matched.hud);
         window.setTimeout(() => {
@@ -51,11 +61,11 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
   }, [t.keys.items]);
 
   return (
-    <section id="shortcuts" className="scroll-mt-20 py-10 sm:py-14">
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+    <section ref={sectionRef} id="shortcuts" className="scroll-mt-20 py-6 sm:py-10">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <Surface radius={28} paddingStep={4} variant="card" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-            <h2 className="text-lg font-bold text-[var(--fg-primary)]">{t.keys.title}</h2>
+            <h2 className="text-base font-bold text-[var(--fg-primary)]">{t.keys.title}</h2>
             <span className="truncate font-mono text-xs text-[var(--fg-muted)]">
               {hudText ?? t.keys.idle}
             </span>

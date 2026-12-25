@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 import { useTheme } from "@/theme/context";
+import { GITHUB_CHANGELOG_URL, GITHUB_REPO_URL } from "@/lib/constants";
 import {
   Badge,
   Button,
@@ -44,16 +45,16 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
   }, [locale]);
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div
         data-continuous-corner="true"
-        className="pointer-events-auto desktop-menubar-glass mx-auto flex h-12 max-w-[1120px] items-center justify-between gap-2 rounded-[14px] px-2.5 sm:px-3.5"
+        className="pointer-events-auto desktop-menubar-glass mx-auto flex h-12 max-w-[1240px] items-center justify-between gap-2 rounded-[14px] px-2.5 sm:px-3.5"
       >
-        {/* Left: Authentic Mac Menu Bar Brand & Links */}
+        {/* Left: Brand & Section Anchors */}
         <div className="flex items-center gap-1 sm:gap-2 min-w-0">
           <a
             href="#top"
-            className="inline-flex h-8 items-center gap-2 rounded-[8px] px-1.5 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="inline-flex h-8 items-center gap-2 rounded-[8px] px-1.5 hover:bg-black/5 dark:hover:bg-white/8 transition-colors"
           >
             <img
               src="assets/icon-256.webp"
@@ -69,15 +70,15 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
 
           <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
             {[
-              { href: "#play", label: t.nav.play },
-              { href: "#gallery", label: t.nav.gallery },
+              { href: "#top", label: t.nav.globe },
+              { href: "#workbench", label: t.nav.workbench },
               { href: "#shortcuts", label: t.nav.keys },
               { href: "#install", label: t.nav.install },
             ].map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="inline-flex h-8 items-center rounded-[8px] px-2.5 text-xs font-medium text-[var(--fg-primary)]/85 hover:bg-black/6 dark:hover:bg-white/10 hover:text-[var(--fg-primary)] transition-colors"
+                className="inline-flex h-8 items-center rounded-[8px] px-2.5 text-xs font-medium text-[var(--fg-secondary)] hover:bg-black/5 dark:hover:bg-white/8 hover:text-[var(--fg-primary)] transition-colors"
               >
                 {link.label}
               </a>
@@ -85,7 +86,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
           </nav>
         </div>
 
-        {/* Right: Quiet Menu Bar Controls + Live Clock */}
+        {/* Right: Quiet Monochrome Controls + Live Clock */}
         <div className="flex items-center gap-1">
           <Tooltip content={t.nav.switchLang}>
             <Button
@@ -136,7 +137,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
             <MenuContent align="end">
               <MenuSub>
                 <MenuSubTrigger>
-                  <Compass className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <Compass className="h-3.5 w-3.5 text-[var(--fg-primary)]" />
                   <span>{t.nav.systemSpec}</span>
                 </MenuSubTrigger>
                 <MenuContent side="left" align="start" sideOffset={6} className="min-w-[232px]">
@@ -162,21 +163,13 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
               <MenuSeparator />
 
               <MenuItem
-                onClick={() =>
-                  window.open("https://github.com/Zyz-o/Aplo", "_blank", "noopener,noreferrer")
-                }
+                onClick={() => window.open(GITHUB_REPO_URL, "_blank", "noopener,noreferrer")}
               >
                 <span>GitHub</span>
                 <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
               </MenuItem>
               <MenuItem
-                onClick={() =>
-                  window.open(
-                    "https://github.com/Zyz-o/Aplo/blob/main/CHANGELOG.md",
-                    "_blank",
-                    "noopener,noreferrer"
-                  )
-                }
+                onClick={() => window.open(GITHUB_CHANGELOG_URL, "_blank", "noopener,noreferrer")}
               >
                 <span>{t.nav.releaseNotes}</span>
                 <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
@@ -185,7 +178,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
           </Menu>
 
           {clock && (
-            <span className="hidden px-2 font-mono text-[11px] font-medium tabular-nums text-[var(--fg-primary)]/85 lg:inline">
+            <span className="hidden px-2 font-mono text-[11px] font-medium tabular-nums text-[var(--fg-secondary)] lg:inline">
               {clock}
             </span>
           )}

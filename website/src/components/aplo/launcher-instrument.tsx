@@ -610,23 +610,23 @@ export function LauncherInstrument({
         {inspectApp && (
           <div className="grid grid-cols-2 gap-3">
             <Surface radius={12} paddingStep={3} variant="recessed" inspectable={false}>
-              <div className="text-[11px] text-[var(--fg-muted)]">Version</div>
+              <div className="text-[11px] text-[var(--fg-muted)]">{t.instrument.metaVersion}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums">
                 v{inspectApp.version}
               </div>
             </Surface>
             <Surface radius={12} paddingStep={3} variant="recessed" inspectable={false}>
-              <div className="text-[11px] text-[var(--fg-muted)]">Mach-O</div>
+              <div className="text-[11px] text-[var(--fg-muted)]">{t.instrument.metaArch}</div>
               <div className="mt-1 font-mono text-sm font-semibold">{inspectApp.arch}</div>
             </Surface>
             <Surface radius={12} paddingStep={3} variant="recessed" inspectable={false}>
-              <div className="text-[11px] text-[var(--fg-muted)]">Bundle Size</div>
+              <div className="text-[11px] text-[var(--fg-muted)]">{t.instrument.metaSize}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums">
                 {inspectApp.sizeMB} MB
               </div>
             </Surface>
             <Surface radius={12} paddingStep={3} variant="recessed" inspectable={false}>
-              <div className="text-[11px] text-[var(--fg-muted)]">Pinyin Key</div>
+              <div className="text-[11px] text-[var(--fg-muted)]">{t.instrument.metaPinyin}</div>
               <div className="mt-1 font-mono text-sm font-semibold text-[var(--accent-primary)]">
                 {inspectApp.initials}
               </div>
@@ -689,7 +689,7 @@ export function LauncherInstrument({
           <div className="space-y-3 text-sm text-[var(--fg-secondary)]">
             <p>{locale === "zh" ? pendingCmd.zhConfirm : pendingCmd.enConfirm}</p>
             <Badge variant="accent" size="md">
-              Esc / Default Focus = Cancel
+              Esc · {t.instrument.safeCancelBadge}
             </Badge>
           </div>
         )}
