@@ -145,8 +145,6 @@ function EmbeddedGlobe({
       };
     };
 
-    let focusedPt: { sx: number; sy: number; z: number } | null = null;
-
     for (let i = 0; i < GLOBE_NODES.length; i++) {
       const node = GLOBE_NODES[i];
       const el = nodeRefs.current[i];
@@ -154,7 +152,6 @@ function EmbeddedGlobe({
 
       const { sx, sy, z } = projectPoint(node.x, node.y, node.z);
       const isSelected = node.id === activeId;
-      if (isSelected) focusedPt = { sx, sy, z };
 
       const depthNorm = (z + 1) / 2;
       const baseScale = (w < 460 ? 0.52 : 0.56) + depthNorm * (w < 460 ? 0.44 : 0.54);
@@ -399,73 +396,6 @@ function EmbeddedGlobe({
     ctx.strokeStyle = rimStroke;
     ctx.lineWidth = 1.35;
     ctx.stroke();
-
-    // Delicate Central Precision Crosshair Locator (十字定位)
-    ctx.save();
-    const hairGap = 14;
-    const hairEnd = radius * 0.94;
-    ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.15)" : "rgba(11, 12, 15, 0.15)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    // Horizontal crosshair segments
-    ctx.moveTo(cx - hairEnd, cy);
-    ctx.lineTo(cx - hairGap, cy);
-    ctx.moveTo(cx + hairGap, cy);
-    ctx.lineTo(cx + hairEnd, cy);
-    // Vertical crosshair segments
-    ctx.moveTo(cx, cy - hairEnd);
-    ctx.lineTo(cx, cy - hairGap);
-    ctx.moveTo(cx, cy + hairGap);
-    ctx.lineTo(cx, cy + hairEnd);
-    ctx.stroke();
-
-    // Central open precision reticle ring + 4 cardinal ticks
-    ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.34)" : "rgba(11, 12, 15, 0.32)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    for (const [dx, dy] of [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
-    ] as const) {
-      ctx.moveTo(cx + dx * 6, cy + dy * 6);
-      ctx.lineTo(cx + dx * 12, cy + dy * 12);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // Subtle targeting crosshair reticle around the currently focused node on front hemisphere
-    if (focusedPt && focusedPt.z > 0.15) {
-      ctx.save();
-      const r = 34;
-      ctx.beginPath();
-      ctx.arc(focusedPt.sx, focusedPt.sy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.42)" : "rgba(11, 12, 15, 0.36)";
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
-      ctx.stroke();
-
-      ctx.setLineDash([]);
-      ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.62)" : "rgba(11, 12, 15, 0.52)";
-      ctx.lineWidth = 1.15;
-      ctx.beginPath();
-      for (const [dx, dy] of [
-        [-1, 0],
-        [1, 0],
-        [0, -1],
-        [0, 1],
-      ] as const) {
-        ctx.moveTo(focusedPt.sx + dx * (r - 3), focusedPt.sy + dy * (r - 3));
-        ctx.lineTo(focusedPt.sx + dx * (r + 5), focusedPt.sy + dy * (r + 5));
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
   }, []);
 
   paintRef.current = paintGlobe;
