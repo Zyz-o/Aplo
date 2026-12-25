@@ -58,7 +58,36 @@ struct LauncherBackdrop: View {
         ZStack {
             if style == .glass && !reduceTransparency {
                 VisualEffectBackground()
-                Color(nsColor: .windowBackgroundColor).opacity(scheme == .dark ? 0.26 : 0.18)
+                if scheme == .dark {
+                    // Smoked obsidian tint so glass feels machined rather than washed grey.
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.075, green: 0.080, blue: 0.094).opacity(0.54),
+                            Color(red: 0.043, green: 0.046, blue: 0.056).opacity(0.64)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                } else {
+                    Color(nsColor: .windowBackgroundColor).opacity(0.18)
+                }
+            } else if scheme == .dark {
+                // Textured matte obsidian black surface with subtle overhead studio sheen.
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.078, green: 0.082, blue: 0.096),
+                        Color(red: 0.052, green: 0.055, blue: 0.066),
+                        Color(red: 0.040, green: 0.042, blue: 0.051)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                RadialGradient(
+                    colors: [Color.white.opacity(0.05), .clear],
+                    center: .top,
+                    startRadius: 10,
+                    endRadius: 520
+                )
             } else {
                 Color(nsColor: .windowBackgroundColor)
             }

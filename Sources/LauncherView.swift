@@ -130,6 +130,8 @@ struct LauncherView: View {
                     Spacer(minLength: 0)
                 } else if model.visibleItems.isEmpty {
                     LauncherEmptyState(model: model)
+                } else if model.isSphereBrowsing {
+                    LauncherSphereView(model: model, launch: launch)
                 } else if model.isContinuousScrolling {
                     continuousContent
                 } else {
@@ -172,7 +174,7 @@ struct LauncherView: View {
             .id(model.openFolderID ?? "root")
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.975)))
             .animation(model.preferences.animationsEnabled && !reduceMotion ? .spring(response: 0.24, dampingFraction: 0.86) : nil, value: model.openFolderID)
-            if !model.isContinuousScrolling && !model.usesFreePlacement {
+            if !model.isContinuousScrolling && !model.isSphereBrowsing && !model.usesFreePlacement {
                 PageInteractionLock(motion: model.pageMotion) { pagination }
                     .padding(.top, model.isFullscreen ? 16 : 4)
             }
@@ -395,6 +397,7 @@ struct LauncherView: View {
 
     private var showsRecentApps: Bool {
         guard model.preferences.showRecentApps, model.openFolderID == nil, !model.isSearching else { return false }
+        if model.isSphereBrowsing && !model.isFullscreen { return false }
         let minimumHeight = max(575, 390 + model.displayedIconSize + model.preferences.labelHeight)
         return (model.isFullscreen || model.displayHeight >= minimumHeight) && !model.recentApplications.isEmpty
     }

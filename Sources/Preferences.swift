@@ -66,8 +66,14 @@ enum LauncherPagingDirection: String, Codable, CaseIterable {
 }
 
 enum LauncherNavigationStyle: String, Codable, CaseIterable {
-    case continuous, paged
-    var title: String { self == .continuous ? "连续滚动" : "分页切换" }
+    case continuous, paged, sphere
+    var title: String {
+        switch self {
+        case .continuous: return "连续滚动"
+        case .paged: return "分页切换"
+        case .sphere: return "3D 球体"
+        }
+    }
 }
 
 enum LauncherDockVisibility: String, Codable, CaseIterable {

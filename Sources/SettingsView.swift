@@ -98,7 +98,7 @@ struct SettingsView: View {
             SearchResult(title: "呼出快捷键", category: .shortcuts, section: "呼出快捷键", keywords: "全局热键 录制 恢复默认 hotkey shortcut keybinding"),
             SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "启用 F4 呼出", keywords: "F4 备选呼出键 启动台键 spotlight"),
             SearchResult(title: "屏幕热角", category: .shortcuts, section: "停留角落呼出", keywords: "停留角落呼出 左上 右上 左下 右下 hot corner"),
-            SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动", keywords: "连续滚动 分页切换 浏览方向 左右 上下 滑动灵敏度 手势 滚轮 scroll swipe sensitivity direction"),
+            SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动", keywords: "连续滚动 分页切换 3D 球体 球面 地球仪 十字定位 浏览方向 左右 上下 滑动灵敏度 手势 滚轮 scroll swipe sensitivity direction sphere globe"),
             SearchResult(title: "启用滑动翻页", category: .shortcuts, section: "启用滑动翻页", keywords: "触控板 翻页 swipe paging"),
             SearchResult(title: "反向翻页", category: .shortcuts, section: "反向翻页", keywords: "自然滚动 方向反转 reverse natural"),
             SearchResult(title: "文件夹浏览", category: .shortcuts, section: "文件夹浏览方式", keywords: "文件夹浏览方式 纵向 跟随主界面 folder navigation"),
@@ -578,22 +578,24 @@ struct SettingsView: View {
                      : "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起")
             }
             card("浏览与滚动", icon: "hand.point.up.left") {
+                let isSphere = model.preferences.navigationStyle == .sphere
                 segmentedRow("浏览方式", selection: preference(\.navigationStyle),
                              options: LauncherNavigationStyle.allCases.map { ($0, model.text($0.title)) })
                 SettingsDivider()
                 segmentedRow("浏览方向", selection: preference(\.pagingDirection),
                              options: LauncherPagingDirection.allCases.map { ($0, model.text($0.title)) })
+                    .disabled(isSphere)
                 SettingsDivider()
                 valueSlider("滑动灵敏度", key: \.gestureSensitivity, range: 0.8...2.4, step: 0.1,
                             value: String(format: "%.1f×", model.preferences.gestureSensitivity))
-                    .disabled(!model.preferences.swipeEnabled && !model.isContinuousScrolling)
+                    .disabled(!model.preferences.swipeEnabled && !model.isContinuousScrolling && !isSphere)
                 SettingsDivider()
                 switchRow("启用滑动翻页", key: \.swipeEnabled)
-                    .disabled(model.isContinuousScrolling)
+                    .disabled(model.isContinuousScrolling || isSphere)
                 SettingsDivider()
                 switchRow("反向翻页", key: \.reversePaging)
-                    .disabled(!model.preferences.swipeEnabled || model.isContinuousScrolling)
-                note("连续滚动与分页都使用滑动灵敏度倍率。连续滚动保留系统惯性，可停在任意位置；反向和滑动开关仅用于分页模式。")
+                    .disabled(!model.preferences.swipeEnabled || model.isContinuousScrolling || isSphere)
+                note("连续滚动、分页切换与 3D 球体共用滑动灵敏度倍率。3D 球体支持拖动、双指触控板与方向键旋转，并通过中央十字定位锁定应用；反向和滑动开关仅用于分页模式。")
                 SettingsDivider()
                 menuRow("文件夹浏览方式", selection: preference(\.folderNavigation),
                         options: [

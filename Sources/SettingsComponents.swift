@@ -3,15 +3,35 @@ import SwiftUI
 
 enum SettingsPalette {
     static func canvas(dark: Bool) -> NSColor {
-        rgb(dark ? 0x181C22 : 0xF3F5F7)
+        rgb(dark ? 0x0C0D0F : 0xF3F5F7)
     }
 
     static func sidebar(dark: Bool) -> Color {
-        Color(nsColor: rgb(dark ? 0x14181E : 0xE9EEF2))
+        Color(nsColor: rgb(dark ? 0x090A0C : 0xE9EEF2))
     }
 
     static func card(dark: Bool) -> Color {
-        Color(nsColor: rgb(dark ? 0x222830 : 0xFAFBFC))
+        Color(nsColor: rgb(dark ? 0x15161A : 0xFAFBFC))
+    }
+
+    static func cardTop(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x181A1F : 0xFFFFFF))
+    }
+
+    static func cardBottom(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x121317 : 0xF7F9FB))
+    }
+
+    static func controlTop(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x202227 : 0xF8F9FB))
+    }
+
+    static func controlBottom(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x17181C : 0xEFF2F6))
+    }
+
+    static func track(dark: Bool) -> Color {
+        Color(nsColor: rgb(dark ? 0x0A0B0D : 0xEDF0F5))
     }
 
     private static func rgb(_ hex: UInt32) -> NSColor {
@@ -26,8 +46,19 @@ struct SettingsBackdropView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Color(nsColor: SettingsPalette.canvas(dark: scheme == .dark))
-            .ignoresSafeArea()
+        ZStack {
+            Color(nsColor: SettingsPalette.canvas(dark: scheme == .dark))
+            if scheme == .dark {
+                // Subtle matte overhead studio sheen (pure neutral white, zero colored glow)
+                LinearGradient(
+                    colors: [Color.white.opacity(0.032), Color.white.opacity(0.008), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                )
+                .allowsHitTesting(false)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -99,14 +130,14 @@ struct SettingsSidebar: View {
             .frame(height: 30)
             .background(
                 scheme == .dark
-                    ? Color(red: 0.155, green: 0.168, blue: 0.202).opacity(0.85)
-                    : Color.white.opacity(0.82),
+                    ? Color(red: 0.095, green: 0.099, blue: 0.114)
+                    : Color.white.opacity(0.84),
                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .strokeBorder(
-                        searchFocused ? model.accentColor.opacity(0.68) : .primary.opacity(scheme == .dark ? 0.15 : 0.09),
+                        searchFocused ? model.accentColor.opacity(0.72) : (scheme == .dark ? Color.white.opacity(0.11) : Color.primary.opacity(0.09)),
                         lineWidth: searchFocused ? 1.5 : 1
                     )
             )
@@ -222,13 +253,33 @@ struct SettingsCardSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let border = Color.primary.opacity(contrast == .increased ? 0.27 : (scheme == .dark ? 0.13 : 0.09))
+        let dark = scheme == .dark
+        let borderStyle: AnyShapeStyle = highlighted
+            ? AnyShapeStyle(accent)
+            : (dark
+                ? AnyShapeStyle(LinearGradient(
+                    colors: [
+                        Color.white.opacity(contrast == .increased ? 0.30 : 0.14),
+                        Color.white.opacity(contrast == .increased ? 0.18 : 0.055)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+                : AnyShapeStyle(Color.primary.opacity(contrast == .increased ? 0.27 : 0.09)))
         content
-            .background(SettingsPalette.card(dark: scheme == .dark), in: shape)
+            .background(
+                LinearGradient(
+                    colors: [SettingsPalette.cardTop(dark: dark), SettingsPalette.cardBottom(dark: dark)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                in: shape
+            )
             .overlay {
-                shape.strokeBorder(highlighted ? accent : border, lineWidth: highlighted ? 2 : 1)
+                shape.strokeBorder(borderStyle, lineWidth: highlighted ? 2 : 1)
                     .allowsHitTesting(false)
             }
+            .shadow(color: dark ? Color.black.opacity(0.36) : Color.black.opacity(0.03), radius: dark ? 10 : 3, y: dark ? 4 : 1)
     }
 }
 
@@ -334,8 +385,8 @@ struct SettingsMenuPicker<Value: Hashable>: View {
         let fillGradient = LinearGradient(
             colors: scheme == .dark
                 ? [
-                    Color(red: 0.215, green: 0.232, blue: 0.276).opacity(hovered && isEnabled ? 0.95 : 0.78),
-                    Color(red: 0.178, green: 0.194, blue: 0.232).opacity(hovered && isEnabled ? 0.95 : 0.82)
+                    Color(red: 0.138, green: 0.144, blue: 0.162).opacity(hovered && isEnabled ? 1.0 : 0.92),
+                    Color(red: 0.098, green: 0.102, blue: 0.116).opacity(hovered && isEnabled ? 1.0 : 0.96)
                 ]
                 : [
                     Color(red: 0.972, green: 0.977, blue: 0.988).opacity(hovered && isEnabled ? 0.95 : 1.0),
@@ -345,8 +396,8 @@ struct SettingsMenuPicker<Value: Hashable>: View {
             endPoint: .bottom
         )
         let borderColor: Color = hovered && isEnabled
-            ? accentColor.opacity(0.52)
-            : (scheme == .dark ? .white.opacity(0.15) : Color(red: 0.15, green: 0.20, blue: 0.32).opacity(0.13))
+            ? accentColor.opacity(0.55)
+            : (scheme == .dark ? .white.opacity(0.13) : Color(red: 0.15, green: 0.20, blue: 0.32).opacity(0.13))
 
         Menu {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
@@ -410,11 +461,11 @@ struct SettingsActionButtonStyle: ButtonStyle {
             switch tone {
             case .secondary:
                 if scheme == .dark {
-                    let boost = configuration.isPressed ? 0.05 : (active ? 0.025 : 0)
+                    let boost = configuration.isPressed ? 0.04 : (active ? 0.022 : 0)
                     return AnyShapeStyle(LinearGradient(
                         colors: [
-                            Color(red: 0.215 + boost, green: 0.232 + boost, blue: 0.276 + boost).opacity(0.82),
-                            Color(red: 0.178 + boost, green: 0.194 + boost, blue: 0.232 + boost).opacity(0.86)
+                            Color(red: 0.138 + boost, green: 0.144 + boost, blue: 0.162 + boost),
+                            Color(red: 0.098 + boost, green: 0.102 + boost, blue: 0.116 + boost)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -516,12 +567,10 @@ struct SettingsSegmentedPicker<Value: Hashable>: View {
         }
         .padding(3)
         .background(
-            scheme == .dark
-                ? Color(red: 0.090, green: 0.100, blue: 0.124)
-                : Color(red: 0.928, green: 0.938, blue: 0.962),
+            SettingsPalette.track(dark: scheme == .dark),
             in: trackShape
         )
-        .overlay(trackShape.strokeBorder(.primary.opacity(scheme == .dark ? 0.14 : 0.085)).allowsHitTesting(false))
+        .overlay(trackShape.strokeBorder(scheme == .dark ? Color.white.opacity(0.11) : Color.primary.opacity(0.085)).allowsHitTesting(false))
         .opacity(isEnabled ? 1 : 0.45)
         .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.84), value: selection)
         .accessibilityElement(children: .contain)

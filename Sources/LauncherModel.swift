@@ -119,6 +119,12 @@ final class LauncherModel: ObservableObject {
     @Published var keyboardSelectionActive = false
     @Published var commandModifierHeld = false
     @Published private(set) var keyboardNavigationGeneration = 0
+    @Published private(set) var sphereNudgeGeneration = 0
+    private(set) var sphereNudgeDelta: CGPoint = .zero
+    func nudgeSphere(dx: CGFloat, dy: CGFloat) {
+        sphereNudgeDelta = CGPoint(x: dx, y: dy)
+        sphereNudgeGeneration &+= 1
+    }
     private var freeFrames: [String: CGRect] = [:]
     @Published private(set) var canUndoOrganization = false
     @Published private(set) var canRedoOrganization = false
@@ -364,7 +370,7 @@ final class LauncherModel: ObservableObject {
         if isSearching { items = results.map { .app($0.id) } }
         else {
             let source = openFolder.map { $0.children.map { LayoutItem.app($0) } } ?? browsingLayout.allItems
-            items = isContinuousScrolling && preferences.systemAppsLast ? AppClassifier.systemLast(source, appsByID: lookup) : source
+            items = (isContinuousScrolling || isSphereBrowsing) && preferences.systemAppsLast ? AppClassifier.systemLast(source, appsByID: lookup) : source
         }
         cachedContainerItems = items
         return items
@@ -395,7 +401,10 @@ final class LauncherModel: ObservableObject {
         if openFolderID != nil && preferences.folderNavigation != "inherit" { return preferences.folderNavigation == "continuous" }
         return preferences.navigationStyle == .continuous || usesFreePlacement
     }
-    var visibleItems: [LayoutItem] { isContinuousScrolling ? containerItems : items(onPage: pageIndex) }
+    var isSphereBrowsing: Bool {
+        openFolderID == nil && !isSearching && !usesFreePlacement && !editing && preferences.navigationStyle == .sphere
+    }
+    var visibleItems: [LayoutItem] { (isContinuousScrolling || isSphereBrowsing) ? containerItems : items(onPage: pageIndex) }
     func items(onPage page: Int) -> [LayoutItem] {
         guard page >= 0 else { return [] }
         if !isSearching && openFolder == nil {

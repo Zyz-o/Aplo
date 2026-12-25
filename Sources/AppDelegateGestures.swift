@@ -92,6 +92,9 @@ extension AppDelegate {
             if self.model.isContinuousScrolling {
                 return self.continuousScrollScaler.adjusted(event, factor: self.model.preferences.gestureSensitivity)
             }
+            if self.model.isSphereBrowsing {
+                return event
+            }
             guard !self.model.usesFreePlacement,
                   self.model.preferences.swipeEnabled, self.model.draggingID == nil,
                   self.model.pageCount > 1 else { return event }

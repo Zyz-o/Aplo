@@ -118,10 +118,18 @@ extension AppDelegate {
                 if let result = self.model.inlineResult { self.model.performInlineResult(result) }
                 else if let item = self.model.selectedItem, item.kind == .folder { self.model.open(item) }
                 else if !self.model.editing, let app = self.model.selectedApp { self.launch(app) }
-            case kVK_LeftArrow: self.model.moveSelection(by: -1)
-            case kVK_RightArrow: self.model.moveSelection(by: 1)
-            case kVK_UpArrow: self.model.moveSelection(by: -self.model.columnCount)
-            case kVK_DownArrow: self.model.moveSelection(by: self.model.columnCount)
+            case kVK_LeftArrow:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: -1, dy: 0) }
+                else { self.model.moveSelection(by: -1) }
+            case kVK_RightArrow:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: 1, dy: 0) }
+                else { self.model.moveSelection(by: 1) }
+            case kVK_UpArrow:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: 0, dy: -1) }
+                else { self.model.moveSelection(by: -self.model.columnCount) }
+            case kVK_DownArrow:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: 0, dy: 1) }
+                else { self.model.moveSelection(by: self.model.columnCount) }
             case kVK_Tab: self.model.changePage(by: modifiers.contains(.shift) ? -1 : 1)
             case kVK_PageUp: self.model.changePage(by: -1)
             case kVK_PageDown: self.model.changePage(by: 1)
