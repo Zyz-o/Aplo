@@ -189,6 +189,166 @@
     0 6px 24px -8px rgba(10, 20, 40, 0.18);
 }
 
+/* ============================================================================
+   OPTICAL LIQUID GLASS SHOWCASE (WWDC25 / Linear / Raycast Multi-Layer Recipe)
+   Layers:
+   1. Saturated optical backdrop refraction (blur + saturate + brightness)
+   2. Directional overhead rim light (brighter top border catching light)
+   3. Inner specular bevel thickness (inset white top curve + subtle dark base)
+   4. Multi-stop ambient + contact elevation shadows
+   5. Pointer-reactive specular sheen (zero idle animation loop)
+   ============================================================================ */
+.lg-stage-pane {
+  background: rgba(16, 20, 30, var(--lg-tint, 0.28));
+  backdrop-filter: blur(var(--lg-blur, 26px)) saturate(var(--lg-sat, 195%)) brightness(1.06);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 26px)) saturate(var(--lg-sat, 195%)) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.34);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 32px 72px -16px rgba(0, 0, 0, 0.48),
+    0 8px 22px -6px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+}
+
+.lg-stage-pane-light {
+  background: rgba(255, 255, 255, var(--lg-tint, 0.34));
+  backdrop-filter: blur(var(--lg-blur, 26px)) saturate(var(--lg-sat, 195%)) brightness(1.08);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 26px)) saturate(var(--lg-sat, 195%)) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-top-color: rgba(255, 255, 255, 0.78);
+  border-bottom-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 28px 64px -18px rgba(15, 32, 68, 0.28),
+    0 8px 20px -6px rgba(15, 32, 68, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(15, 32, 68, 0.06);
+}
+
+.lg-folder-pod {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.07) 58%,
+    rgba(255, 255, 255, 0.13) 100%
+  );
+  backdrop-filter: blur(22px) saturate(210%) brightness(1.08);
+  -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.56);
+  border-left-color: rgba(255, 255, 255, 0.34);
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+  box-shadow:
+    0 18px 34px -12px rgba(0, 0, 0, 0.42),
+    0 4px 10px -2px rgba(0, 0, 0, 0.22),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 8px rgba(0, 0, 0, 0.18);
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-enter),
+    border-color var(--dur-fast) var(--ease-snap);
+}
+
+.lg-folder-pod:hover {
+  transform: translateY(-6px) scale(1.055);
+  border-top-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 26px 46px -12px rgba(0, 0, 0, 0.52),
+    0 8px 18px -4px rgba(0, 0, 0, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.14);
+}
+
+.lg-folder-pod-light {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.66) 0%,
+    rgba(255, 255, 255, 0.28) 58%,
+    rgba(255, 255, 255, 0.46) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-top-color: rgba(255, 255, 255, 0.94);
+  border-left-color: rgba(255, 255, 255, 0.72);
+  border-bottom-color: rgba(15, 32, 68, 0.08);
+  box-shadow:
+    0 18px 32px -14px rgba(15, 32, 68, 0.28),
+    0 4px 10px -2px rgba(15, 32, 68, 0.12),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -2px 8px rgba(15, 32, 68, 0.05);
+}
+
+.lg-folder-pod-light:hover {
+  transform: translateY(-6px) scale(1.055);
+  box-shadow:
+    0 26px 42px -14px rgba(15, 32, 68, 0.34),
+    0 8px 16px -4px rgba(15, 32, 68, 0.14),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+}
+
+.lg-folder-pod::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.02) 42%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.lg-specular-cursor {
+  background: radial-gradient(
+    460px circle at var(--lx, 50%) var(--ly, 24%),
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 36%,
+    transparent 70%
+  );
+}
+
+.lg-mesh-cobalt {
+  background:
+    radial-gradient(ellipse 68% 62% at 18% 22%, rgba(56, 189, 248, 0.72), transparent 62%),
+    radial-gradient(ellipse 62% 58% at 84% 24%, rgba(167, 139, 250, 0.76), transparent 60%),
+    radial-gradient(ellipse 70% 60% at 54% 88%, rgba(244, 63, 94, 0.62), transparent 64%),
+    linear-gradient(145deg, #0b1024 0%, #191642 48%, #091d33 100%);
+}
+
+.lg-mesh-solar {
+  background:
+    radial-gradient(ellipse 72% 66% at 16% 18%, rgba(255, 198, 152, 0.92), transparent 60%),
+    radial-gradient(ellipse 68% 62% at 84% 26%, rgba(186, 218, 255, 0.95), transparent 62%),
+    radial-gradient(ellipse 76% 64% at 58% 88%, rgba(255, 168, 200, 0.85), transparent 64%),
+    linear-gradient(145deg, #f8efe9 0%, #e7eefb 52%, #f4e6f0 100%);
+}
+
+.lg-dock-rail {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(22px) saturate(200%);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-top-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 14px 30px -8px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+.lg-dock-rail-dark {
+  background: rgba(14, 18, 28, 0.44);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-top-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 16px 34px -8px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
 :root[data-theme="dark"] .desktop-menubar-glass,
 .dark .desktop-menubar-glass {
   border-color: rgba(255, 255, 255, 0.14);

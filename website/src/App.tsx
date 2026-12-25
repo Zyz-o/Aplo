@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui";
 import { SquircleClipDefs } from "@/components/aplo/app-glyph";
 import { DesktopHero } from "@/components/aplo/desktop-hero";
 import { ObjectsSpread } from "@/components/aplo/objects-spread";
-import { CaptureFrame } from "@/components/aplo/capture-frame";
+import { LiquidStage } from "@/components/aplo/liquid-stage";
 import { KeycapMatrix } from "@/components/aplo/keycap-matrix";
 import { InstallBlueprint } from "@/components/aplo/install-blueprint";
 import { SummonModal } from "@/components/aplo/summon-modal";
@@ -49,8 +49,8 @@ function AploExperience() {
         {/* Asymmetric 4-Object Interactive Spread */}
         <ObjectsSpread />
 
-        {/* Real macOS Full-Screen Capture Mat */}
-        <CaptureFrame />
+        {/* Interactive Multi-Layer Liquid Glass Showcase */}
+        <LiquidStage />
 
         {/* Minimal Tactile Keyboard Chord Strip */}
         <KeycapMatrix onSummon={() => openSummon("")} />
