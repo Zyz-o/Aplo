@@ -36,15 +36,15 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
             <Globe className="h-4 w-4" />
-            <span>{t.mobileDock.globe}</span>
+            <span>{t.mobileDock.home}</span>
           </a>
 
           <a
-            href="#workbench"
+            href="#demo"
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
             <SlidersHorizontal className="h-4 w-4" />
-            <span>{t.mobileDock.workbench}</span>
+            <span>{t.mobileDock.demo}</span>
           </a>
 
           <button
@@ -134,7 +134,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
 
             <div className="grid grid-cols-2 gap-2">
               {[
-                { href: "#top", label: t.nav.globe },
+                { href: "#demo", label: t.nav.demo },
                 { href: "#workbench", label: t.nav.workbench },
                 { href: "#shortcuts", label: t.nav.keys },
                 { href: "#install", label: t.nav.install },

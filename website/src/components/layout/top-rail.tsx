@@ -1,15 +1,7 @@
-import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  Compass,
-  Languages,
-  Moon,
-  MoreHorizontal,
-  Sun,
-} from "lucide-react";
+import { ArrowUpRight, Compass, Languages, Moon, MoreHorizontal, Sun } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 import { useTheme } from "@/theme/context";
-import { GITHUB_CHANGELOG_URL, GITHUB_REPO_URL } from "@/lib/constants";
+import { GITHUB_CHANGELOG_URL, GITHUB_RELEASES_URL, GITHUB_REPO_URL } from "@/lib/constants";
 import {
   Badge,
   Button,
@@ -26,51 +18,34 @@ import {
 export function TopRail({ onSummon }: { onSummon: () => void }) {
   const { locale, t, toggleLocale } = useI18n();
   const { theme, toggleTheme, xray, toggleXray } = useTheme();
-  const [clock, setClock] = useState("");
-
-  useEffect(() => {
-    const update = () => {
-      const now = new Date();
-      setClock(
-        now.toLocaleTimeString(locale === "zh" ? "zh-CN" : "en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        })
-      );
-    };
-    update();
-    const id = window.setInterval(update, 15000);
-    return () => window.clearInterval(id);
-  }, [locale]);
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div
         data-continuous-corner="true"
-        className="pointer-events-auto desktop-menubar-glass mx-auto flex h-12 max-w-[1240px] items-center justify-between gap-2 rounded-[14px] px-2.5 sm:px-3.5"
+        className="pointer-events-auto desktop-menubar-glass mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-3 rounded-[14px] px-3 sm:px-4"
       >
-        {/* Left: Brand & Section Anchors */}
-        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+        {/* Left: Brand outside menu, menu links near 16px at native spacing */}
+        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
           <a
             href="#top"
-            className="inline-flex h-8 items-center gap-2 rounded-[8px] px-1.5 hover:bg-black/5 dark:hover:bg-white/8 transition-colors"
+            className="inline-flex h-9 items-center gap-2.5 rounded-[8px] px-1 hover:opacity-90 transition-opacity"
           >
             <img
               src="assets/icon-256.webp"
-              width={22}
-              height={22}
+              width={24}
+              height={24}
               alt="Aplo"
-              className="aplo-squircle-clip h-[22px] w-[22px] shrink-0"
+              className="aplo-squircle-clip h-6 w-6 shrink-0"
             />
-            <span className="text-sm font-bold tracking-tight text-[var(--fg-primary)]">
+            <span className="text-[16px] font-bold tracking-tight text-[var(--fg-primary)]">
               Aplo
             </span>
           </a>
 
-          <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             {[
-              { href: "#top", label: t.nav.globe },
+              { href: "#demo", label: t.nav.demo },
               { href: "#workbench", label: t.nav.workbench },
               { href: "#shortcuts", label: t.nav.keys },
               { href: "#install", label: t.nav.install },
@@ -78,7 +53,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
               <a
                 key={link.href}
                 href={link.href}
-                className="inline-flex h-8 items-center rounded-[8px] px-2.5 text-xs font-medium text-[var(--fg-secondary)] hover:bg-black/5 dark:hover:bg-white/8 hover:text-[var(--fg-primary)] transition-colors"
+                className="inline-flex h-9 items-center rounded-[8px] px-3 text-[15px] font-medium text-[var(--fg-secondary)] hover:bg-black/5 dark:hover:bg-white/8 hover:text-[var(--fg-primary)] transition-colors"
               >
                 {link.label}
               </a>
@@ -86,18 +61,18 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
           </nav>
         </div>
 
-        {/* Right: Quiet Monochrome Controls + Live Clock */}
-        <div className="flex items-center gap-1">
+        {/* Right: Language, Theme, Spec Menu, and Single Consistent Primary Action */}
+        <div className="flex items-center gap-1.5">
           <Tooltip content={t.nav.switchLang}>
             <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               radiusPx={8}
               onClick={toggleLocale}
               aria-label={t.nav.switchLang}
-              className="h-8 px-2 font-mono text-[var(--fg-primary)]"
+              className="h-9 px-2.5 text-[14px] text-[var(--fg-primary)]"
             >
-              <Languages className="h-3.5 w-3.5 hidden sm:inline" />
+              <Languages className="h-4 w-4 hidden sm:inline" />
               <span>{locale === "zh" ? "EN" : "中"}</span>
             </Button>
           </Tooltip>
@@ -105,36 +80,39 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
           <Tooltip content={theme === "dark" ? t.nav.themeLight : t.nav.themeDark}>
             <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               radiusPx={8}
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t.nav.themeLight : t.nav.themeDark}
-              className="h-8 w-8 p-0 text-[var(--fg-primary)]"
+              className="h-9 w-9 p-0 text-[var(--fg-primary)]"
             >
               {theme === "dark" ? (
-                <Sun className="h-3.5 w-3.5" />
+                <Sun className="h-4 w-4" />
               ) : (
-                <Moon className="h-3.5 w-3.5" />
+                <Moon className="h-4 w-4" />
               )}
             </Button>
           </Tooltip>
 
-          {/* Base UI Safe-Triangle Cascade Menu */}
           <Menu>
             <MenuTrigger
               render={
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   radiusPx={8}
                   aria-label={t.nav.more}
-                  className="hidden h-8 w-8 p-0 text-[var(--fg-primary)] md:inline-flex"
+                  className="hidden h-9 w-9 p-0 text-[var(--fg-primary)] md:inline-flex"
                 >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
+                  <MoreHorizontal className="h-4 w-4" />
                 </Button>
               }
             />
             <MenuContent align="end">
+              <MenuItem onClick={onSummon}>
+                <span>{t.hero.openLauncher}</span>
+              </MenuItem>
+              <MenuSeparator />
               <MenuSub>
                 <MenuSubTrigger>
                   <Compass className="h-3.5 w-3.5 text-[var(--fg-primary)]" />
@@ -177,21 +155,16 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
             </MenuContent>
           </Menu>
 
-          {clock && (
-            <span className="hidden px-2 font-mono text-[11px] font-medium tabular-nums text-[var(--fg-secondary)] lg:inline">
-              {clock}
-            </span>
-          )}
-
-          <Button
-            variant="accent"
-            size="xs"
-            radiusPx={8}
-            onClick={onSummon}
-            className="hidden h-8 px-3 sm:inline-flex"
+          <a
+            href={GITHUB_RELEASES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex"
           >
-            {t.nav.summon}
-          </Button>
+            <Button variant="accent" size="sm" radiusPx={8} className="h-9 px-3.5 text-[14px]">
+              {t.hero.download}
+            </Button>
+          </a>
         </div>
       </div>
     </header>

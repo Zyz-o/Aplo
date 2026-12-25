@@ -37,10 +37,26 @@
     color: var(--fg-primary);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scrollbar-color: var(--border-strong) var(--bg-canvas);
+    scrollbar-width: thin;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-autospace: normal;
     text-spacing-trim: trim-start;
+  }
+
+  ::selection {
+    background-color: var(--accent-primary);
+    color: var(--fg-on-accent);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--fg-primary);
+  }
+
+  a {
+    text-underline-offset: 0.18em;
   }
 
   body {
@@ -359,12 +375,22 @@ html[data-xray="true"] [data-concentric-meta] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Intentional reduced-motion alternative: replace spatial slide/scale with subtle opacity feedback */
+  .animate-pop-in,
+  .animate-sheet-in,
+  .animate-overshoot {
+    animation: none;
+    transition: opacity 140ms ease-out;
+  }
+
+  .btn-tactile-neutral:active:not(:disabled),
+  .btn-tactile-accent:active:not(:disabled),
+  .keycap-3d[data-active="true"],
+  .group:active .keycap-3d {
+    transform: none;
   }
 }

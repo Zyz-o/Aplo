@@ -6,7 +6,6 @@ import { GLOBE_NODES, type GlobeAppNode } from "@/lib/globe-nodes";
 import { cn } from "@/lib/utils";
 import {
   Accordion,
-  Badge,
   Button,
   Slider,
   Surface,
@@ -181,8 +180,8 @@ export function SpatialWorkbench() {
                   mode === "compact" ? "w-full max-w-[390px] rounded-[18px] p-3.5" : "w-full rounded-[14px] p-4"
                 )}
               >
-                <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 font-mono text-[10px] text-[var(--fg-muted)] tabular-nums">
-                  <span>{mode === "compact" ? "COMPACT PANEL" : "FULLSCREEN CANVAS"}</span>
+                <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-xs text-[var(--fg-muted)] tabular-nums">
+                  <span>{mode === "compact" ? t.morph.compact : t.morph.full}</span>
                   <span>
                     {current.cols} {t.morph.colsUnit} · {current.iconScale}% ·{" "}
                     {current.paged ? t.morph.paged : t.morph.continuous}
@@ -289,9 +288,9 @@ export function SpatialWorkbench() {
                 </h2>
                 <p className="text-xs text-[var(--fg-secondary)]">{t.objects.dragSub}</p>
               </div>
-              <Badge variant="neutral" size="sm">
+              <span className="font-mono text-xs text-[var(--fg-muted)] tabular-nums">
                 {t.drag.history} {history.length}/50
-              </Badge>
+              </span>
             </div>
 
             <Surface
@@ -352,24 +351,24 @@ export function SpatialWorkbench() {
                       <span className="max-w-full truncate text-[11px] font-medium text-[var(--fg-primary)]">
                         {locale === "zh" ? node.zh : node.en}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2 pt-0.5">
                         <button
                           type="button"
                           onClick={() => moveItem(idx, idx - 1)}
                           disabled={idx === 0}
                           aria-label={`${t.drag.left} ${locale === "zh" ? node.zh : node.en}`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-30"
+                          className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-30"
                         >
-                          <ArrowLeft className="h-3 w-3" />
+                          <ArrowLeft className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => moveItem(idx, idx + 1)}
                           disabled={idx === order.length - 1}
                           aria-label={`${t.drag.right} ${locale === "zh" ? node.zh : node.en}`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-30"
+                          className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-30"
                         >
-                          <ArrowRight className="h-3 w-3" />
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -419,18 +418,13 @@ export function SpatialWorkbench() {
         {/* BOTTOM FULL-WIDTH: Offline Privacy Specification Ledger + Accordion */}
         <Surface radius={28} paddingStep={5} variant="card">
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Left: Swiss Spec Ledger */}
+            {/* Left: Offline Privacy Facts */}
             <div className="space-y-4 lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[var(--accent-emerald)]" />
-                  <span className="font-mono text-xs font-bold tracking-[0.08em] uppercase text-[var(--fg-primary)]">
-                    {t.objects.receiptTitle}
-                  </span>
-                </div>
-                <Badge variant="emerald" size="sm">
-                  {t.objects.receiptSub}
-                </Badge>
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="h-5 w-5 text-[var(--fg-primary)]" />
+                <h2 className="text-lg font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
+                  {t.objects.receiptTitle}
+                </h2>
               </div>
 
               <Surface paddingStep={3} variant="recessed" inspectable={false}>

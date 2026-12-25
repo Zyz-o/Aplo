@@ -50,10 +50,10 @@ export function InstallBlueprint() {
               />
               <div className="min-w-0 space-y-1">
                 <h2 className="text-xl font-bold tracking-tight text-[var(--fg-primary)]">
-                  Aplo {APP_VERSION}
+                  {t.install.heading}
                 </h2>
-                <p className="font-mono text-xs text-[var(--fg-secondary)]">
-                  {APP_MIN_OS} · {APP_ARCH}
+                <p className="text-sm text-[var(--fg-secondary)] tabular-nums">
+                  Aplo {APP_VERSION} · {APP_MIN_OS} · {APP_ARCH}
                 </p>
               </div>
             </div>
@@ -67,7 +67,7 @@ export function InstallBlueprint() {
               >
                 <Button variant="accent" size="lg" radiusPx={12} className="w-full">
                   <Download className="h-4 w-4" />
-                  <span>{t.install.download}</span>
+                  <span>{t.hero.download}</span>
                 </Button>
               </a>
 

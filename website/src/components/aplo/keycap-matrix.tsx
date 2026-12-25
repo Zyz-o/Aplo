@@ -66,7 +66,11 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
         <Surface radius={28} paddingStep={4} variant="card" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
             <h2 className="text-base font-bold text-[var(--fg-primary)]">{t.keys.title}</h2>
-            <span className="truncate font-mono text-xs text-[var(--fg-muted)]">
+            <span
+              role="status"
+              aria-live="polite"
+              className="truncate font-mono text-xs text-[var(--fg-muted)]"
+            >
               {hudText ?? t.keys.idle}
             </span>
           </div>

@@ -205,7 +205,7 @@ export function LauncherInstrument({
                   title={t.instrument.holdCmd}
                 >
                   <Command className="h-3 w-3" />
-                  <span className="hidden sm:inline">{t.instrument.holdCmd}</span>
+                  <span className="hidden font-mono sm:inline">1–9</span>
                 </Button>
 
                 <Button
@@ -281,6 +281,7 @@ export function LauncherInstrument({
                 }
               }}
               placeholder={t.instrument.searchPlaceholder}
+              aria-label={t.instrument.searchPlaceholder}
               className="min-w-0 flex-1 bg-transparent text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] outline-none"
             />
             {query && (
@@ -292,9 +293,9 @@ export function LauncherInstrument({
                   inputRef.current?.focus();
                 }}
                 aria-label={t.instrument.clear}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -539,7 +540,11 @@ export function LauncherInstrument({
           </Surface>
 
           {/* Fixed-Height Telemetry Footer (Vibe Design Tips #028 Zero CLS) */}
-          <div className="flex min-h-[24px] flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--fg-secondary)] tabular-nums">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex min-h-[24px] flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--fg-secondary)] tabular-nums"
+          >
             <span className="truncate font-mono">
               {statusMessage || `${allApps.length} ${t.instrument.footerCount} · ${t.instrument.dragTip}`}
             </span>

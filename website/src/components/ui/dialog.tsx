@@ -49,7 +49,7 @@ export function DialogContent({
             <BaseDialog.Close
               aria-label={closeLabel}
               className={cn(
-                "absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-[8px]",
+                "absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-[8px]",
                 "bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]",
                 "border border-[var(--border-subtle)] transition-colors duration-[140ms]"
               )}
