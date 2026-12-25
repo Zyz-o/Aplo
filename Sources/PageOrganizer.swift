@@ -7,26 +7,16 @@ struct PageOrganizer: View {
     @ObservedObject var model: LauncherModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var targetedPage: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(model.accentColor.opacity(scheme == .dark ? 0.20 : 0.13))
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(model.accentColor.opacity(0.28), lineWidth: 1)
-                    Image(systemName: "rectangle.grid.2x2")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(model.accentColor)
-                }
-                .frame(width: 32, height: 32)
-
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(model.text("页面顺序")).font(.system(size: 19, weight: .bold))
                     Text(model.text("拖动整页调整顺序，也可使用箭头。只修改当前窗口模式的布局，支持撤销。"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -96,8 +86,8 @@ struct PageOrganizer: View {
                         }
                         .padding(14)
                         .modifier(SettingsCardSurface(highlighted: isTargeted || isCurrent, accent: model.accentColor))
-                        .scaleEffect(isTargeted ? 1.02 : 1)
-                        .animation(.easeOut(duration: 0.14), value: isTargeted)
+                        .scaleEffect(isTargeted && !reduceMotion ? 1.02 : 1)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isTargeted)
                         .onDrag {
                             let provider = NSItemProvider()
                             let data = (try? JSONEncoder().encode(page.map(\.id))) ?? Data()

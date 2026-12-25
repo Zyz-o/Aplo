@@ -106,7 +106,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                     setSimNotice(null);
                   }}
                   aria-label={t.instrument.clear}
-                  className="absolute right-1.5 inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--fg-muted)] hover:bg-[var(--bg-recessed-hover)] hover:text-[var(--fg-primary)]"
+                  className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-[var(--fg-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-recessed-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -123,7 +123,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                     setSimNotice(null);
                   }}
                   className={cn(
-                    "rounded-[8px] border px-3 py-1 font-mono text-xs transition-[transform,colors] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
+                    "min-h-[44px] sm:min-h-[34px] rounded-[8px] border px-3.5 py-2 sm:py-1.5 font-mono text-xs transition-[transform,color,background-color,border-color] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
                     query === preset
                       ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)] font-semibold"
                       : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
@@ -214,7 +214,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                     <button
                       type="button"
                       onClick={() => onSummon(node.initials)}
-                      className="flex w-full items-center justify-between gap-4 py-3.5 text-left hover:opacity-90 transition-opacity"
+                      className="flex w-full items-center justify-between gap-4 py-3.5 text-left [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-90 transition-opacity"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <RowIcon node={node} />

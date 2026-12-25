@@ -53,8 +53,10 @@ export function Select<T extends string>({
               "min-w-[168px] rounded-[12px] p-1",
               "bg-[var(--bg-surface)] text-[var(--fg-primary)]",
               "border border-[var(--border-strong)] shadow-[var(--shadow-elevated)]",
-              "transition-[opacity,transform] duration-[160ms] ease-[var(--ease-enter)]",
-              "data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96]"
+              "origin-[var(--transform-origin)]",
+              "transition-[opacity,transform] duration-[160ms] ease-[var(--ease-out)]",
+              "data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96]",
+              "data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:duration-[110ms] data-[ending-style]:ease-[var(--ease-out)] data-[ending-style]:pointer-events-none"
             )}
           >
             <BaseSelect.List className="flex flex-col gap-0.5">

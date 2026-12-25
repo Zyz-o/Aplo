@@ -72,7 +72,7 @@ struct SettingsSidebar: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
                 Image(nsImage: appIcon)
                     .resizable()
@@ -86,20 +86,20 @@ struct SettingsSidebar: View {
                             .font(.system(size: 15.5, weight: .bold))
                         if !version.isEmpty {
                             Text("v\(version)")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(model.accentColor)
-                                .padding(.horizontal, 5.5)
-                                .padding(.vertical, 1.5)
-                                .background(model.accentColor.opacity(scheme == .dark ? 0.18 : 0.12), in: Capsule())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(model.accentColor.opacity(scheme == .dark ? 0.16 : 0.11), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                         }
                     }
                     Text(model.text("设置"))
-                        .font(.system(size: 11))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 4)
             .padding(.top, 2)
 
             HStack(alignment: .center, spacing: 7) {
@@ -163,14 +163,14 @@ struct SettingsSidebar: View {
             .scrollIndicators(.automatic)
 
             Text(model.text("设置自动保存"))
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(.tertiary)
                 .padding(.horizontal, 8)
-                .padding(.top, 2)
+                .padding(.top, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(14)
-        .frame(width: 236)
+        .padding(16)
+        .frame(width: 240)
         .frame(maxHeight: .infinity)
         .background {
             SettingsPalette.sidebar(dark: scheme == .dark).ignoresSafeArea()
@@ -198,23 +198,10 @@ private struct SettingsSidebarRow: View {
     var body: some View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(
-                            selected
-                                ? AnyShapeStyle(LinearGradient(
-                                    colors: [accentColor, accentColor.opacity(0.80)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ))
-                                : AnyShapeStyle(Color.primary.opacity(scheme == .dark ? 0.08 : 0.055))
-                        )
-                    Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(selected ? Color.white : (hovered ? .primary : .secondary))
-                }
-                .frame(width: 24, height: 24)
-                .shadow(color: selected ? accentColor.opacity(0.28) : .clear, radius: 2, y: 1)
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? accentColor : (hovered ? .primary : .secondary))
+                    .frame(width: 20, height: 20)
 
                 Text(title)
                     .font(.system(size: 13, weight: selected ? .semibold : .medium))
@@ -223,19 +210,19 @@ private struct SettingsSidebarRow: View {
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
             .frame(minHeight: 34)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(
                         selected
-                            ? accentColor.opacity(scheme == .dark ? 0.17 : 0.12)
+                            ? accentColor.opacity(scheme == .dark ? 0.15 : 0.11)
                             : (hovered ? Color.primary.opacity(scheme == .dark ? 0.06 : 0.045) : .clear)
                     )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(selected ? accentColor.opacity(0.32) : .clear, lineWidth: 1)
+                    .strokeBorder(selected ? accentColor.opacity(0.30) : .clear, lineWidth: 1)
             )
             .contentShape(Rectangle())
         }
@@ -252,34 +239,20 @@ struct SettingsCardSurface: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         let dark = scheme == .dark
-        let borderStyle: AnyShapeStyle = highlighted
-            ? AnyShapeStyle(accent)
+        let borderColor: Color = highlighted
+            ? accent
             : (dark
-                ? AnyShapeStyle(LinearGradient(
-                    colors: [
-                        Color.white.opacity(contrast == .increased ? 0.30 : 0.14),
-                        Color.white.opacity(contrast == .increased ? 0.18 : 0.055)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ))
-                : AnyShapeStyle(Color.primary.opacity(contrast == .increased ? 0.27 : 0.09)))
+                ? Color.white.opacity(contrast == .increased ? 0.26 : 0.095)
+                : Color.primary.opacity(contrast == .increased ? 0.27 : 0.09))
         content
-            .background(
-                LinearGradient(
-                    colors: [SettingsPalette.cardTop(dark: dark), SettingsPalette.cardBottom(dark: dark)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                in: shape
-            )
+            .background(SettingsPalette.card(dark: dark), in: shape)
             .overlay {
-                shape.strokeBorder(borderStyle, lineWidth: highlighted ? 2 : 1)
+                shape.strokeBorder(borderColor, lineWidth: highlighted ? 1.5 : 1)
                     .allowsHitTesting(false)
             }
-            .shadow(color: dark ? Color.black.opacity(0.36) : Color.black.opacity(0.03), radius: dark ? 10 : 3, y: dark ? 4 : 1)
+            .shadow(color: dark ? Color.black.opacity(0.22) : Color.black.opacity(0.03), radius: dark ? 5 : 2, y: dark ? 2 : 1)
     }
 }
 
@@ -293,21 +266,14 @@ struct SettingsGroup<Content: View>: View {
     let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            let heading = HStack(alignment: .center, spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 16)
-                    .accessibilityHidden(true)
-
-                Text(model.text(title))
-                    .font(.system(size: 14, weight: .semibold))
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            let heading = Text(model.text(title))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.primary)
             if collapsible {
                 DisclosureGroup(isExpanded: $expanded) {
-                    VStack(alignment: .leading, spacing: 13) { content }
-                        .font(.system(size: 13)).controlSize(.regular).padding(.top, 10)
+                    VStack(alignment: .leading, spacing: 12) { content }
+                        .font(.system(size: 13)).controlSize(.regular).padding(.top, 12)
                 } label: { heading }
                 .onAppear { if highlighted { expanded = true } }
                 .onChange(of: highlighted) { if $0 { expanded = true } }
@@ -382,19 +348,9 @@ struct SettingsMenuPicker<Value: Hashable>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        let fillGradient = LinearGradient(
-            colors: scheme == .dark
-                ? [
-                    Color(red: 0.138, green: 0.144, blue: 0.162).opacity(hovered && isEnabled ? 1.0 : 0.92),
-                    Color(red: 0.098, green: 0.102, blue: 0.116).opacity(hovered && isEnabled ? 1.0 : 0.96)
-                ]
-                : [
-                    Color(red: 0.972, green: 0.977, blue: 0.988).opacity(hovered && isEnabled ? 0.95 : 1.0),
-                    Color(red: 0.938, green: 0.947, blue: 0.968).opacity(hovered && isEnabled ? 1.0 : 0.92)
-                ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        let fillColor: Color = scheme == .dark
+            ? Color(red: 0.125, green: 0.130, blue: 0.146).opacity(hovered && isEnabled ? 1.0 : 0.90)
+            : Color(red: 0.955, green: 0.962, blue: 0.976).opacity(hovered && isEnabled ? 1.0 : 0.94)
         let borderColor: Color = hovered && isEnabled
             ? accentColor.opacity(0.55)
             : (scheme == .dark ? .white.opacity(0.13) : Color(red: 0.15, green: 0.20, blue: 0.32).opacity(0.13))
@@ -424,9 +380,8 @@ struct SettingsMenuPicker<Value: Hashable>: View {
             }
             .padding(.horizontal, 12)
             .frame(minWidth: minWidth, maxWidth: maxWidth, minHeight: 28, alignment: .center)
-            .background(fillGradient, in: shape)
+            .background(fillColor, in: shape)
             .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
-            .shadow(color: .black.opacity(scheme == .dark ? 0.18 : 0.035), radius: 1.5, y: 1)
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -434,7 +389,7 @@ struct SettingsMenuPicker<Value: Hashable>: View {
         .opacity(isEnabled ? 1 : 0.45)
         .onHover { hovered = $0 }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
-        .accessibilityLabel(title + " · " + selectedLabel)
+        .accessibilityLabel(title + " " + selectedLabel)
     }
 }
 
@@ -457,38 +412,24 @@ struct SettingsActionButtonStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let active = hovered && isEnabled
 
-        let fill: AnyShapeStyle = {
+        let fill: Color = {
             switch tone {
             case .secondary:
                 if scheme == .dark {
-                    let boost = configuration.isPressed ? 0.04 : (active ? 0.022 : 0)
-                    return AnyShapeStyle(LinearGradient(
-                        colors: [
-                            Color(red: 0.138 + boost, green: 0.144 + boost, blue: 0.162 + boost),
-                            Color(red: 0.098 + boost, green: 0.102 + boost, blue: 0.116 + boost)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ))
+                    let boost = configuration.isPressed ? 0.038 : (active ? 0.020 : 0)
+                    return Color(red: 0.122 + boost, green: 0.128 + boost, blue: 0.144 + boost)
                 } else {
-                    let darken = configuration.isPressed ? 0.035 : (active ? 0.015 : 0)
-                    return AnyShapeStyle(LinearGradient(
-                        colors: [
-                            Color(red: 0.972 - darken, green: 0.977 - darken, blue: 0.988 - darken),
-                            Color(red: 0.938 - darken, green: 0.947 - darken, blue: 0.968 - darken)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ))
+                    let darken = configuration.isPressed ? 0.036 : (active ? 0.016 : 0)
+                    return Color(red: 0.955 - darken, green: 0.962 - darken, blue: 0.976 - darken)
                 }
             case .accent(let color):
-                return AnyShapeStyle(color.opacity(scheme == .dark
-                    ? (configuration.isPressed ? 0.34 : (active ? 0.26 : 0.18))
-                    : (configuration.isPressed ? 0.24 : (active ? 0.18 : 0.12))))
+                return color.opacity(scheme == .dark
+                    ? (configuration.isPressed ? 0.34 : (active ? 0.25 : 0.17))
+                    : (configuration.isPressed ? 0.24 : (active ? 0.17 : 0.11)))
             case .destructive:
-                return AnyShapeStyle(Color.red.opacity(scheme == .dark
-                    ? (configuration.isPressed ? 0.28 : (active ? 0.22 : 0.14))
-                    : (configuration.isPressed ? 0.18 : (active ? 0.13 : 0.08))))
+                return Color.red.opacity(scheme == .dark
+                    ? (configuration.isPressed ? 0.28 : (active ? 0.21 : 0.14))
+                    : (configuration.isPressed ? 0.18 : (active ? 0.13 : 0.08)))
             }
         }()
 
@@ -638,10 +579,10 @@ struct SettingsStatusPill: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = Capsule()
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         let baseTint = tint ?? .primary
-        let fillOpacity: Double = tint != nil ? (scheme == .dark ? 0.16 : 0.11) : (scheme == .dark ? 0.08 : 0.05)
-        let borderOpacity: Double = tint != nil ? 0.30 : 0.12
+        let fillOpacity: Double = tint != nil ? (scheme == .dark ? 0.15 : 0.10) : (scheme == .dark ? 0.075 : 0.05)
+        let borderOpacity: Double = tint != nil ? 0.28 : 0.11
         HStack(alignment: .center, spacing: 5) {
             if let icon {
                 Image(systemName: icon)
@@ -653,8 +594,8 @@ struct SettingsStatusPill: View {
                 .foregroundStyle(tint ?? .secondary)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 9)
-        .frame(minHeight: 25, alignment: .center)
+        .padding(.horizontal, 8)
+        .frame(minHeight: 24, alignment: .center)
         .background(baseTint.opacity(fillOpacity), in: shape)
         .overlay(shape.strokeBorder(baseTint.opacity(borderOpacity), lineWidth: 1))
     }
@@ -820,22 +761,23 @@ struct ShortcutKeycaps: View {
 struct LauncherHoverPill: ViewModifier {
     var clearBackdrop = false
     var horizontalPadding: CGFloat = 8
-    var minHeight: CGFloat = 34
+    var minHeight: CGFloat = 32
     var restingFill = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovered = false
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         let tint: Color = clearBackdrop ? .white : .primary
         let fillOpacity: Double = hovered
-            ? (clearBackdrop ? 0.22 : 0.14)
-            : (restingFill ? (clearBackdrop ? 0.10 : 0.065) : 0)
+            ? (clearBackdrop ? 0.20 : 0.13)
+            : (restingFill ? (clearBackdrop ? 0.09 : 0.06) : 0)
         let strokeOpacity: Double = hovered
-            ? (clearBackdrop ? 0.30 : 0.18)
-            : (restingFill ? (clearBackdrop ? 0.16 : 0.08) : 0)
+            ? (clearBackdrop ? 0.28 : 0.17)
+            : (restingFill ? (clearBackdrop ? 0.15 : 0.08) : 0)
         content.padding(.horizontal, horizontalPadding).frame(minHeight: minHeight)
-            .background(tint.opacity(fillOpacity), in: Capsule())
-            .overlay(Capsule().strokeBorder(tint.opacity(strokeOpacity)))
-            .contentShape(Capsule())
+            .background(tint.opacity(fillOpacity), in: shape)
+            .overlay(shape.strokeBorder(tint.opacity(strokeOpacity)))
+            .contentShape(shape)
             .onHover { hovered = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
     }

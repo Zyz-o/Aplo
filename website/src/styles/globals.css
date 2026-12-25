@@ -351,52 +351,6 @@
 }
 
 /* ============================================================================
-   OVERLAY & MICRO-POP MOTION (Vibe Design Tips #011)
-   ============================================================================ */
-@keyframes aploPopIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes aploSheetIn {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes aploOvershootPop {
-  0% {
-    transform: scale(0.72);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.animate-pop-in {
-  animation: aploPopIn var(--dur-fast) var(--ease-enter) both;
-}
-
-.animate-sheet-in {
-  animation: aploSheetIn var(--dur-base) var(--ease-enter) both;
-}
-
-.animate-overshoot {
-  animation: aploOvershootPop 220ms var(--ease-overshoot) both;
-}
-
-/* ============================================================================
    X-RAY DESIGN SPEC INSPECTOR OVERLAY (Toggle inside Menu Bar)
    ============================================================================ */
 html[data-xray="true"] [data-concentric-meta]::after {
@@ -446,18 +400,33 @@ html[data-xray="true"] [data-concentric-meta] {
     scroll-behavior: auto;
   }
 
-  /* Intentional reduced-motion alternative: replace spatial slide/scale with subtle opacity feedback */
-  .animate-pop-in,
-  .animate-sheet-in,
-  .animate-overshoot {
-    animation: none;
-    transition: opacity 140ms ease-out;
+  /* Intentional reduced-motion alternative: collapse spatial transform/slide/scale motion
+     while retaining gentle opacity and color state feedback. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color !important;
   }
 
+  [data-starting-style],
+  [data-ending-style],
   .btn-tactile-neutral:active:not(:disabled),
   .btn-tactile-accent:active:not(:disabled),
   .keycap-3d[data-active="true"],
   .group:active .keycap-3d {
-    transform: none;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .frameless-header,
+  .liquid-glass,
+  .liquid-glass-strong,
+  .desktop-menubar-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--bg-surface);
   }
 }

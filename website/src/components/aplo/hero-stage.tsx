@@ -169,7 +169,6 @@ function EmbeddedGlobe({
       el.style.opacity = opacity.toFixed(3);
       el.style.zIndex = String(zIndex);
       el.style.pointerEvents = visibleFront ? "auto" : "none";
-      el.style.filter = !visibleFront ? "saturate(0.3) brightness(0.66)" : "none";
       el.tabIndex = focusableFront ? 0 : -1;
       el.setAttribute("aria-hidden", focusableFront ? "false" : "true");
 
@@ -516,7 +515,12 @@ function EmbeddedGlobe({
       simRef.current.pointerId = -1;
     };
 
-    const tick = () => {
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const step60 = dt * 60;
       const sim = simRef.current;
       const pageVisible = typeof document === "undefined" || !document.hidden;
 
@@ -527,8 +531,9 @@ function EmbeddedGlobe({
             Math.cos(sim.targetY - sim.rotY)
           );
           const dX = sim.targetX - sim.rotX;
-          sim.rotY += dY * 0.12;
-          sim.rotX += dX * 0.12;
+          const alpha = 1 - Math.exp(-dt * 7.8);
+          sim.rotY += dY * alpha;
+          sim.rotX += dX * alpha;
           if (Math.abs(dY) < 0.004 && Math.abs(dX) < 0.004) {
             sim.rotY = sim.targetY;
             sim.rotX = sim.targetX;
@@ -537,13 +542,13 @@ function EmbeddedGlobe({
           }
           paintRef.current();
         } else if (Math.abs(sim.velY) > 0.0001 || Math.abs(sim.velX) > 0.0001) {
-          sim.rotY += sim.velY;
-          sim.rotX = Math.max(-0.98, Math.min(0.98, sim.rotX + sim.velX));
-          sim.velY *= 0.945;
-          sim.velX *= 0.92;
+          sim.rotY += sim.velY * step60;
+          sim.rotX = Math.max(-0.98, Math.min(0.98, sim.rotX + sim.velX * step60));
+          sim.velY *= Math.pow(0.945, step60);
+          sim.velX *= Math.pow(0.92, step60);
           paintRef.current();
         } else if (!sim.hovered && !reducedMotion) {
-          sim.rotY += 0.0024;
+          sim.rotY += 0.0024 * step60;
           paintRef.current();
         }
       }
@@ -572,6 +577,7 @@ function EmbeddedGlobe({
   }, []);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (simRef.current.dragging) return;
     simRef.current.dragging = true;
     simRef.current.pointerId = e.pointerId;
     simRef.current.lastX = e.clientX;
@@ -817,7 +823,7 @@ export function HeroStage({
                 type="button"
                 onClick={() => onSummon("")}
                 aria-label={t.hero.openLauncher}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--fg-muted)] hover:bg-[var(--bg-recessed)] hover:text-[var(--fg-primary)] transition-colors"
+                className="inline-flex h-11 w-11 -mr-2 items-center justify-center rounded-[8px] text-[var(--fg-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-recessed)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-[transform,background-color,color] duration-[160ms] ease-[var(--ease-out)]"
               >
                 <ArrowUpRight className="h-4 w-4" />
               </button>
@@ -916,7 +922,7 @@ export function HeroStage({
                     {GLOBE_NODES.slice(0, layoutPreview === "compact" ? 10 : 14).map((node) => (
                       <div key={node.id} className="flex flex-col items-center gap-1.5 min-w-0">
                         <NodeIcon node={node} size="sm" />
-                        <span className="max-w-[60px] truncate text-[11px] text-[var(--fg-secondary)]">
+                        <span className="max-w-[68px] truncate text-xs text-[var(--fg-secondary)]">
                           {locale === "zh" ? node.zh : node.en}
                         </span>
                       </div>
@@ -928,21 +934,21 @@ export function HeroStage({
 
             {activeTab === "folders" && (
               <div className="flex min-h-[340px] flex-col items-center justify-center px-5 py-8 sm:min-h-[440px] sm:px-12 lg:min-h-[500px]">
-                <div className="mx-auto w-full max-w-[540px] rounded-[20px] border border-[var(--border-strong)] bg-[var(--bg-recessed)] p-6 space-y-5">
-                  <div className="flex items-center justify-between">
+                <div className="mx-auto w-full max-w-[540px] space-y-5">
+                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
                     <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[var(--fg-primary)]">
                       <FolderOpen className="h-4 w-4 text-[var(--fg-secondary)]" />
                       <span>{t.stage.folderSampleTitle}</span>
                     </div>
-                    <span className="font-mono text-xs text-[var(--fg-muted)] tabular-nums">
+                    <span className="font-mono text-xs text-[var(--fg-secondary)] tabular-nums">
                       50 {t.instrument.steps}
                     </span>
                   </div>
-                  <div className="grid grid-cols-4 gap-4">
+                  <div className="grid grid-cols-4 gap-4 pt-1">
                     {GLOBE_NODES.slice(4, 12).map((node) => (
                       <div key={node.id} className="flex flex-col items-center gap-1.5">
                         <NodeIcon node={node} />
-                        <span className="max-w-[68px] truncate text-xs text-[var(--fg-secondary)]">
+                        <span className="max-w-[72px] truncate text-xs text-[var(--fg-secondary)]">
                           {locale === "zh" ? node.zh : node.en}
                         </span>
                       </div>

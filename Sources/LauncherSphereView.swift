@@ -76,7 +76,7 @@ struct SphereProjectionEngine: Sendable {
         let sinY = sin(yaw)
         let cosX = cos(pitch)
         let sinX = sin(pitch)
-        let fov = Double(radius) * 3.10
+        let fov = Double(radius) * 2.55
         let r = Double(radius)
 
         var bestIndex: Int?
@@ -97,12 +97,12 @@ struct SphereProjectionEngine: Sendable {
             let sx = center.x + CGFloat(x2 * r * persp)
             let sy = center.y + CGFloat(y2 * r * persp)
 
-            // Smooth optical lens magnification: tapers naturally around the curved horizon,
-            // swells crisply across the front center.
+            // Richer 3D depth magnification: recedes deeper around the invisible limb
+            // and swells boldly toward the viewer at the front apex.
             let frontNorm = max(0.0, min(1.0, (z2 + 0.10) / 1.10))
             let lensCurve = frontNorm * frontNorm * (3.0 - 2.0 * frontNorm)
-            let centerBoost = pow(max(0.0, z2), 3.0) * 0.22
-            let scale = CGFloat(0.50 + lensCurve * 0.56 + centerBoost)
+            let centerBoost = pow(max(0.0, z2), 2.6) * 0.28
+            let scale = CGFloat(0.44 + lensCurve * 0.62 + centerBoost)
 
             // Keep front-hemisphere icons at full crisp 1.0 opacity (zero foggy washout);
             // fade cleanly only along the outer curved horizon limb [-0.10, +0.26].
@@ -215,46 +215,34 @@ struct LauncherSphereView: View {
                 activate(item)
             } label: {
                 Text(model.text("↵ 打开"))
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3.5)
-                    .background(model.accentColor.opacity(scheme == .dark ? 0.24 : 0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(model.accentColor.opacity(0.45), lineWidth: 1)
-                    )
             }
-            .buttonStyle(.plain)
+            .settingsButton(.accent(model.accentColor), compact: true)
 
             Button {
                 resetTrigger &+= 1
             } label: {
                 Image(systemName: "arrow.counterclockwise")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24, height: 24)
-                    .background(Color.primary.opacity(scheme == .dark ? 0.08 : 0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .settingsButton(.secondary, compact: true)
             .help(model.text("复位球体视角"))
             .accessibilityLabel(model.text("复位球体视角"))
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .background(
             scheme == .dark
-                ? Color(red: 0.10, green: 0.11, blue: 0.13).opacity(0.84)
-                : Color.white.opacity(0.88),
+                ? Color(red: 0.095, green: 0.100, blue: 0.115).opacity(0.92)
+                : Color.white.opacity(0.92),
             in: shape
         )
         .overlay(
             shape.strokeBorder(
-                scheme == .dark ? Color.white.opacity(0.14) : Color.primary.opacity(0.11),
+                scheme == .dark ? Color.white.opacity(0.12) : Color.primary.opacity(0.10),
                 lineWidth: 1
             )
         )
-        .shadow(color: .black.opacity(scheme == .dark ? 0.32 : 0.09), radius: 10, y: 4)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.30 : 0.08), radius: 8, y: 3)
     }
 }
 
@@ -321,12 +309,15 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
 /// Retina peak-resolution trilinear filtering (never upscaled blurry) at 120Hz.
 @MainActor
 final class LauncherSphereNSView: NSView {
-    /// Layers are authored at `peakDesignScale` (1.65x) so even at maximum center + hover
+    /// Layers are authored at `peakDesignScale` (1.75x) so even at maximum center + hover
     /// magnification, CoreAnimation scales <= 1.0x with GPU trilinear mipmaps — zero upscale blur.
-    private static let peakDesignScale: CGFloat = 1.65
+    private static let peakDesignScale: CGFloat = 1.75
+    /// Depth offsets (in peak-design points along -Z) forming a solid 3D machined tile slab.
+    private static let extrusionDepths: [CGFloat] = [-2.2, -4.4, -6.6, -8.8]
 
     private final class NodeSlot {
-        let container = CALayer()
+        let container = CATransformLayer()
+        let extrusionLayers: [CALayer] = (0..<4).map { _ in CALayer() }
         let iconLayer = CALayer()
         let labelLayer = CATextLayer()
         var itemID: String = ""
@@ -376,6 +367,7 @@ final class LauncherSphereNSView: NSView {
     private var displayLinkObj: Any?
     private var fallbackTimer: Timer?
     private var folderImageCache: [String: CGImage] = [:]
+    private var sculptedIconCache: [String: (front: CGImage, side: CGImage)] = [:]
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { false }
@@ -430,7 +422,17 @@ final class LauncherSphereNSView: NSView {
             }
             renderFrame()
         } else if appearanceChanged {
+            sculptedIconCache.removeAll(keepingCapacity: true)
+            folderImageCache.removeAll(keepingCapacity: true)
+            let screenScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+            let peakSide = (iconDisplaySize() * Self.peakDesignScale).rounded()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for (idx, slot) in slots.enumerated() where idx < items.count {
+                assignIcon(to: slot, for: items[idx], scale: screenScale, peakSide: peakSide)
+            }
             updateNodeLabelAppearance()
+            CATransaction.commit()
             renderFrame()
         }
     }
@@ -444,6 +446,7 @@ final class LauncherSphereNSView: NSView {
         }
         slots.removeAll(keepingCapacity: true)
         folderImageCache.removeAll(keepingCapacity: true)
+        sculptedIconCache.removeAll(keepingCapacity: true)
 
         let screenScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
         let peak = Self.peakDesignScale
@@ -453,16 +456,38 @@ final class LauncherSphereNSView: NSView {
         let peakFont = NSFont.systemFont(ofSize: peakFontSize, weight: .medium)
         let boxWidth = max(peakSide + 44, (104 * peak).rounded())
         let boxHeight = peakSide + (44 * peak).rounded()
+        let centerPt = CGPoint(x: boxWidth * 0.5, y: boxHeight * 0.5)
 
         for item in items {
             let slot = NodeSlot()
             slot.itemID = item.id
             slot.container.bounds = CGRect(x: 0, y: 0, width: boxWidth, height: boxHeight)
-            slot.container.allowsEdgeAntialiasing = true
 
-            // Author icon at peak enlarged resolution with GPU trilinear mipmaps + slight sharpness bias.
+            // 3D stacked side-wall extrusion slices behind the front icon face.
+            for (sliceIdx, depthZ) in Self.extrusionDepths.enumerated() {
+                let slice = slot.extrusionLayers[sliceIdx]
+                slice.bounds = CGRect(x: 0, y: 0, width: peakSide, height: peakSide)
+                slice.position = centerPt
+                slice.zPosition = depthZ
+                slice.contentsGravity = .resizeAspect
+                slice.contentsScale = screenScale
+                slice.minificationFilter = .trilinear
+                slice.magnificationFilter = .trilinear
+                slice.allowsEdgeAntialiasing = true
+                slice.isGeometryFlipped = false
+                if sliceIdx == Self.extrusionDepths.count - 1 {
+                    slice.shadowColor = NSColor.black.cgColor
+                    slice.shadowOffset = CGSize(width: 2, height: -9)
+                    slice.shadowRadius = 15
+                    slice.shadowOpacity = 0
+                }
+                slot.container.addSublayer(slice)
+            }
+
+            // Front icon face at z = 0 with peak Retina sharpness + crisp directional contact edge.
             slot.iconLayer.bounds = CGRect(x: 0, y: 0, width: peakSide, height: peakSide)
-            slot.iconLayer.position = CGPoint(x: boxWidth * 0.5, y: boxHeight * 0.5)
+            slot.iconLayer.position = centerPt
+            slot.iconLayer.zPosition = 0
             slot.iconLayer.contentsGravity = .resizeAspect
             slot.iconLayer.contentsScale = screenScale
             slot.iconLayer.minificationFilter = .trilinear
@@ -471,8 +496,8 @@ final class LauncherSphereNSView: NSView {
             slot.iconLayer.allowsEdgeAntialiasing = true
             slot.iconLayer.isGeometryFlipped = false
             slot.iconLayer.shadowColor = NSColor.black.cgColor
-            slot.iconLayer.shadowOffset = CGSize(width: 0, height: -4)
-            slot.iconLayer.shadowRadius = 10
+            slot.iconLayer.shadowOffset = CGSize(width: 0, height: -2)
+            slot.iconLayer.shadowRadius = 3
             slot.iconLayer.shadowOpacity = 0
 
             let title = model.name(for: item)
@@ -490,6 +515,7 @@ final class LauncherSphereNSView: NSView {
             slot.labelLayer.backgroundColor = nil
             slot.labelLayer.bounds = CGRect(x: 0, y: 0, width: labelWidth, height: ceil(peakFontSize * 1.35))
             slot.labelLayer.position = CGPoint(x: boxWidth * 0.5, y: labelY)
+            slot.labelLayer.zPosition = 2.0
             slot.labelLayer.shadowColor = NSColor.black.cgColor
             slot.labelLayer.shadowOffset = CGSize(width: 0, height: -1.5)
             slot.labelLayer.shadowRadius = 3.0
@@ -512,17 +538,132 @@ final class LauncherSphereNSView: NSView {
         return min(58, max(36, (base * densityFactor).rounded()))
     }
 
+    private func applySculptedIcon(_ cgImage: CGImage?, to slot: NodeSlot, cacheKey: String, peakSide: CGFloat, scale: CGFloat) {
+        guard let cgImage else { return }
+        let pair: (front: CGImage, side: CGImage)
+        if let cached = sculptedIconCache[cacheKey] {
+            pair = cached
+        } else if let built = buildSculptedIconAssets(from: cgImage, side: peakSide, scale: scale, dark: isDark) {
+            sculptedIconCache[cacheKey] = built
+            pair = built
+        } else {
+            slot.iconLayer.contents = cgImage
+            for slice in slot.extrusionLayers { slice.contents = nil }
+            return
+        }
+        slot.iconLayer.contents = pair.front
+        for slice in slot.extrusionLayers {
+            slice.contents = pair.side
+        }
+    }
+
+    /// Generates two exact-alpha Retina assets once per icon:
+    /// 1) `front`: crisp app icon with directional upper-left 3D convex glass sheen & lower-right bevel depth;
+    /// 2) `side`: solid anodized metallic-graphite extrusion silhouette matching only opaque icon pixels
+    ///    (ignoring faint outer `.icns` drop-shadow alpha) so tilted icons reveal authentic 3D tile thickness.
+    private func buildSculptedIconAssets(from source: CGImage, side: CGFloat, scale: CGFloat, dark: Bool) -> (front: CGImage, side: CGImage)? {
+        let px = min(220, max(32, Int((side * scale).rounded())))
+        let bytesPerRow = px * 4
+        var raw = [UInt8](repeating: 0, count: px * bytesPerRow)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+
+        guard let frontCtx = CGContext(
+            data: &raw,
+            width: px,
+            height: px,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ) else { return nil }
+
+        frontCtx.interpolationQuality = .high
+        let drawRect = CGRect(x: 0, y: 0, width: px, height: px)
+        frontCtx.draw(source, in: drawRect)
+
+        // Build side-wall anodized metallic extrusion directly from the opaque core alpha (> 150)
+        // so baked outer drop-shadows in macOS `.icns` never create murky halos.
+        var sidePixels = [UInt8](repeating: 0, count: px * bytesPerRow)
+        let invSpan = 1.0 / Double(max(1, px - 1))
+
+        for y in 0..<px {
+            // CGContext buffer row 0 is top of image in memory.
+            let ny = Double(y) * invSpan
+            let rowOffset = y * bytesPerRow
+            for x in 0..<px {
+                let idx = rowOffset + x * 4
+                let srcA = raw[idx + 3]
+                guard srcA > 145 else { continue }
+
+                let nx = Double(x) * invSpan
+                // Upper-left key light -> bright metallic titanium rim top-left, deep obsidian bottom-right.
+                let light = max(0.0, min(1.0, 1.0 - (nx * 0.55 + ny * 0.65)))
+                let maskA: UInt8 = srcA >= 210 ? 255 : UInt8((Int(srcA) - 145) * 255 / 65)
+                let aNorm = Double(maskA) / 255.0
+
+                let baseR: Double
+                let baseG: Double
+                let baseB: Double
+                if dark {
+                    baseR = 0.085 + light * 0.34
+                    baseG = 0.095 + light * 0.36
+                    baseB = 0.115 + light * 0.41
+                } else {
+                    baseR = 0.30 + light * 0.42
+                    baseG = 0.32 + light * 0.43
+                    baseB = 0.37 + light * 0.45
+                }
+                sidePixels[idx] = UInt8(min(255.0, baseR * 255.0 * aNorm))
+                sidePixels[idx + 1] = UInt8(min(255.0, baseG * 255.0 * aNorm))
+                sidePixels[idx + 2] = UInt8(min(255.0, baseB * 255.0 * aNorm))
+                sidePixels[idx + 3] = maskA
+
+                // Subtle 3D convex glass lighting directly on opaque front pixels (zero color washout).
+                let sheen = pow(max(0.0, 1.0 - hypot(nx - 0.18, ny - 0.14) * 1.45), 2.2) * (dark ? 0.14 : 0.12)
+                let shade = max(0.0, (nx * 0.55 + ny * 0.65) - 0.52) * (dark ? 0.24 : 0.14)
+                let aSrc = Double(srcA) / 255.0
+                if sheen > 0.002 || shade > 0.002 {
+                    let mult = 1.0 - shade
+                    let add = sheen * 255.0 * aSrc
+                    raw[idx] = UInt8(max(0.0, min(255.0, Double(raw[idx]) * mult + add)))
+                    raw[idx + 1] = UInt8(max(0.0, min(255.0, Double(raw[idx + 1]) * mult + add)))
+                    raw[idx + 2] = UInt8(max(0.0, min(255.0, Double(raw[idx + 2]) * mult + add)))
+                }
+            }
+        }
+
+        guard let frontImg = frontCtx.makeImage() else { return nil }
+        guard let sideCtx = CGContext(
+            data: &sidePixels,
+            width: px,
+            height: px,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ), let sideImg = sideCtx.makeImage() else {
+            return (frontImg, frontImg)
+        }
+        return (frontImg, sideImg)
+    }
+
     private func assignIcon(to slot: NodeSlot, for item: LayoutItem, scale: CGFloat, peakSide: CGFloat) {
         let feedback = model.dragFeedback(for: item.id)
         if item.kind == .folder {
-            slot.iconLayer.contents = renderFolderCGImage(item: item, side: peakSide, scale: scale)
+            let folderCG = renderFolderCGImage(item: item, side: peakSide, scale: scale)
+            applySculptedIcon(folderCG, to: slot, cacheKey: "folder-\(item.id)-\(isDark)-\(Int(peakSide))", peakSide: peakSide, scale: scale)
             slot.feedbackCancellable = feedback.objectWillChange.sink { [weak self, weak slot] _ in
                 guard let self, let slot else { return }
                 DispatchQueue.main.async {
-                    self.folderImageCache.removeValue(forKey: "\(item.id)-\(self.isDark)-\(Int(peakSide))")
+                    let fKey = "\(item.id)-\(self.isDark)-\(Int(peakSide))"
+                    let sKey = "folder-\(item.id)-\(self.isDark)-\(Int(peakSide))"
+                    self.folderImageCache.removeValue(forKey: fKey)
+                    self.sculptedIconCache.removeValue(forKey: sKey)
                     CATransaction.begin()
                     CATransaction.setDisableActions(true)
-                    slot.iconLayer.contents = self.renderFolderCGImage(item: item, side: peakSide, scale: scale)
+                    let updated = self.renderFolderCGImage(item: item, side: peakSide, scale: scale)
+                    self.applySculptedIcon(updated, to: slot, cacheKey: sKey, peakSide: peakSide, scale: scale)
                     CATransaction.commit()
                 }
             }
@@ -530,14 +671,19 @@ final class LauncherSphereNSView: NSView {
         }
         guard let appID = item.appID, let app = model.app(for: appID) else { return }
         let image = model.icon(for: app, notifying: feedback)
-        slot.iconLayer.contents = image.cgImage(forProposedRect: nil, context: nil, hints: nil) ?? image
+        let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        let key = "app-\(app.id)-\(isDark)-\(Int(peakSide))"
+        applySculptedIcon(cg, to: slot, cacheKey: key, peakSide: peakSide, scale: scale)
         slot.feedbackCancellable = feedback.objectWillChange.sink { [weak self, weak slot] _ in
             guard let self, let slot else { return }
             DispatchQueue.main.async {
                 let updated = self.model.icon(for: app, notifying: feedback)
+                let updatedCG = updated.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                let key = "app-\(app.id)-\(self.isDark)-\(Int(peakSide))"
+                self.sculptedIconCache.removeValue(forKey: key)
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
-                slot.iconLayer.contents = updated.cgImage(forProposedRect: nil, context: nil, hints: nil) ?? updated
+                self.applySculptedIcon(updatedCG, to: slot, cacheKey: key, peakSide: peakSide, scale: scale)
                 CATransaction.commit()
             }
         }
@@ -662,10 +808,10 @@ final class LauncherSphereNSView: NSView {
 
         let activeIdx = hoveredIndex ?? lockedIndex
         let labelThreshold: Double = items.count > 48 ? 0.78 : 0.62
-        let hoverRadius: CGFloat = iconDisplaySize() * 2.10
+        let hoverRadius: CGFloat = iconDisplaySize() * 2.15
         let usePointerMagnify = magnifyEnabled && !reduceMotion && !isDragging
         let invPeak = 1.0 / Self.peakDesignScale
-        let perspectiveM34: CGFloat = -1.0 / max(260, radius * 2.8)
+        let perspectiveM34: CGFloat = -1.0 / max(220, radius * 2.05)
 
         for i in slots.indices where i < projected.count {
             let p = projected[i]
@@ -686,58 +832,67 @@ final class LauncherSphereNSView: NSView {
                 if dist < hoverRadius {
                     let norm = 1.0 - dist / hoverRadius
                     let smooth = norm * norm * (3.0 - 2.0 * norm)
-                    magnifyBoost += 0.32 * smooth
+                    magnifyBoost += 0.34 * smooth
                 }
             }
             if isHovered {
-                magnifyBoost = max(magnifyBoost, 1.30)
+                magnifyBoost = max(magnifyBoost, 1.32)
             } else if isCenterFocus && hoveredIndex == nil {
-                magnifyBoost *= 1.12
+                magnifyBoost *= 1.14
             }
 
             // Divide by `peakDesignScale` so CoreAnimation always downscales (<= 1.0)
             // using GPU trilinear mipmaps -> razor-sharp Retina icons & text at every zoom level.
             let renderScale = min(1.0, p.scale * magnifyBoost * invPeak)
 
-            // True 3D spherical surface wrap: align icon's local +Z normal with the sphere's
-            // outward surface normal (nx, ny, z) via exact axis-angle rotation around (-ny, nx, 0).
-            // Hovered icons lift slightly flatter toward the pointer for effortless clicking.
+            // True 3D spherical surface wrap with proportional Z-extrusion scaling so each icon
+            // projects as a solid 3D machined tile conforming around the invisible globe.
             var t = CATransform3DIdentity
             t.m34 = perspectiveM34
             let clampedZ = max(-1.0, min(1.0, p.z))
             let surfaceAngle = acos(clampedZ)
-            let conformStrength: Double = isHovered ? 0.25 : 0.88
+            let conformStrength: Double = isHovered ? 0.22 : 0.92
             let tiltAngle = CGFloat(surfaceAngle * conformStrength)
             let axisLen = hypot(p.nx, p.ny)
             if tiltAngle > 0.002, axisLen > 0.0001 {
                 t = CATransform3DRotate(t, tiltAngle, CGFloat(-p.ny / axisLen), CGFloat(p.nx / axisLen), 0)
             }
-            t = CATransform3DScale(t, renderScale, renderScale, 1)
+            t = CATransform3DScale(t, renderScale, renderScale, renderScale)
 
+            let nodeOpacity: Float = isHovered ? 1.0 : p.opacity
             slot.container.position = CGPoint(x: p.sx, y: p.sy)
             slot.container.transform = t
-            slot.container.opacity = isHovered ? 1.0 : p.opacity
             slot.container.zPosition = isHovered
-                ? 220
+                ? 240
                 : (isCenterFocus && hoveredIndex == nil
-                    ? 170
-                    : CGFloat(p.isFront ? 50.0 + p.z * 50.0 + Double(magnifyBoost - 1.0) * 40.0 : (p.z + 1.0) * 18.0))
+                    ? 180
+                    : CGFloat(p.isFront ? 50.0 + p.z * 55.0 + Double(magnifyBoost - 1.0) * 42.0 : (p.z + 1.0) * 18.0))
 
-            // Tactile elevation shadow gives icons crisp physical depth over the obsidian sphere.
-            let frontWeight = Float(max(0.0, min(1.0, (p.z - 0.15) / 0.85)))
-            if isHovered {
-                slot.iconLayer.shadowOpacity = isDark ? 0.62 : 0.30
-                slot.iconLayer.shadowRadius = 14
-            } else {
-                slot.iconLayer.shadowOpacity = (isDark ? 0.44 : 0.18) * frontWeight
-                slot.iconLayer.shadowRadius = 9
+            // CATransformLayer ignores its own opacity; propagate smoothly to child slices.
+            slot.iconLayer.opacity = nodeOpacity
+            let sliceFade = nodeOpacity * Float(0.84 + 0.16 * max(0.0, p.z))
+            for (sIdx, slice) in slot.extrusionLayers.enumerated() {
+                slice.opacity = sliceFade * (1.0 - Float(sIdx) * 0.09)
+            }
+
+            // Two-tier physical lighting: tight crisp contact rim on front face + deep floating
+            // elevation shadow cast from the deepest extruded baseplate.
+            let frontWeight = Float(max(0.0, min(1.0, (p.z - 0.05) / 0.95)))
+            slot.iconLayer.shadowOpacity = (isDark ? 0.56 : 0.22) * frontWeight
+            if let baseSlice = slot.extrusionLayers.last {
+                let liftOffset = CGFloat(isHovered ? 13 : (isCenterFocus ? 10 : 7))
+                baseSlice.shadowOffset = CGSize(width: CGFloat(p.nx * 4.5 + 2.0), height: -liftOffset)
+                baseSlice.shadowRadius = isHovered ? 18 : (isCenterFocus ? 15 : 11)
+                baseSlice.shadowOpacity = isHovered
+                    ? (isDark ? 0.80 : 0.34)
+                    : (isDark ? 0.64 : 0.24) * frontWeight
             }
 
             if showNames {
                 let isActive = (i == activeIdx) && p.z > 0.12
                 let showLabel = p.z > labelThreshold || isActive
                 let labelAlpha: Float = showLabel
-                    ? (isActive ? 1.0 : Float(min(1.0, (p.z - labelThreshold) / max(0.08, 1.0 - labelThreshold) * 1.35)))
+                    ? (isActive ? 1.0 : Float(min(1.0, (p.z - labelThreshold) / max(0.08, 1.0 - labelThreshold) * 1.35))) * nodeOpacity
                     : 0
                 slot.labelLayer.opacity = labelAlpha
             }

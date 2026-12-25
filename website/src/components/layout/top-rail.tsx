@@ -9,8 +9,6 @@ import {
   MenuContent,
   MenuItem,
   MenuSeparator,
-  MenuSub,
-  MenuSubTrigger,
   MenuTrigger,
   Tooltip,
 } from "@/components/ui";
@@ -55,7 +53,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
             <a
               key={link.href}
               href={link.href}
-              className="text-[15px] font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+              className="text-[15px] font-medium text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] transition-colors"
             >
               {link.label}
             </a>
@@ -63,7 +61,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
         </nav>
 
         {/* Right: Minimal Language, Theme, Spec Menu, and Primary Action */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <Tooltip content={t.nav.switchLang}>
             <Button
               variant="ghost"
@@ -71,7 +69,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
               radiusPx={8}
               onClick={toggleLocale}
               aria-label={t.nav.switchLang}
-              className="h-9 px-3 text-[14px] font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+              className="h-11 min-w-[44px] px-3 text-[14px] font-medium text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
             >
               <Languages className="h-4 w-4 hidden sm:inline" />
               <span>{locale === "zh" ? "EN" : "中"}</span>
@@ -85,7 +83,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
               radiusPx={8}
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t.nav.themeLight : t.nav.themeDark}
-              className="h-9 w-9 p-0 text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+              className="h-11 w-11 p-0 text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
@@ -99,7 +97,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
                   size="sm"
                   radiusPx={8}
                   aria-label={t.nav.more}
-                  className="hidden h-9 w-9 p-0 text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] md:inline-flex"
+                  className="hidden h-11 w-11 p-0 text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] md:inline-flex"
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
@@ -110,30 +108,15 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
                 <span>{t.hero.openLauncher}</span>
               </MenuItem>
               <MenuSeparator />
-              <MenuSub>
-                <MenuSubTrigger>
+              <MenuItem onClick={toggleXray}>
+                <span className="inline-flex items-center gap-2">
                   <Compass className="h-3.5 w-3.5 text-[var(--fg-primary)]" />
-                  <span>{t.nav.systemSpec}</span>
-                </MenuSubTrigger>
-                <MenuContent side="left" align="start" sideOffset={6} className="min-w-[232px]">
-                  <MenuItem onClick={toggleXray}>
-                    <span>{t.nav.xray}</span>
-                    <Badge variant={xray ? "accent" : "neutral"} size="sm">
-                      {xray ? "ON" : "OFF"}
-                    </Badge>
-                  </MenuItem>
-                  <MenuItem disabled>
-                    <span className="font-mono text-[11px] text-[var(--fg-secondary)]">
-                      4px grid · R − p = r
-                    </span>
-                  </MenuItem>
-                  <MenuItem disabled>
-                    <span className="font-mono text-[11px] text-[var(--fg-secondary)]">
-                      superellipse(1.25)
-                    </span>
-                  </MenuItem>
-                </MenuContent>
-              </MenuSub>
+                  <span>{t.nav.xray}</span>
+                </span>
+                <Badge variant={xray ? "accent" : "neutral"} size="sm">
+                  {xray ? "ON" : "OFF"}
+                </Badge>
+              </MenuItem>
 
               <MenuSeparator />
 

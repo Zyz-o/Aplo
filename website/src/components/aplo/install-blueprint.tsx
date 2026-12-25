@@ -37,7 +37,7 @@ export function InstallBlueprint() {
       <div className="mx-auto max-w-[960px] px-4 sm:px-6">
         <div
           data-continuous-corner="true"
-          className="conversion-monolith rounded-[20px] px-5 py-12 sm:px-12 sm:py-14"
+          className="conversion-monolith rounded-[16px] px-5 py-12 sm:px-12 sm:py-14"
         >
           {/* Centered Conversion Header */}
           <div className="mx-auto flex max-w-[560px] flex-col items-center text-center">
@@ -121,7 +121,7 @@ export function InstallBlueprint() {
             >
               {(Object.keys(SCRIPTS) as Array<keyof typeof SCRIPTS>).map((key) => (
                 <TabsPanel key={key} value={key} className="mt-3">
-                  <pre className="overflow-x-auto rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-terminal)] px-5 py-4 font-mono text-[13px] leading-7 text-[var(--fg-on-terminal)]">
+                  <pre className="overflow-x-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-terminal)] px-5 py-4 font-mono text-[13px] leading-7 text-[var(--fg-on-terminal)]">
                     {SCRIPTS[key].split("\n").map((line, idx) => (
                       <div key={idx} className="flex gap-2.5">
                         <span className="select-none text-[var(--fg-muted)]">%</span>

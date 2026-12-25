@@ -51,9 +51,9 @@ export function DialogContent({
             <BaseDialog.Close
               aria-label={closeLabel}
               className={cn(
-                "absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-[8px]",
-                "bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]",
-                "border border-[var(--border-subtle)] transition-colors duration-[140ms]"
+                "absolute top-3.5 right-3.5 inline-flex h-11 w-11 items-center justify-center rounded-[8px]",
+                "bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]",
+                "border border-[var(--border-subtle)] active:scale-[0.97] transition-[transform,color] duration-[160ms] ease-[var(--ease-out)]"
               )}
             >
               <X className="h-4 w-4" />

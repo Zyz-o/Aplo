@@ -33,17 +33,17 @@ export function Accordion({
             <BaseAccordion.Trigger
               className={cn(
                 "group flex w-full min-h-[56px] items-center justify-between gap-4 py-5 text-left text-[17px] font-semibold text-[var(--fg-primary)]",
-                "hover:opacity-85 transition-opacity duration-[150ms]"
+                "[@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 transition-opacity duration-[150ms]"
               )}
             >
               <span className="min-w-0 leading-snug">{item.title}</span>
-              <Plus className="h-4 w-4 shrink-0 text-[var(--fg-muted)] transition-transform duration-[220ms] ease-[var(--ease-move)] group-data-[panel-open]:rotate-45 group-data-[panel-open]:text-[var(--fg-primary)]" />
+              <Plus className="h-4 w-4 shrink-0 text-[var(--fg-muted)] transition-transform duration-[200ms] ease-[var(--ease-out)] group-data-[panel-open]:rotate-45 group-data-[panel-open]:text-[var(--fg-primary)]" />
             </BaseAccordion.Trigger>
           </BaseAccordion.Header>
           <BaseAccordion.Panel
             className={cn(
               "overflow-hidden text-[15px] leading-[1.75] text-[var(--fg-secondary)]",
-              "h-[var(--accordion-panel-height)] transition-[height,opacity] duration-[240ms] ease-[var(--ease-move)]",
+              "h-[var(--accordion-panel-height)] transition-[height,opacity] duration-[200ms] ease-[var(--ease-out)]",
               "data-[starting-style]:h-0 data-[starting-style]:opacity-0",
               "data-[ending-style]:h-0 data-[ending-style]:opacity-0"
             )}

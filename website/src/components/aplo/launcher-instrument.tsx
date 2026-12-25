@@ -159,19 +159,13 @@ export function LauncherInstrument({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      {/* Outer Machined Chassis: R = 32px, equidistant p = 8px -> Inner Stage R = 24px */}
+      {/* Single-Layer Obsidian Instrument Frame (zero nested card-in-card clutter) */}
       <Surface
-        radius={32}
-        paddingStep={2}
+        radius={16}
+        paddingStep={4}
         variant="elevated"
-        className="shadow-[var(--shadow-stage)]"
+        className="flex flex-col gap-3 shadow-[var(--shadow-card)]"
       >
-        {/* Inner Instrument Stage: auto R = 24px, equidistant p = 12px -> Inner Search/Grid R = 12px */}
-        <Surface
-          paddingStep={3}
-          variant="recessed"
-          className="flex flex-col gap-3"
-        >
           {/* Instrument Top Telemetry Bar */}
           {!compactHeader && (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -187,12 +181,9 @@ export function LauncherInstrument({
                     <span>{t.instrument.backToGrid}</span>
                   </Button>
                 ) : (
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent-primary)]" />
-                    <span className="truncate font-mono text-xs font-semibold text-[var(--fg-primary)]">
-                      {t.instrument.title}
-                    </span>
-                  </div>
+                  <span className="truncate font-mono text-xs font-semibold text-[var(--fg-primary)]">
+                    {t.instrument.title}
+                  </span>
                 )}
               </div>
 
@@ -293,24 +284,18 @@ export function LauncherInstrument({
                   inputRef.current?.focus();
                 }}
                 aria-label={t.instrument.clear}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                className="inline-flex h-11 w-11 -mr-1.5 sm:h-9 sm:w-9 sm:mr-0 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
 
-          {/* Inline Math Result Card */}
+          {/* Inline Math Result Row (hairline separated, zero nested card or @keyframes) */}
           {mathResult !== null && (
-            <Surface
-              radius={12}
-              paddingStep={3}
-              variant="card"
-              inspectable={false}
-              className="flex flex-wrap items-center justify-between gap-3 border-[var(--accent-border)] animate-pop-in"
-            >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
                   <Calculator className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -330,20 +315,14 @@ export function LauncherInstrument({
                 size="sm"
                 radiusPx={8}
               />
-            </Surface>
+            </div>
           )}
 
-          {/* Inline Slash System Command Card */}
+          {/* Inline Slash System Command Row */}
           {matchedCommand && (
-            <Surface
-              radius={12}
-              paddingStep={3}
-              variant="card"
-              inspectable={false}
-              className="flex flex-wrap items-center justify-between gap-3 border-[var(--accent-border)] animate-pop-in"
-            >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
                   <Terminal className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -366,7 +345,7 @@ export function LauncherInstrument({
               >
                 {t.instrument.cmdPreview}
               </Button>
-            </Surface>
+            </div>
           )}
 
           {/* Category Filter Chips during active search */}
@@ -400,13 +379,8 @@ export function LauncherInstrument({
             </div>
           )}
 
-          {/* Concentric App Grid Stage: R = 12px, p = 4px (step 1) -> inner tiles r = 8px */}
-          <Surface
-            paddingStep={1}
-            variant="card"
-            inspectable={false}
-            className="min-h-[268px] shadow-none"
-          >
+          {/* Borderless App Grid Stage separated by clean 1px hairlines */}
+          <div className="min-h-[268px] border-y border-[var(--border-subtle)] py-2">
             {visibleEntries.length === 0 ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center text-sm text-[var(--fg-secondary)]">
                 <Search className="h-5 w-5 opacity-45" />
@@ -520,10 +494,7 @@ export function LauncherInstrument({
                           </span>
                         </div>
                       ) : (
-                        <AppGlyph
-                          app={entry}
-                          className="transition-transform duration-[180ms] ease-[var(--ease-snap)] group-hover:-translate-y-0.5 group-hover:scale-105"
-                        />
+                        <AppGlyph app={entry} />
                       )}
 
                       <span className="w-full truncate text-center text-xs font-medium text-[var(--fg-primary)]">
@@ -534,13 +505,13 @@ export function LauncherInstrument({
                 })}
               </div>
             )}
-          </Surface>
+          </div>
 
           {/* Fixed-Height Telemetry Footer (Vibe Design Tips #028 Zero CLS) */}
           <div
             role="status"
             aria-live="polite"
-            className="flex min-h-[24px] flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--fg-secondary)] tabular-nums"
+            className="flex min-h-[24px] flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--fg-secondary)] tabular-nums"
           >
             {statusMessage ? (
               <span className="truncate font-mono">{statusMessage}</span>
@@ -556,7 +527,6 @@ export function LauncherInstrument({
               {historyPast.length}/50 {t.instrument.steps}
             </span>
           </div>
-        </Surface>
       </Surface>
 
       {/* One-Click Query Presets Bar (4px aligned) */}
@@ -696,7 +666,7 @@ export function LauncherInstrument({
           <div className="space-y-3 text-sm text-[var(--fg-secondary)]">
             <p>{locale === "zh" ? pendingCmd.zhConfirm : pendingCmd.enConfirm}</p>
             <Badge variant="accent" size="md">
-              Esc · {t.instrument.safeCancelBadge}
+              Esc {t.instrument.safeCancelBadge}
             </Badge>
           </div>
         )}

@@ -157,31 +157,26 @@ struct SettingsView: View {
                     if !trimmedSettingsQuery.isEmpty {
                         searchResultsList(reader: reader)
                     } else if sideBySideAppearance {
-                        HStack(alignment: .top, spacing: 18) {
+                        HStack(alignment: .top, spacing: 16) {
                             ScrollView {
-                                VStack(alignment: .leading, spacing: 14) { detail }
+                                VStack(alignment: .leading, spacing: 16) { detail }
                                     .frame(maxWidth: 552, alignment: .leading)
-                                    .padding(.bottom, 22)
+                                    .padding(.bottom, 24)
                             }
                             .scrollIndicators(.automatic)
                             .frame(maxWidth: 552)
 
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(alignment: .center, spacing: 7) {
-                                    Image(systemName: "sparkles.rectangle.stack")
-                                        .font(.system(size: 12.5, weight: .semibold))
-                                        .foregroundStyle(model.accentColor)
-                                    Text(model.text("实时预览"))
-                                        .font(.system(size: 13, weight: .semibold))
-                                }
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text(model.text("实时预览"))
+                                    .font(.system(size: 13.5, weight: .semibold))
                                 AppearanceLivePreview(model: model)
                                 Text(model.text("模拟桌面壁纸上的窗口透明、阴影与文字效果。"))
-                                    .font(.system(size: 11))
+                                    .font(.system(size: 12))
                                     .foregroundStyle(.secondary)
-                                    .lineSpacing(1.5)
+                                    .lineSpacing(2)
                             }
-                            .padding(14)
-                            .frame(width: 274)
+                            .padding(16)
+                            .frame(width: 276)
                             .modifier(SettingsCardSurface())
                         }
                         .frame(maxWidth: contentMaxWidth)
@@ -189,11 +184,10 @@ struct SettingsView: View {
                         .padding(.horizontal, 24)
                     } else {
                         ScrollView {
-                            VStack(alignment: .leading, spacing: 14) {
+                            VStack(alignment: .leading, spacing: 16) {
                                 if category == .appearance {
                                     SettingsDisclosureCard(
                                         model.text("实时预览"),
-                                        icon: "sparkles.rectangle.stack",
                                         isExpanded: $previewExpanded,
                                         accentColor: model.accentColor
                                     ) {
@@ -205,7 +199,7 @@ struct SettingsView: View {
                             .frame(maxWidth: 636, alignment: .leading)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.horizontal, 24)
-                            .padding(.bottom, 22)
+                            .padding(.bottom, 24)
                         }
                         .scrollIndicators(.automatic)
                     }
@@ -242,37 +236,17 @@ struct SettingsView: View {
     private func pageHeader(contentMaxWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
-                let headerIcon = trimmedSettingsQuery.isEmpty ? category.icon : "magnifyingglass"
-                ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [model.accentColor.opacity(scheme == .dark ? 0.24 : 0.15),
-                                         model.accentColor.opacity(scheme == .dark ? 0.12 : 0.08)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .strokeBorder(model.accentColor.opacity(0.28), lineWidth: 1)
-                    Image(systemName: headerIcon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(model.accentColor)
-                }
-                .frame(width: 34, height: 34)
-                .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(model.text(trimmedSettingsQuery.isEmpty ? category.title : "搜索设置"))
                         .font(.system(size: 20, weight: .bold))
                         .allowsHitTesting(false)
                     if trimmedSettingsQuery.isEmpty, !category.subtitle.isEmpty {
                         Text(model.text(category.subtitle))
-                            .font(.system(size: 12))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(.secondary)
                     } else if !trimmedSettingsQuery.isEmpty {
                         Text(model.text("共找到 \(searchResults.count) 个匹配项"))
-                            .font(.system(size: 12))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -299,8 +273,8 @@ struct SettingsView: View {
         .frame(maxWidth: contentMaxWidth)
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, 24)
-        .padding(.top, 18)
-        .padding(.bottom, 14)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
     }
 
     private func searchResultsList(reader: ScrollViewProxy) -> some View {
@@ -574,28 +548,36 @@ struct SettingsView: View {
                 SettingsDivider()
                 switchRow("⌘1–⌘9 快速打开前九项", key: \.numberShortcutsEnabled)
                 note(model.isContinuousScrolling
-                     ? "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 跳转一组应用\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起"
-                     : "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起")
+                     ? "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 跳转一组应用，⌃⌘F 切换显示方式，Esc 逐层返回或收起。"
+                     : "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 翻页，⌃⌘F 切换显示方式，Esc 逐层返回或收起。")
             }
             card("浏览与滚动", icon: "hand.point.up.left") {
-                let isSphere = model.preferences.navigationStyle == .sphere
+                let navStyle = model.preferences.navigationStyle
                 segmentedRow("浏览方式", selection: preference(\.navigationStyle),
                              options: LauncherNavigationStyle.allCases.map { ($0, model.text($0.title)) })
-                SettingsDivider()
-                segmentedRow("浏览方向", selection: preference(\.pagingDirection),
-                             options: LauncherPagingDirection.allCases.map { ($0, model.text($0.title)) })
-                    .disabled(isSphere)
-                SettingsDivider()
-                valueSlider("滑动灵敏度", key: \.gestureSensitivity, range: 0.8...2.4, step: 0.1,
-                            value: String(format: "%.1f×", model.preferences.gestureSensitivity))
-                    .disabled(!model.preferences.swipeEnabled && !model.isContinuousScrolling && !isSphere)
-                SettingsDivider()
-                switchRow("启用滑动翻页", key: \.swipeEnabled)
-                    .disabled(model.isContinuousScrolling || isSphere)
-                SettingsDivider()
-                switchRow("反向翻页", key: \.reversePaging)
-                    .disabled(!model.preferences.swipeEnabled || model.isContinuousScrolling || isSphere)
-                note("连续滚动、分页切换与 3D 球体共用滑动灵敏度倍率。3D 球体支持拖动、双指触控板与方向键旋转，靠近中心与悬停时自动放大图标；反向和滑动开关仅用于分页模式。")
+                if navStyle != .sphere {
+                    SettingsDivider()
+                    segmentedRow("浏览方向", selection: preference(\.pagingDirection),
+                                 options: LauncherPagingDirection.allCases.map { ($0, model.text($0.title)) })
+                }
+                if navStyle == .paged {
+                    SettingsDivider()
+                    switchRow("启用滑动翻页", key: \.swipeEnabled)
+                    if model.preferences.swipeEnabled {
+                        SettingsDivider()
+                        switchRow("反向翻页", key: \.reversePaging)
+                    }
+                }
+                if navStyle != .paged || model.preferences.swipeEnabled {
+                    SettingsDivider()
+                    valueSlider("滑动灵敏度", key: \.gestureSensitivity, range: 0.8...2.4, step: 0.1,
+                                value: String(format: "%.1f×", model.preferences.gestureSensitivity))
+                }
+                note(navStyle == .sphere
+                     ? "3D 球体支持拖动、双指触控板与方向键旋转，靠近中心与悬停时自动放大图标。"
+                     : (navStyle == .continuous
+                        ? "连续滚动沿选定方向平滑浏览全部应用，滑动灵敏度控制滚动速度。"
+                        : "按页切换应用网格；开启滑动翻页后支持触控板横向/纵向滑页。"))
                 SettingsDivider()
                 menuRow("文件夹浏览方式", selection: preference(\.folderNavigation),
                         options: [

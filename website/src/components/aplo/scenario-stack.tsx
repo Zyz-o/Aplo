@@ -2,9 +2,6 @@ import { useCallback, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  HardDrive,
-  Layers,
-  MoveHorizontal,
   RotateCcw,
   Undo2,
 } from "lucide-react";
@@ -109,44 +106,43 @@ export function ScenarioStack() {
           {/* Card 1: Independent Compact & Fullscreen Layouts */}
           <article
             data-continuous-corner="true"
-            className="quiet-panel rounded-[16px] p-6 sm:p-8"
+            className="quiet-panel rounded-[14px] p-6 sm:p-8"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
-              <Layers className="h-5 w-5" />
-            </div>
-
-            <h3 className="mt-4 text-[20px] font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
-              {t.scenes.card1Title}
-            </h3>
-            <p className="mt-2 max-w-[58ch] text-[15px] leading-[1.7] text-[var(--fg-secondary)]">
-              {t.scenes.card1Body}
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setLayoutMode("compact")}
-                className={cn(
-                  "rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-[transform,colors] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
-                  layoutMode === "compact"
-                    ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
-                )}
-              >
-                {t.scenes.card1CompactPill}
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutMode("full")}
-                className={cn(
-                  "rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-[transform,colors] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
-                  layoutMode === "full"
-                    ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
-                )}
-              >
-                {t.scenes.card1FullPill}
-              </button>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="text-[20px] font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
+                  {t.scenes.card1Title}
+                </h3>
+                <p className="mt-2 max-w-[54ch] text-[15px] leading-[1.7] text-[var(--fg-secondary)]">
+                  {t.scenes.card1Body}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode("compact")}
+                  className={cn(
+                    "min-h-[44px] sm:min-h-[36px] rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-[transform,color,background-color,border-color] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
+                    layoutMode === "compact"
+                      ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
+                  )}
+                >
+                  {t.scenes.card1CompactPill}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode("full")}
+                  className={cn(
+                    "min-h-[44px] sm:min-h-[36px] rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-[transform,color,background-color,border-color] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
+                    layoutMode === "full"
+                      ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
+                  )}
+                >
+                  {t.scenes.card1FullPill}
+                </button>
+              </div>
             </div>
 
             <div
@@ -160,7 +156,7 @@ export function ScenarioStack() {
               {GLOBE_NODES.slice(0, layoutMode === "compact" ? 5 : 7).map((node) => (
                 <div key={node.id} className="flex flex-col items-center gap-1.5 min-w-0">
                   <SmallTile node={node} />
-                  <span className="max-w-full truncate text-[11px] text-[var(--fg-secondary)]">
+                  <span className="max-w-full truncate text-xs text-[var(--fg-secondary)]">
                     {locale === "zh" ? node.zh : node.en}
                   </span>
                 </div>
@@ -171,20 +167,16 @@ export function ScenarioStack() {
           {/* Card 2: Wave-Ripple Dragging + 50-Step Undo */}
           <article
             data-continuous-corner="true"
-            className="quiet-panel rounded-[16px] p-6 sm:p-8"
+            className="quiet-panel rounded-[14px] p-6 sm:p-8"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
-                <MoveHorizontal className="h-5 w-5" />
-              </div>
-              <span className="font-mono text-xs text-[var(--fg-muted)] tabular-nums">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h3 className="text-[20px] font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
+                {t.scenes.card2Title}
+              </h3>
+              <span className="font-mono text-xs text-[var(--fg-secondary)] tabular-nums">
                 {t.drag.history} {history.length}/50
               </span>
             </div>
-
-            <h3 className="mt-4 text-[20px] font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
-              {t.scenes.card2Title}
-            </h3>
             <p className="mt-2 max-w-[58ch] text-[15px] leading-[1.7] text-[var(--fg-secondary)]">
               {t.scenes.card2Body}
             </p>
@@ -227,7 +219,7 @@ export function ScenarioStack() {
                     }}
                     style={{ transform: ripplePx ? `translateX(${ripplePx}px)` : undefined }}
                     className={cn(
-                      "flex flex-col items-center gap-2 rounded-[14px] py-2 select-none cursor-grab active:cursor-grabbing",
+                      "flex flex-col items-center gap-2 rounded-[12px] py-2 select-none cursor-grab active:cursor-grabbing",
                       "transition-[transform,opacity] duration-[200ms] ease-[var(--ease-spring)]",
                       isDragged && "opacity-45 scale-95"
                     )}
@@ -236,13 +228,13 @@ export function ScenarioStack() {
                     <span className="max-w-full truncate text-xs text-[var(--fg-primary)]">
                       {locale === "zh" ? node.zh : node.en}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => moveItem(idx, idx - 1)}
                         disabled={idx === 0}
                         aria-label={`${t.drag.left} ${locale === "zh" ? node.zh : node.en}`}
-                        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)] disabled:opacity-30"
+                        className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)] disabled:opacity-30"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
@@ -251,7 +243,7 @@ export function ScenarioStack() {
                         onClick={() => moveItem(idx, idx + 1)}
                         disabled={idx === order.length - 1}
                         aria-label={`${t.drag.right} ${locale === "zh" ? node.zh : node.en}`}
-                        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)] disabled:opacity-30"
+                        className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)] disabled:opacity-30"
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
@@ -276,13 +268,9 @@ export function ScenarioStack() {
           {/* Card 3: Offline Storage & Zero Daemons */}
           <article
             data-continuous-corner="true"
-            className="quiet-panel rounded-[16px] p-6 sm:p-8"
+            className="quiet-panel rounded-[14px] p-6 sm:p-8"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
-              <HardDrive className="h-5 w-5" />
-            </div>
-
-            <h3 className="mt-4 text-[20px] font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
+            <h3 className="text-[20px] font-bold tracking-[-0.025em] text-[var(--fg-primary)]">
               {t.scenes.card3Title}
             </h3>
             <p className="mt-2 max-w-[58ch] text-[15px] leading-[1.7] text-[var(--fg-secondary)]">

@@ -18,10 +18,22 @@ struct HiddenApplicationsView: View {
 
     var body: some View {
         let hiddenCount = model.preferences.hiddenAppIDs.count
-        VStack(alignment: .leading, spacing: 11) {
-            Text(model.text("隐藏仅影响显示和搜索，原分组及位置会保留。"))
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+        let totalCount = model.apps.count + model.preferences.hiddenAppIDs.subtracting(model.apps.map(\.id)).count
+        let filteredCount = applications.count
+        let isFiltered = onlyHidden || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(model.text("隐藏仅影响显示和搜索，原分组及位置会保留。"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                if isFiltered {
+                    Text(model.text("显示 \(filteredCount) / 共 \(totalCount)"))
+                        .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
 
             HStack(alignment: .center, spacing: 8) {
                 HStack(alignment: .center, spacing: 6) {
@@ -207,9 +219,17 @@ struct BackupHistoryView: View {
             }
             .disabled(busy || model.importInProgress)
 
-            Text(model.text("保留最近 20 份自动备份；手动快照不参与清理。旧备份移至废纸篓。"))
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+            let autoCount = records.filter(\.automatic).count
+            HStack(alignment: .center, spacing: 8) {
+                Text(model.text("保留最近 20 份自动备份；手动快照不参与清理。旧备份移至废纸篓。"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Text(model.text("自动备份 \(autoCount) / 20"))
+                    .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
 
             if !status.isEmpty {
                 SettingsStatusPill(text: status, icon: "checkmark.circle.fill", tint: model.accentColor)
@@ -229,6 +249,22 @@ struct BackupHistoryView: View {
                 .overlay(alignment: .top) { SettingsDivider() }
             } else {
                 VStack(spacing: 0) {
+                    SettingsDivider()
+                    HStack(alignment: .center, spacing: 12) {
+                        Spacer().frame(width: 16)
+                        Text(model.text("日期与时间"))
+                        Spacer(minLength: 8)
+                        Text(model.text("类型"))
+                            .frame(minWidth: 64, alignment: .leading)
+                        Text(model.text("大小"))
+                            .frame(width: 58, alignment: .trailing)
+                        Text(model.text("操作项"))
+                            .frame(minWidth: 74, alignment: .trailing)
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 6)
                     SettingsDivider()
                     ScrollView {
                         LazyVStack(spacing: 0) {

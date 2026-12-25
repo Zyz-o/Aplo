@@ -259,7 +259,7 @@ struct LauncherView: View {
             HStack(alignment: .center, spacing: 6) {
                 if model.editing {
                     OrganizeToolbarStatus(model: model, status: model.dragStatus, clearBackdrop: clearBackdrop)
-                } else if !model.isSearching {
+                } else if !model.isSearching && !model.isSphereBrowsing {
                     let count = model.openFolder?.children.count ?? model.visibleApplicationCount
                     Text(model.text("\(count) 个应用")).monospacedDigit().lineLimit(1).padding(.leading, 4)
                 }
@@ -687,11 +687,10 @@ struct LauncherView: View {
                 .allowsHitTesting(false)
             }
             .shadow(
-                color: active ? model.accentColor.opacity(scheme == .dark ? 0.20 : 0.12) : .black.opacity(scheme == .dark ? 0.16 : 0.04),
-                radius: active ? AploVisual.focusShadowRadius : AploVisual.hoverShadowRadius,
-                y: active ? 2 : 1
+                color: .black.opacity(scheme == .dark ? 0.16 : 0.04),
+                radius: AploVisual.hoverShadowRadius,
+                y: 1
             )
-            .animation(reduceMotion || !model.preferences.animationsEnabled ? nil : .easeOut(duration: 0.16), value: active)
     }
 
     @ViewBuilder private func tile(_ item: LayoutItem, index: Int, interactive: Bool = true) -> some View {
@@ -740,12 +739,10 @@ struct LauncherView: View {
                     )
                     .shadow(color: .black.opacity(0.20), radius: 1.5, y: 1)
                     .padding(5)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
         }
-        .animation(reduceMotion || !model.preferences.animationsEnabled ? nil : .easeOut(duration: 0.10), value: model.commandModifierHeld)
         .overlay(alignment: .topTrailing) {
             if model.multiSelectionActive, model.selectedItemIDs.contains(item.id) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, model.accentColor)
@@ -782,7 +779,7 @@ struct LauncherView: View {
                                   : (clearBackdrop ? Color.white.opacity(0.38) : Color.primary.opacity(0.22)))
                             .frame(width: page == model.pageIndex ? 16 : 6, height: 6)
                             .animation(model.preferences.animationsEnabled && !reduceMotion
-                                       ? .spring(response: 0.28, dampingFraction: 0.8) : nil,
+                                       ? .easeOut(duration: 0.14) : nil,
                                        value: model.pageIndex)
                             .frame(width: 24, height: 24).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel(model.pageTitle(page))
@@ -881,12 +878,12 @@ private struct OrganizeToolbarStatus: View {
     let clearBackdrop: Bool
     var body: some View {
         let detail = model.usesFreePlacement
-            ? "拖动图标自由放置 · 整理菜单可返回网格"
-            : (status.hint ?? (model.openFolder == nil ? "拖到图标中心分组，边缘排序" : "拖放排序 · 右键可移出文件夹"))
-        HStack(alignment: .center, spacing: 6) {
-            Circle().fill(model.accentColor).frame(width: 6, height: 6)
-            Text(model.text("正在整理")).fontWeight(.semibold)
-            Text("·").foregroundStyle(clearBackdrop ? Color.white.opacity(0.55) : Color.secondary)
+            ? "拖动图标自由放置，可在整理菜单返回网格"
+            : (status.hint ?? (model.openFolder == nil ? "拖到图标中心分组，边缘排序" : "拖放排序，右键可移出文件夹"))
+        HStack(alignment: .center, spacing: 8) {
+            Text(model.text("正在整理"))
+                .fontWeight(.semibold)
+                .foregroundStyle(model.accentColor)
             Text(model.text(detail))
                 .foregroundStyle(clearBackdrop ? Color.white.opacity(0.85) : Color.secondary)
         }.lineLimit(1).padding(.leading, 6)
