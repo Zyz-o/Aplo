@@ -20,14 +20,14 @@ struct SphereProjectedNode: Sendable {
     var isFront: Bool = false
 }
 
-/// Pure, allocation-free 3D sphere projection and crosshair-locking engine.
+/// Pure, allocation-free 3D sphere projection and center-focus engine.
 /// Separated from AppKit layers so math and frame times can be unit-tested and benchmarked directly.
 struct SphereProjectionEngine: Sendable {
     static let goldenAngle: Double = .pi * (3.0 - sqrt(5.0))
     static let maxPitch: Double = 1.18
 
     /// Evenly distributes `count` nodes on the unit sphere with index 0 facing directly
-    /// toward the front crosshair `(0, 0, +1)` so priority items appear immediately.
+    /// toward the front center `(0, 0, +1)` so priority items appear immediately.
     static func fibonacciPoints(count: Int) -> [SphereNodePoint] {
         guard count > 0 else { return [] }
         if count == 1 { return [SphereNodePoint(x: 0, y: 0, z: 1)] }
@@ -35,13 +35,7 @@ struct SphereProjectionEngine: Sendable {
         result.reserveCapacity(count)
         let denom = Double(count)
         for i in 0..<count {
-            // Map index 0 straight to +Z front center, then spiral evenly toward -Z.
-            let z: Double
-            if i == 0 {
-                z = 1.0
-            } else {
-                z = 1.0 - 2.0 * (Double(i) + 0.35) / denom
-            }
+            let z: Double = (i == 0) ? 1.0 : (1.0 - 2.0 * (Double(i) + 0.85) / (denom + 0.85))
             let clampedZ = max(-1.0, min(1.0, z))
             let r = sqrt(max(0.0, 1.0 - clampedZ * clampedZ))
             let theta = goldenAngle * Double(i)
@@ -51,7 +45,7 @@ struct SphereProjectionEngine: Sendable {
     }
 
     /// Computes exact `(yaw, pitch)` angles that rotate `point` directly onto `(0, 0, +1)`
-    /// (dead-center inside the crosshair locator).
+    /// (dead-center of the front optical lens).
     static func targetAngles(for point: SphereNodePoint) -> (yaw: Double, pitch: Double) {
         let yaw = atan2(-point.x, point.z)
         let horizontal = hypot(point.x, point.z)
@@ -59,9 +53,9 @@ struct SphereProjectionEngine: Sendable {
         return (yaw, pitch)
     }
 
-    /// Projects all unit-sphere points into view coordinates, writing into a reused buffer
-    /// to avoid heap allocations during 120Hz spinning. Returns the index of the front-facing
-    /// node closest to the central crosshair `(cx, cy)`.
+    /// Projects all unit-sphere points into view coordinates with an optical lens magnification
+    /// curve so icons near the center swell naturally while edge icons taper cleanly.
+    /// Writes into a reused buffer to avoid heap allocations during 120Hz spinning.
     @discardableResult
     static func project(
         points: [SphereNodePoint],
@@ -80,7 +74,7 @@ struct SphereProjectionEngine: Sendable {
         let sinY = sin(yaw)
         let cosX = cos(pitch)
         let sinX = sin(pitch)
-        let fov = Double(radius) * 3.25
+        let fov = Double(radius) * 3.15
         let r = Double(radius)
 
         var bestIndex: Int?
@@ -101,17 +95,21 @@ struct SphereProjectionEngine: Sendable {
             let sx = center.x + CGFloat(x2 * r * persp)
             let sy = center.y + CGFloat(y2 * r * persp)
 
-            let depthNorm = (z2 + 1.0) * 0.5
-            let scale = CGFloat(0.56 + depthNorm * 0.48)
+            // Smooth optical lens magnification: tapers gracefully toward the rim,
+            // swells prominently across the front dome (up to ~1.30x at dead center).
+            let frontNorm = max(0.0, min(1.0, (z2 + 0.14) / 1.14))
+            let lensCurve = frontNorm * frontNorm * (3.0 - 2.0 * frontNorm) // smoothstep
+            let centerBoost = pow(max(0.0, z2), 3.0) * 0.24
+            let scale = CGFloat(0.48 + lensCurve * 0.58 + centerBoost)
+
             let isFront = z2 >= -0.02
-            // Smooth horizon fade-out across [-0.14, +0.08] eliminates cluttered back-hemisphere ghosts.
             let opacity: Float
             if z2 <= -0.14 {
                 opacity = 0
             } else if z2 < 0.08 {
-                opacity = Float((z2 + 0.14) / 0.22 * 0.38)
+                opacity = Float((z2 + 0.14) / 0.22 * 0.36)
             } else {
-                opacity = Float(0.38 + min(1.0, (z2 - 0.08) / 0.92) * 0.62)
+                opacity = Float(0.36 + min(1.0, (z2 - 0.08) / 0.92) * 0.64)
             }
 
             buffer[i] = SphereProjectedNode(
@@ -137,19 +135,19 @@ struct SphereProjectionEngine: Sendable {
     }
 }
 
-/// Lightweight SwiftUI wrapper hosting the GPU-composited AppKit 3D sphere canvas
-/// plus a quiet crosshair-locked HUD bar that only updates when the locked app changes.
+/// Lightweight SwiftUI wrapper hosting the GPU-composited AppKit crystal 3D sphere canvas
+/// plus a quiet focus HUD bar that only updates when the front-most focused app changes.
 struct LauncherSphereView: View {
     @ObservedObject var model: LauncherModel
     let launch: (InstalledApp) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lockedIndex: Int = 0
+    @State private var focusedIndex: Int = 0
     @State private var resetTrigger: Int = 0
 
     private var items: [LayoutItem] { model.containerItems }
-    private var lockedItem: LayoutItem? {
-        items.indices.contains(lockedIndex) ? items[lockedIndex] : items.first
+    private var focusedItem: LayoutItem? {
+        items.indices.contains(focusedIndex) ? items[focusedIndex] : items.first
     }
 
     var body: some View {
@@ -160,13 +158,14 @@ struct LauncherSphereView: View {
                 isDark: scheme == .dark,
                 reduceMotion: reduceMotion || !model.preferences.animationsEnabled,
                 showNames: model.preferences.showNames,
+                magnifyEnabled: model.preferences.magnificationEnabled,
                 sensitivity: model.preferences.gestureSensitivity,
                 nudgeToken: model.sphereNudgeGeneration,
                 nudgeDelta: model.sphereNudgeDelta,
                 resetToken: resetTrigger,
-                onLockedChanged: { idx in
-                    if lockedIndex != idx {
-                        lockedIndex = idx
+                onFocusedChanged: { idx in
+                    if focusedIndex != idx {
+                        focusedIndex = idx
                         model.select(idx)
                     }
                 },
@@ -176,8 +175,8 @@ struct LauncherSphereView: View {
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if let lockedItem {
-                crosshairHUD(for: lockedItem)
+            if let focusedItem {
+                focusHUD(for: focusedItem)
                     .padding(.bottom, 6)
             }
         }
@@ -192,20 +191,15 @@ struct LauncherSphereView: View {
         }
     }
 
-    private func crosshairHUD(for item: LayoutItem) -> some View {
+    private func focusHUD(for item: LayoutItem) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return HStack(spacing: 12) {
-            HStack(spacing: 7) {
-                Image(systemName: "scope")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(model.accentColor)
-                Text(model.name(for: item))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-            }
+            Text(model.name(for: item))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
 
-            Text("\(min(items.count, lockedIndex + 1)) / \(items.count)")
+            Text("\(min(items.count, focusedIndex + 1)) / \(items.count)")
                 .font(.system(size: 11.5, weight: .medium, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -243,7 +237,7 @@ struct LauncherSphereView: View {
         .padding(.vertical, 7)
         .background(
             scheme == .dark
-                ? Color(red: 0.10, green: 0.11, blue: 0.13).opacity(0.86)
+                ? Color(red: 0.10, green: 0.11, blue: 0.13).opacity(0.84)
                 : Color.white.opacity(0.88),
             in: shape
         )
@@ -253,7 +247,7 @@ struct LauncherSphereView: View {
                 lineWidth: 1
             )
         )
-        .shadow(color: .black.opacity(scheme == .dark ? 0.34 : 0.09), radius: 10, y: 4)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.32 : 0.09), radius: 10, y: 4)
     }
 }
 
@@ -263,35 +257,38 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
     let isDark: Bool
     let reduceMotion: Bool
     let showNames: Bool
+    let magnifyEnabled: Bool
     let sensitivity: Double
     let nudgeToken: Int
     let nudgeDelta: CGPoint
     let resetToken: Int
-    let onLockedChanged: (Int) -> Void
+    let onFocusedChanged: (Int) -> Void
     let onActivate: (LayoutItem) -> Void
 
     func makeNSView(context: Context) -> LauncherSphereNSView {
         let view = LauncherSphereNSView(model: model)
-        view.onLockedChanged = onLockedChanged
+        view.onFocusedChanged = onFocusedChanged
         view.onActivate = onActivate
         view.configure(
             items: items,
             isDark: isDark,
             reduceMotion: reduceMotion,
             showNames: showNames,
+            magnifyEnabled: magnifyEnabled,
             sensitivity: sensitivity
         )
         return view
     }
 
     func updateNSView(_ view: LauncherSphereNSView, context: Context) {
-        view.onLockedChanged = onLockedChanged
+        view.onFocusedChanged = onFocusedChanged
         view.onActivate = onActivate
         view.configure(
             items: items,
             isDark: isDark,
             reduceMotion: reduceMotion,
             showNames: showNames,
+            magnifyEnabled: magnifyEnabled,
             sensitivity: sensitivity
         )
         if context.coordinator.lastNudgeToken != nudgeToken {
@@ -312,8 +309,8 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
     }
 }
 
-/// Native GPU-composited `NSView` rendering the 3D rotating sphere, geodesic grid,
-/// precision crosshair locator (`十字定位`), and Retina icon layers at up to 120Hz.
+/// Native GPU-composited `NSView` rendering a pure, line-free translucent crystal 3D sphere
+/// with optical center-lens magnification and smooth pointer-proximity icon enlargement at 120Hz.
 @MainActor
 final class LauncherSphereNSView: NSView {
     private final class NodeSlot {
@@ -326,7 +323,7 @@ final class LauncherSphereNSView: NSView {
     }
 
     private unowned let model: LauncherModel
-    var onLockedChanged: ((Int) -> Void)?
+    var onFocusedChanged: ((Int) -> Void)?
     var onActivate: ((LayoutItem) -> Void)?
 
     private var items: [LayoutItem] = []
@@ -335,14 +332,9 @@ final class LauncherSphereNSView: NSView {
     private var projected: ContiguousArray<SphereProjectedNode> = []
     private var slots: [NodeSlot] = []
 
-    // CoreAnimation layer hierarchy (all GPU composited).
+    // Minimalist GPU-composited layer hierarchy (pure translucent crystal dome + nodes, zero lines).
     private let sphereBackdropLayer = CALayer()
-    private let backWireframeLayer = CAShapeLayer()
-    private let frontWireframeLayer = CAShapeLayer()
     private let nodesContainerLayer = CALayer()
-    private let crosshairOverlayLayer = CALayer()
-    private let reticleLayer = CAShapeLayer()
-    private let reticleTicksLayer = CAShapeLayer()
 
     // Rotation & inertial physics state.
     private(set) var yaw: Double = 0
@@ -353,23 +345,23 @@ final class LauncherSphereNSView: NSView {
     private var targetPitch: Double?
     private var lastTickTime: CFTimeInterval = 0
 
-    // Interaction state.
+    // Interaction & pointer magnification state.
     private var isDragging = false
-    private var dragStartPoint: NSPoint = .zero
     private var lastDragPoint: NSPoint = .zero
     private var dragMovedDistance: CGFloat = 0
+    private var pointerLocation: NSPoint?
     private var hoveredIndex: Int?
     private(set) var lockedIndex: Int?
-    private var lastReportedLock: Int?
+    private var lastReportedFocus: Int?
 
     // Visual config.
     private var isDark = true
     private var reduceMotion = false
     private var showNames = true
+    private var magnifyEnabled = true
     private var sensitivity: Double = 1.6
     private var cachedBackdropSize: CGSize = .zero
     private var cachedBackdropDark: Bool?
-    private var cachedAccentCG: CGColor = NSColor.systemTeal.cgColor
     private var trackingArea: NSTrackingArea?
 
     // Display-synced animation timer (CADisplayLink on macOS 14+, Timer fallback on macOS 13).
@@ -395,36 +387,10 @@ final class LauncherSphereNSView: NSView {
         root.masksToBounds = true
 
         sphereBackdropLayer.zPosition = 0
-        backWireframeLayer.fillColor = nil
-        backWireframeLayer.lineWidth = 0.75
-        backWireframeLayer.zPosition = 5
-
-        frontWireframeLayer.fillColor = nil
-        frontWireframeLayer.lineWidth = 0.95
-        frontWireframeLayer.zPosition = 12
-
         nodesContainerLayer.zPosition = 50
 
-        // Calibrated crosshair axes sit cleanly on the optical glass plane just behind front icons,
-        // while the accent lock-on crosshair brackets frame the focused icon above everything.
-        crosshairOverlayLayer.zPosition = 28
-
-        reticleLayer.fillColor = nil
-        reticleLayer.lineWidth = 1.15
-        reticleLayer.lineDashPattern = [4, 4]
-        reticleLayer.zPosition = 130
-
-        reticleTicksLayer.fillColor = nil
-        reticleTicksLayer.lineWidth = 1.5
-        reticleTicksLayer.zPosition = 132
-
         root.addSublayer(sphereBackdropLayer)
-        root.addSublayer(backWireframeLayer)
-        root.addSublayer(frontWireframeLayer)
-        root.addSublayer(crosshairOverlayLayer)
         root.addSublayer(nodesContainerLayer)
-        root.addSublayer(reticleLayer)
-        root.addSublayer(reticleTicksLayer)
     }
 
     func configure(
@@ -432,14 +398,15 @@ final class LauncherSphereNSView: NSView {
         isDark: Bool,
         reduceMotion: Bool,
         showNames: Bool,
+        magnifyEnabled: Bool = true,
         sensitivity: Double
     ) {
-        let appearanceChanged = self.isDark != isDark || self.showNames != showNames
+        let appearanceChanged = self.isDark != isDark || self.showNames != showNames || self.magnifyEnabled != magnifyEnabled
         self.isDark = isDark
         self.reduceMotion = reduceMotion
         self.showNames = showNames
+        self.magnifyEnabled = magnifyEnabled
         self.sensitivity = sensitivity
-        self.cachedAccentCG = resolvedAccentCGColor(dark: isDark)
 
         let newIDs = newItems.map(\.id)
         let listChanged = newIDs != itemIDs
@@ -459,15 +426,6 @@ final class LauncherSphereNSView: NSView {
             updateNodeLabelAppearance()
             renderFrame()
         }
-    }
-
-    private func resolvedAccentCGColor(dark: Bool) -> CGColor {
-        let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        var result: CGColor = NSColor.systemTeal.cgColor
-        appearance?.performAsCurrentDrawingAppearance {
-            result = NSColor(model.accentColor).cgColor
-        }
-        return result
     }
 
     private func rebuildNodeSlots() {
@@ -491,12 +449,15 @@ final class LauncherSphereNSView: NSView {
             slot.itemID = item.id
             slot.container.bounds = CGRect(x: 0, y: 0, width: boxWidth, height: boxHeight)
 
-            // Icon sits dead-center inside container so (p.sx, p.sy) aligns identically with the crosshair reticle.
             slot.iconLayer.bounds = CGRect(x: 0, y: 0, width: iconSide, height: iconSide)
             slot.iconLayer.position = CGPoint(x: boxWidth * 0.5, y: boxHeight * 0.5)
             slot.iconLayer.contentsGravity = .resizeAspect
             slot.iconLayer.contentsScale = scale
             slot.iconLayer.isGeometryFlipped = false
+            slot.iconLayer.shadowColor = NSColor.black.cgColor
+            slot.iconLayer.shadowOffset = CGSize(width: 0, height: -2)
+            slot.iconLayer.shadowRadius = 4
+            slot.iconLayer.shadowOpacity = 0
 
             let title = model.name(for: item)
             let measured = (title as NSString).size(withAttributes: [.font: labelFont]).width
@@ -530,9 +491,9 @@ final class LauncherSphereNSView: NSView {
     }
 
     private func iconDisplaySize() -> CGFloat {
-        let base = model.preferences.iconPoints(fullscreen: model.isFullscreen) * 0.68
-        let densityFactor: CGFloat = items.count > 72 ? 0.86 : (items.count > 36 ? 0.92 : 1.0)
-        return min(56, max(34, (base * densityFactor).rounded()))
+        let base = model.preferences.iconPoints(fullscreen: model.isFullscreen) * 0.72
+        let densityFactor: CGFloat = items.count > 72 ? 0.88 : (items.count > 36 ? 0.94 : 1.0)
+        return min(62, max(38, (base * densityFactor).rounded()))
     }
 
     private func assignIcon(to slot: NodeSlot, for item: LayoutItem, scale: CGFloat) {
@@ -581,15 +542,14 @@ final class LauncherSphereNSView: NSView {
         ) else { return nil }
 
         ctx.scaleBy(x: scale, y: scale)
-        // Flip for AppKit-like top-left drawing inside the folder preview.
         let rect = CGRect(x: 1, y: 1, width: side - 2, height: side - 2)
         let path = CGPath(roundedRect: rect, cornerWidth: side * 0.22, cornerHeight: side * 0.22, transform: nil)
         ctx.addPath(path)
-        ctx.setFillColor(isDark ? CGColor(gray: 0.24, alpha: 0.85) : CGColor(gray: 0.90, alpha: 0.92))
+        ctx.setFillColor(isDark ? CGColor(gray: 0.24, alpha: 0.78) : CGColor(gray: 0.90, alpha: 0.88))
         ctx.fillPath()
 
         ctx.addPath(path)
-        ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.26) : CGColor(gray: 0, alpha: 0.16))
+        ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.24) : CGColor(gray: 0, alpha: 0.14))
         ctx.setLineWidth(1)
         ctx.strokePath()
 
@@ -616,7 +576,7 @@ final class LauncherSphereNSView: NSView {
     private func updateNodeLabelAppearance() {
         let fg = isDark ? NSColor(white: 0.96, alpha: 1).cgColor : NSColor(white: 0.08, alpha: 1).cgColor
         let bg = isDark
-            ? CGColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 0.78)
+            ? CGColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 0.72)
             : CGColor(red: 0.98, green: 0.99, blue: 1.0, alpha: 0.82)
         for slot in slots {
             slot.labelLayer.foregroundColor = fg
@@ -626,19 +586,14 @@ final class LauncherSphereNSView: NSView {
         }
     }
 
-    // MARK: - Layout & Static Backdrop Caching
+    // MARK: - Layout & Translucent Optical Crystal Orb Backdrop
 
     override func layout() {
         super.layout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         sphereBackdropLayer.frame = bounds
-        backWireframeLayer.frame = bounds
-        frontWireframeLayer.frame = bounds
         nodesContainerLayer.frame = bounds
-        crosshairOverlayLayer.frame = bounds
-        reticleLayer.frame = bounds
-        reticleTicksLayer.frame = bounds
         CATransaction.commit()
 
         updateBackdropIfNeeded()
@@ -672,13 +627,14 @@ final class LauncherSphereNSView: NSView {
     private func sphereGeometry() -> (center: CGPoint, radius: CGFloat) {
         let w = bounds.width
         let h = bounds.height
-        let center = CGPoint(x: w * 0.5, y: h * 0.45)
-        let radius = max(84, min(w * 0.37, h * 0.385))
+        let center = CGPoint(x: w * 0.5, y: h * 0.455)
+        let radius = max(88, min(w * 0.39, h * 0.405))
         return (center, radius)
     }
 
-    /// Re-renders the static sphere dome + machined meridian cradle + fixed precision
-    /// crosshair (`十字定位`) ONLY on resize or dark/light mode change -> 0.00ms during rotation.
+    /// Re-renders the pure, line-free translucent optical glass sphere ONLY on resize or theme change.
+    /// Uses `startRadius: 0` and `[.drawsBeforeStartLocation, .drawsAfterEndLocation]` so the
+    /// highlight origin is seamless with zero dark hole artifacts.
     private func updateBackdropIfNeeded() {
         let size = bounds.size
         guard size.width > 10, size.height > 10 else { return }
@@ -687,14 +643,11 @@ final class LauncherSphereNSView: NSView {
         cachedBackdropDark = isDark
 
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
-        sphereBackdropLayer.contents = drawStaticSphereBackdrop(size: size, scale: scale)
+        sphereBackdropLayer.contents = drawCrystalGlassOrb(size: size, scale: scale)
         sphereBackdropLayer.contentsScale = scale
-
-        crosshairOverlayLayer.contents = drawStaticCrosshairOverlay(size: size, scale: scale)
-        crosshairOverlayLayer.contentsScale = scale
     }
 
-    private func drawStaticSphereBackdrop(size: CGSize, scale: CGFloat) -> CGImage? {
+    private func drawCrystalGlassOrb(size: CGSize, scale: CGFloat) -> CGImage? {
         let pxW = Int((size.width * scale).rounded())
         let pxH = Int((size.height * scale).rounded())
         guard pxW > 0, pxH > 0, let ctx = CGContext(
@@ -714,171 +667,148 @@ final class LauncherSphereNSView: NSView {
         let (center, radius) = sphereGeometry()
         let colorSpace = CGColorSpaceCreateDeviceRGB()
 
-        // 1. Soft offset ambient floor shadow
+        // 1. Feather-soft contact shadow beneath the crystal sphere
         ctx.saveGState()
-        let shadowX = center.x + radius * 0.06
-        let shadowY = center.y + radius * 1.09
-        ctx.translateBy(x: shadowX, y: shadowY)
-        ctx.scaleBy(x: 1, y: 0.16)
+        let shadowY = center.y + radius * 1.07
+        ctx.translateBy(x: center.x, y: shadowY)
+        ctx.scaleBy(x: 1, y: 0.14)
         let shadowColors: [CGColor] = isDark
-            ? [CGColor(gray: 0, alpha: 0.62), CGColor(gray: 0, alpha: 0.18), CGColor(gray: 0, alpha: 0)]
-            : [CGColor(gray: 0.05, alpha: 0.16), CGColor(gray: 0.05, alpha: 0.04), CGColor(gray: 0.05, alpha: 0)]
+            ? [CGColor(gray: 0, alpha: 0.46), CGColor(gray: 0, alpha: 0.14), CGColor(gray: 0, alpha: 0)]
+            : [CGColor(gray: 0.05, alpha: 0.14), CGColor(gray: 0.05, alpha: 0.04), CGColor(gray: 0.05, alpha: 0)]
         if let shadowGrad = CGGradient(colorsSpace: colorSpace, colors: shadowColors as CFArray, locations: [0, 0.55, 1]) {
-            ctx.drawRadialGradient(shadowGrad, startCenter: .zero, startRadius: radius * 0.05, endCenter: .zero, endRadius: radius * 0.86, options: [])
+            ctx.drawRadialGradient(
+                shadowGrad,
+                startCenter: .zero,
+                startRadius: 0,
+                endCenter: .zero,
+                endRadius: radius * 0.82,
+                options: [.drawsBeforeStartLocation]
+            )
         }
         ctx.restoreGState()
 
-        // 2. Machined titanium half-meridian desk cradle with degree ticks
+        // 2. Translucent Optical Fresnel Glass Body (clear & airy center, luminous glass rim)
+        let orbRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        let spherePath = CGPath(ellipseIn: orbRect, transform: nil)
+
         ctx.saveGState()
-        ctx.translateBy(x: center.x, y: center.y)
-        ctx.rotate(by: 14.0 * .pi / 180.0)
-
-        let cradleR = radius * 1.095
-        ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.08) : CGColor(gray: 0.05, alpha: 0.08))
-        ctx.setLineWidth(1)
-        ctx.addArc(center: .zero, radius: cradleR, startAngle: 0, endAngle: .pi * 2, clockwise: false)
-        ctx.strokePath()
-
-        ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.24) : CGColor(gray: 0.05, alpha: 0.24))
-        ctx.setLineWidth(1.4)
-        ctx.addArc(center: .zero, radius: cradleR, startAngle: -.pi * 0.5, endAngle: .pi * 0.5, clockwise: false)
-        ctx.strokePath()
-
-        for deg in stride(from: -75, through: 75, by: 15) {
-            let rad = CGFloat(deg) * .pi / 180.0
-            let major = deg % 30 == 0
-            let rIn = radius * (major ? 1.064 : 1.078)
-            ctx.move(to: CGPoint(x: cos(rad) * rIn, y: sin(rad) * rIn))
-            ctx.addLine(to: CGPoint(x: cos(rad) * cradleR, y: sin(rad) * cradleR))
-            ctx.setStrokeColor(isDark
-                ? CGColor(gray: 1, alpha: major ? 0.34 : 0.14)
-                : CGColor(gray: 0.05, alpha: major ? 0.34 : 0.14))
-            ctx.setLineWidth(major ? 1.15 : 0.75)
-            ctx.strokePath()
-        }
-
-        // North/south axial pins
-        for dir: CGFloat in [-1, 1] {
-            ctx.move(to: CGPoint(x: 0, y: dir * radius))
-            ctx.addLine(to: CGPoint(x: 0, y: dir * (radius * 1.115)))
-            ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.38) : CGColor(gray: 0.05, alpha: 0.38))
-            ctx.setLineWidth(1.4)
-            ctx.strokePath()
-
-            ctx.setFillColor(isDark ? CGColor(gray: 0.94, alpha: 0.86) : CGColor(gray: 0.10, alpha: 0.72))
-            ctx.fillEllipse(in: CGRect(x: -2.2, y: dir * cradleR - 2.2, width: 4.4, height: 4.4))
-        }
-        ctx.restoreGState()
-
-        // 3. Softened Brushed Graphite-Slate Sphere Core ("颜色不要太深": luminous, not pitch black)
-        ctx.saveGState()
-        let spherePath = CGPath(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2), transform: nil)
         ctx.addPath(spherePath)
         ctx.clip()
 
-        let lightOrigin = CGPoint(x: center.x - radius * 0.34, y: center.y - radius * 0.36)
-        let domeColors: [CGColor] = isDark
+        // Layer A: Airy transparent Fresnel glass body (extra-transparent core, luminous crystal rim)
+        let bodyColors: [CGColor] = isDark
             ? [
-                CGColor(red: 0.39, green: 0.43, blue: 0.50, alpha: 0.74),
-                CGColor(red: 0.22, green: 0.245, blue: 0.295, alpha: 0.80),
-                CGColor(red: 0.125, green: 0.14, blue: 0.175, alpha: 0.84),
-                CGColor(red: 0.175, green: 0.195, blue: 0.24, alpha: 0.82),
-                CGColor(red: 0.94, green: 0.96, blue: 1.0, alpha: 0.26)
+                CGColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.045),
+                CGColor(red: 0.58, green: 0.65, blue: 0.78, alpha: 0.075),
+                CGColor(red: 0.46, green: 0.53, blue: 0.66, alpha: 0.135),
+                CGColor(red: 0.78, green: 0.86, blue: 0.98, alpha: 0.24),
+                CGColor(red: 0.96, green: 0.98, blue: 1.00, alpha: 0.34)
             ]
             : [
-                CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.92),
-                CGColor(red: 0.92, green: 0.935, blue: 0.96, alpha: 0.86),
-                CGColor(red: 0.82, green: 0.845, blue: 0.89, alpha: 0.86),
-                CGColor(red: 0.88, green: 0.90, blue: 0.935, alpha: 0.84),
-                CGColor(red: 0.10, green: 0.12, blue: 0.16, alpha: 0.16)
+                CGColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.16),
+                CGColor(red: 0.92, green: 0.94, blue: 0.98, alpha: 0.16),
+                CGColor(red: 0.80, green: 0.84, blue: 0.91, alpha: 0.22),
+                CGColor(red: 0.66, green: 0.72, blue: 0.82, alpha: 0.28),
+                CGColor(red: 0.98, green: 0.99, blue: 1.00, alpha: 0.46)
             ]
-        if let grad = CGGradient(colorsSpace: colorSpace, colors: domeColors as CFArray, locations: [0, 0.30, 0.74, 0.94, 1.0]) {
-            ctx.drawRadialGradient(grad, startCenter: lightOrigin, startRadius: radius * 0.04, endCenter: center, endRadius: radius * 1.01, options: [.drawsAfterEndLocation])
+        if let bodyGrad = CGGradient(colorsSpace: colorSpace, colors: bodyColors as CFArray, locations: [0.0, 0.48, 0.78, 0.94, 1.0]) {
+            ctx.drawRadialGradient(
+                bodyGrad,
+                startCenter: center,
+                startRadius: 0,
+                endCenter: center,
+                endRadius: radius,
+                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+            )
+        }
+
+        // Layer B: Soft overhead skylight specular glow (seamless startRadius = 0, zero hole!)
+        let specOrigin = CGPoint(x: center.x - radius * 0.32, y: center.y - radius * 0.38)
+        let specColors: [CGColor] = isDark
+            ? [
+                CGColor(red: 0.96, green: 0.98, blue: 1.00, alpha: 0.16),
+                CGColor(red: 0.86, green: 0.91, blue: 0.98, alpha: 0.065),
+                CGColor(red: 0.86, green: 0.91, blue: 0.98, alpha: 0.00)
+            ]
+            : [
+                CGColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.62),
+                CGColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.18),
+                CGColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.00)
+            ]
+        if let specGrad = CGGradient(colorsSpace: colorSpace, colors: specColors as CFArray, locations: [0.0, 0.45, 1.0]) {
+            ctx.drawRadialGradient(
+                specGrad,
+                startCenter: specOrigin,
+                startRadius: 0,
+                endCenter: specOrigin,
+                endRadius: radius * 0.88,
+                options: [.drawsBeforeStartLocation]
+            )
+        }
+
+        // Layer C: Gentle lower-right internal caustic bounce for crystal depth
+        let causticOrigin = CGPoint(x: center.x + radius * 0.28, y: center.y + radius * 0.46)
+        let causticColors: [CGColor] = isDark
+            ? [
+                CGColor(red: 0.72, green: 0.82, blue: 0.96, alpha: 0.11),
+                CGColor(red: 0.72, green: 0.82, blue: 0.96, alpha: 0.00)
+            ]
+            : [
+                CGColor(red: 0.85, green: 0.90, blue: 0.98, alpha: 0.24),
+                CGColor(red: 0.85, green: 0.90, blue: 0.98, alpha: 0.00)
+            ]
+        if let causticGrad = CGGradient(colorsSpace: colorSpace, colors: causticColors as CFArray, locations: [0.0, 1.0]) {
+            ctx.drawRadialGradient(
+                causticGrad,
+                startCenter: causticOrigin,
+                startRadius: 0,
+                endCenter: causticOrigin,
+                endRadius: radius * 0.62,
+                options: [.drawsBeforeStartLocation]
+            )
         }
         ctx.restoreGState()
 
-        // 4. Directional specular rim stroke
+        // 3. Whisper-thin optical rim highlight (gives crisp crystal contour without heavy lines)
         ctx.saveGState()
-        ctx.addPath(spherePath)
-        ctx.setLineWidth(1.35)
-        ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.30) : CGColor(gray: 0.08, alpha: 0.22))
-        ctx.strokePath()
+        let rimPath = CGPath(ellipseIn: orbRect.insetBy(dx: 0.5, dy: 0.5), transform: nil)
+        ctx.addPath(rimPath)
+        ctx.setLineWidth(1.0)
+        ctx.replacePathWithStrokedPath()
+        ctx.clip()
+        let rimColors: [CGColor] = isDark
+            ? [
+                CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.34),
+                CGColor(red: 0.82, green: 0.88, blue: 0.98, alpha: 0.14),
+                CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.06),
+                CGColor(red: 0.86, green: 0.92, blue: 1.0, alpha: 0.18)
+            ]
+            : [
+                CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.90),
+                CGColor(red: 0.55, green: 0.62, blue: 0.74, alpha: 0.22),
+                CGColor(red: 0.40, green: 0.46, blue: 0.58, alpha: 0.14),
+                CGColor(red: 0.85, green: 0.90, blue: 0.96, alpha: 0.45)
+            ]
+        if let rimGrad = CGGradient(colorsSpace: colorSpace, colors: rimColors as CFArray, locations: [0.0, 0.36, 0.70, 1.0]) {
+            ctx.drawLinearGradient(
+                rimGrad,
+                start: CGPoint(x: center.x - radius, y: center.y - radius),
+                end: CGPoint(x: center.x + radius, y: center.y + radius),
+                options: []
+            )
+        }
         ctx.restoreGState()
 
         return ctx.makeImage()
     }
 
-    /// Draws the fixed central optical precision crosshair (`十字定位`) above the icons
-    /// with low-opacity calibrated axes and an open center reticle aperture.
-    private func drawStaticCrosshairOverlay(size: CGSize, scale: CGFloat) -> CGImage? {
-        let pxW = Int((size.width * scale).rounded())
-        let pxH = Int((size.height * scale).rounded())
-        guard pxW > 0, pxH > 0, let ctx = CGContext(
-            data: nil,
-            width: pxW,
-            height: pxH,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-
-        ctx.translateBy(x: 0, y: CGFloat(pxH))
-        ctx.scaleBy(x: scale, y: -scale)
-
-        let (center, radius) = sphereGeometry()
-        let gap: CGFloat = 16
-        let extent: CGFloat = radius * 0.95
-
-        // Calibrated horizontal & vertical hairlines
-        ctx.setStrokeColor(isDark ? CGColor(gray: 0.96, alpha: 0.17) : CGColor(gray: 0.08, alpha: 0.17))
-        ctx.setLineWidth(1.0)
-        ctx.move(to: CGPoint(x: center.x - extent, y: center.y))
-        ctx.addLine(to: CGPoint(x: center.x - gap, y: center.y))
-        ctx.move(to: CGPoint(x: center.x + gap, y: center.y))
-        ctx.addLine(to: CGPoint(x: center.x + extent, y: center.y))
-        ctx.move(to: CGPoint(x: center.x, y: center.y - extent))
-        ctx.addLine(to: CGPoint(x: center.x, y: center.y - gap))
-        ctx.move(to: CGPoint(x: center.x, y: center.y + gap))
-        ctx.addLine(to: CGPoint(x: center.x, y: center.y + extent))
-        ctx.strokePath()
-
-        // Minor calibration ticks along the axes (35% and 70% of radius)
-        ctx.setStrokeColor(isDark ? CGColor(gray: 0.96, alpha: 0.24) : CGColor(gray: 0.08, alpha: 0.22))
-        for frac: CGFloat in [0.35, 0.70] {
-            let d = radius * frac
-            let t: CGFloat = 3.5
-            for sign: CGFloat in [-1, 1] {
-                ctx.move(to: CGPoint(x: center.x + sign * d, y: center.y - t))
-                ctx.addLine(to: CGPoint(x: center.x + sign * d, y: center.y + t))
-                ctx.move(to: CGPoint(x: center.x - t, y: center.y + sign * d))
-                ctx.addLine(to: CGPoint(x: center.x + t, y: center.y + sign * d))
-            }
-        }
-        ctx.strokePath()
-
-        // Central open reticle ring + 4 cardinal crosshair notches
-        ctx.setStrokeColor(isDark ? CGColor(gray: 0.97, alpha: 0.38) : CGColor(gray: 0.08, alpha: 0.34))
-        ctx.setLineWidth(1.15)
-        ctx.addArc(center: center, radius: 11, startAngle: 0, endAngle: .pi * 2, clockwise: false)
-        ctx.strokePath()
-
-        for (dx, dy): (CGFloat, CGFloat) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-            ctx.move(to: CGPoint(x: center.x + dx * 7, y: center.y + dy * 7))
-            ctx.addLine(to: CGPoint(x: center.x + dx * 15, y: center.y + dy * 15))
-        }
-        ctx.strokePath()
-
-        return ctx.makeImage()
-    }
-
-    // MARK: - Per-Frame GPU Render & Geodesic Wireframe
+    // MARK: - Per-Frame GPU Render with Lens + Pointer Magnification
 
     func renderFrame() {
         guard bounds.width > 10, bounds.height > 10 else { return }
         let (center, radius) = sphereGeometry()
 
-        let newLock = SphereProjectionEngine.project(
+        let newFocus = SphereProjectionEngine.project(
             points: unitPoints,
             yaw: yaw,
             pitch: pitch,
@@ -886,15 +816,16 @@ final class LauncherSphereNSView: NSView {
             radius: radius,
             into: &projected
         )
-        lockedIndex = newLock
+        lockedIndex = newFocus
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
 
-        updateWireframePaths(center: center, radius: radius)
+        let activeIdx = hoveredIndex ?? lockedIndex
+        let labelThreshold: Double = items.count > 48 ? 0.76 : 0.60
+        let hoverRadius: CGFloat = iconDisplaySize() * 2.15
+        let usePointerMagnify = magnifyEnabled && !reduceMotion && !isDragging
 
-        let focusIdx = hoveredIndex ?? lockedIndex
-        let labelThreshold: Double = items.count > 48 ? 0.78 : 0.62
         for i in slots.indices where i < projected.count {
             let p = projected[i]
             let slot = slots[i]
@@ -904,110 +835,58 @@ final class LauncherSphereNSView: NSView {
             }
             if slot.container.isHidden { slot.container.isHidden = false }
 
-            let isFocused = (i == focusIdx) && p.z > 0.15
-            let scale = isFocused ? p.scale * 1.12 : p.scale
+            let isHovered = (i == hoveredIndex) && p.isFront
+            let isCenterFocus = (i == lockedIndex) && p.z > 0.25
 
+            // Smooth pointer-proximity magnification (Dock-like optical swell) + center focus lift.
+            var magnifyBoost: CGFloat = 1.0
+            if usePointerMagnify, let ptr = pointerLocation, p.isFront {
+                let dist = hypot(ptr.x - p.sx, ptr.y - p.sy)
+                if dist < hoverRadius {
+                    let norm = 1.0 - dist / hoverRadius
+                    let smooth = norm * norm * (3.0 - 2.0 * norm)
+                    magnifyBoost += 0.34 * smooth
+                }
+            }
+            if isHovered {
+                magnifyBoost = max(magnifyBoost, 1.32)
+            } else if isCenterFocus && hoveredIndex == nil {
+                magnifyBoost *= 1.12
+            }
+
+            let finalScale = p.scale * magnifyBoost
             slot.container.position = CGPoint(x: p.sx, y: p.sy)
-            slot.container.transform = CATransform3DMakeScale(scale, scale, 1)
-            slot.container.opacity = p.opacity
-            slot.container.zPosition = CGFloat(p.isFront ? 50.0 + p.z * 50.0 : (p.z + 1.0) * 18.0)
+            slot.container.transform = CATransform3DMakeScale(finalScale, finalScale, 1)
+            slot.container.opacity = isHovered ? 1.0 : p.opacity
+            slot.container.zPosition = isHovered
+                ? 220
+                : (isCenterFocus && hoveredIndex == nil
+                    ? 170
+                    : CGFloat(p.isFront ? 50.0 + p.z * 50.0 + Double(magnifyBoost - 1.0) * 40.0 : (p.z + 1.0) * 18.0))
+
+            // Crisp floating shadow only on enlarged / hovered / center-focused icon.
+            let elevated = isHovered || (isCenterFocus && hoveredIndex == nil)
+            slot.iconLayer.shadowOpacity = elevated ? (isDark ? 0.45 : 0.24) : 0
+            slot.iconLayer.shadowRadius = isHovered ? 9 : 6
 
             if showNames {
-                let showLabel = p.z > labelThreshold || isFocused
+                let isActive = (i == activeIdx) && p.z > 0.12
+                let showLabel = p.z > labelThreshold || isActive
                 let labelAlpha: Float = showLabel
-                    ? (isFocused ? 1.0 : Float(min(1.0, (p.z - labelThreshold) / max(0.08, 1.0 - labelThreshold) * 1.35)))
+                    ? (isActive ? 1.0 : Float(min(1.0, (p.z - labelThreshold) / max(0.08, 1.0 - labelThreshold) * 1.35)))
                     : 0
                 slot.labelLayer.opacity = labelAlpha
                 slot.labelBgLayer.opacity = labelAlpha
             }
         }
 
-        updateTargetReticle(focusIndex: focusIdx)
-
         CATransaction.commit()
 
-        if let newLock, newLock != lastReportedLock {
-            lastReportedLock = newLock
-            onLockedChanged?(newLock)
+        let reported = hoveredIndex ?? newFocus
+        if let reported, reported != lastReportedFocus {
+            lastReportedFocus = reported
+            onFocusedChanged?(reported)
         }
-    }
-
-    private func updateWireframePaths(center: CGPoint, radius: CGFloat) {
-        let frontPath = CGMutablePath()
-        let backPath = CGMutablePath()
-
-        let cosY = cos(yaw), sinY = sin(yaw)
-        let cosX = cos(pitch), sinX = sin(pitch)
-        let fov = Double(radius) * 3.25
-        let r = Double(radius)
-
-        @inline(__always)
-        func proj(_ x0: Double, _ y0: Double, _ z0: Double) -> (CGPoint, Double) {
-            let x1 = x0 * cosY + z0 * sinY
-            let z1 = -x0 * sinY + z0 * cosY
-            let y2 = y0 * cosX - z1 * sinX
-            let z2 = y0 * sinX + z1 * cosX
-            let persp = fov / max(1.0, fov - z2 * r)
-            return (CGPoint(x: center.x + CGFloat(x1 * r * persp), y: center.y + CGFloat(y2 * r * persp)), z2)
-        }
-
-        // 5 latitude parallels (24 segments each -> fast, smooth curves)
-        for lat in [-60.0, -30.0, 0.0, 30.0, 60.0] {
-            let rad = lat * .pi / 180.0
-            let y0 = -sin(rad)
-            let rLat = cos(rad)
-            var prev = proj(rLat, y0, 0)
-            for s in 1...28 {
-                let lon = Double(s) / 28.0 * .pi * 2.0
-                let cur = proj(cos(lon) * rLat, y0, sin(lon) * rLat)
-                let target = (prev.1 + cur.1) >= 0 ? frontPath : backPath
-                target.move(to: prev.0)
-                target.addLine(to: cur.0)
-                prev = cur
-            }
-        }
-
-        // 8 longitude meridians (20 segments each)
-        for m in 0..<8 {
-            let lon = Double(m) * (.pi / 4.0)
-            let cosL = cos(lon), sinL = sin(lon)
-            var prev = proj(0, 1, 0)
-            for s in 1...20 {
-                let phi = -.pi * 0.5 + Double(s) / 20.0 * .pi
-                let rPhi = cos(phi)
-                let cur = proj(cosL * rPhi, -sin(phi), sinL * rPhi)
-                let target = (prev.1 + cur.1) >= 0 ? frontPath : backPath
-                target.move(to: prev.0)
-                target.addLine(to: cur.0)
-                prev = cur
-            }
-        }
-
-        frontWireframeLayer.strokeColor = isDark ? CGColor(gray: 1, alpha: 0.16) : CGColor(gray: 0.08, alpha: 0.16)
-        backWireframeLayer.strokeColor = isDark ? CGColor(gray: 1, alpha: 0.045) : CGColor(gray: 0.08, alpha: 0.045)
-        frontWireframeLayer.path = frontPath
-        backWireframeLayer.path = backPath
-    }
-
-    private func updateTargetReticle(focusIndex: Int?) {
-        guard let idx = focusIndex, idx < projected.count, projected[idx].z > 0.15 else {
-            reticleLayer.path = nil
-            reticleTicksLayer.path = nil
-            return
-        }
-        let p = projected[idx]
-        let r: CGFloat = iconDisplaySize() * 0.62 * p.scale
-        let circle = CGPath(ellipseIn: CGRect(x: p.sx - r, y: p.sy - r, width: r * 2, height: r * 2), transform: nil)
-        reticleLayer.strokeColor = cachedAccentCG.copy(alpha: 0.72) ?? cachedAccentCG
-        reticleLayer.path = circle
-
-        let ticks = CGMutablePath()
-        for (dx, dy): (CGFloat, CGFloat) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-            ticks.move(to: CGPoint(x: p.sx + dx * (r - 3.5), y: p.sy + dy * (r - 3.5)))
-            ticks.addLine(to: CGPoint(x: p.sx + dx * (r + 5.5), y: p.sy + dy * (r + 5.5)))
-        }
-        reticleTicksLayer.strokeColor = cachedAccentCG
-        reticleTicksLayer.path = ticks
     }
 
     // MARK: - Animation Loop (On-Demand DisplayLink -> 0% Idle CPU)
@@ -1092,7 +971,7 @@ final class LauncherSphereNSView: NSView {
         return false
     }
 
-    /// Public benchmark hook: runs one complete real physics + projection + wireframe +
+    /// Public benchmark hook: runs one complete real physics + projection + magnification +
     /// CoreAnimation `CATransaction` update and returns wall-clock duration in seconds.
     @discardableResult
     func benchmarkFrameStep(dt: Double = 1.0 / 120.0) -> TimeInterval {
@@ -1107,6 +986,7 @@ final class LauncherSphereNSView: NSView {
 
     func nudge(dx: CGFloat, dy: CGFloat) {
         velYaw = 0; velPitch = 0
+        hoveredIndex = nil; pointerLocation = nil
         let step = 0.42
         let nextYaw = (targetYaw ?? yaw) + Double(dx) * step
         let nextPitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, (targetPitch ?? pitch) + Double(dy) * step * 0.8))
@@ -1122,6 +1002,7 @@ final class LauncherSphereNSView: NSView {
 
     func resetOrientation() {
         velYaw = 0; velPitch = 0
+        hoveredIndex = nil; pointerLocation = nil
         if reduceMotion {
             yaw = 0; pitch = 0
             targetYaw = nil; targetPitch = nil
@@ -1133,7 +1014,7 @@ final class LauncherSphereNSView: NSView {
     }
 
     private func hitTestNode(at point: NSPoint) -> Int? {
-        let halfHit = iconDisplaySize() * 0.56
+        let halfHit = iconDisplaySize() * 0.60
         var bestIndex: Int?
         var bestZ = -Double.infinity
         for i in projected.indices {
@@ -1153,7 +1034,6 @@ final class LauncherSphereNSView: NSView {
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         isDragging = true
-        dragStartPoint = pt
         lastDragPoint = pt
         dragMovedDistance = 0
         velYaw = 0; velPitch = 0
@@ -1167,6 +1047,8 @@ final class LauncherSphereNSView: NSView {
         let dy = pt.y - lastDragPoint.y
         lastDragPoint = pt
         dragMovedDistance += hypot(dx, dy)
+        hoveredIndex = nil
+        pointerLocation = nil
 
         let gain = 0.0052 * (0.65 + sensitivity * 0.25)
         yaw += Double(dx) * gain
@@ -1201,22 +1083,22 @@ final class LauncherSphereNSView: NSView {
     override func mouseMoved(with event: NSEvent) {
         guard !isDragging else { return }
         let pt = convert(event.locationInWindow, from: nil)
-        let hit = hitTestNode(at: pt)
-        if hit != hoveredIndex {
-            hoveredIndex = hit
-            renderFrame()
-        }
+        pointerLocation = pt
+        hoveredIndex = hitTestNode(at: pt)
+        renderFrame()
     }
 
     override func mouseExited(with event: NSEvent) {
-        if hoveredIndex != nil {
+        if hoveredIndex != nil || pointerLocation != nil {
             hoveredIndex = nil
+            pointerLocation = nil
             renderFrame()
         }
     }
 
     override func scrollWheel(with event: NSEvent) {
         targetYaw = nil; targetPitch = nil
+        hoveredIndex = nil; pointerLocation = nil
         let dx = event.hasPreciseScrollingDeltas ? event.scrollingDeltaX : event.scrollingDeltaX * 14
         let dy = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 14
         guard dx != 0 || dy != 0 else { return }
