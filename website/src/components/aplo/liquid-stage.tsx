@@ -25,8 +25,9 @@ import {
   Surface,
   Tooltip,
 } from "@/components/ui";
+import { VectorAppIcon, type VectorIconId } from "./mini-icons";
 
-type LightingMood = "auto" | "sky" | "rose" | "cobalt" | "solar";
+type LightingMood = "auto" | "sky" | "rose" | "obsidian" | "alabaster";
 
 interface MiniTile {
   id: string;
@@ -34,8 +35,8 @@ interface MiniTile {
   en: string;
   initials: string;
   image?: string;
+  icon?: VectorIconId;
   bg?: string;
-  symbol?: string;
 }
 
 interface GlassFolder {
@@ -47,23 +48,24 @@ interface GlassFolder {
   tiles: MiniTile[];
 }
 
+/* Harmonious curated tonal palettes — zero raw emoji, zero flat single letters */
 const GLASS_FOLDERS: GlassFolder[] = [
   {
     id: "productivity",
     zh: "效率与办公",
     en: "Productivity",
     count: 17,
-    tint: "rgba(255, 204, 77, 0.14)",
+    tint: "rgba(255, 224, 160, 0.08)",
     tiles: [
       { id: "notes", zh: "备忘录", en: "Notes", initials: "bwl", image: "assets/cube-notes.webp" },
-      { id: "cal", zh: "日历", en: "Calendar", initials: "rl", bg: "linear-gradient(145deg,#FB7185,#DC2626)", symbol: "25" },
-      { id: "remind", zh: "提醒", en: "Reminders", initials: "tx", bg: "linear-gradient(145deg,#34D399,#059669)", symbol: "✓" },
-      { id: "mail", zh: "邮件", en: "Mail", initials: "yj", bg: "linear-gradient(145deg,#60A5FA,#2563EB)", symbol: "✉" },
-      { id: "docs", zh: "文稿", en: "Pages", initials: "wg", bg: "linear-gradient(145deg,#FBBF24,#D97706)", symbol: "P" },
-      { id: "sheet", zh: "表格", en: "Numbers", initials: "bg", bg: "linear-gradient(145deg,#4ADE80,#16A34A)", symbol: "N" },
-      { id: "key", zh: "演示", en: "Keynote", initials: "ys", bg: "linear-gradient(145deg,#38BDF8,#0284C7)", symbol: "K" },
-      { id: "free", zh: "无边记", en: "Freeform", initials: "wbj", bg: "linear-gradient(145deg,#C084FC,#7C3AED)", symbol: "∞" },
-      { id: "dict", zh: "词典", en: "Dict", initials: "cd", bg: "linear-gradient(145deg,#F43F5E,#9F1239)", symbol: "Aa" },
+      { id: "cal", zh: "日历", en: "Calendar", initials: "rl", icon: "cal", bg: "linear-gradient(155deg,#FB7185,#BE123C)" },
+      { id: "remind", zh: "提醒", en: "Reminders", initials: "tx", icon: "remind", bg: "linear-gradient(155deg,#34D399,#047857)" },
+      { id: "mail", zh: "邮件", en: "Mail", initials: "yj", icon: "mail", bg: "linear-gradient(155deg,#60A5FA,#1D4ED8)" },
+      { id: "docs", zh: "文稿", en: "Pages", initials: "wg", icon: "docs", bg: "linear-gradient(155deg,#FBBF24,#B45309)" },
+      { id: "sheet", zh: "表格", en: "Numbers", initials: "bg", icon: "sheet", bg: "linear-gradient(155deg,#4ADE80,#15803D)" },
+      { id: "key", zh: "演示", en: "Keynote", initials: "ys", icon: "key", bg: "linear-gradient(155deg,#38BDF8,#0369A1)" },
+      { id: "free", zh: "无边记", en: "Freeform", initials: "wbj", icon: "free", bg: "linear-gradient(155deg,#A78BFA,#6D28D9)" },
+      { id: "dict", zh: "词典", en: "Dictionary", initials: "cd", icon: "dict", bg: "linear-gradient(155deg,#F43F5E,#881337)" },
     ],
   },
   {
@@ -71,15 +73,15 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "社交与通讯",
     en: "Social",
     count: 7,
-    tint: "rgba(52, 211, 153, 0.14)",
+    tint: "rgba(134, 239, 172, 0.08)",
     tiles: [
       { id: "msg", zh: "信息", en: "Messages", initials: "xx", image: "assets/cube-messages.webp" },
-      { id: "wx", zh: "微信", en: "WeChat", initials: "wx", bg: "linear-gradient(145deg,#4ADE80,#15803D)", symbol: "💬" },
-      { id: "mail2", zh: "邮箱", en: "Spark", initials: "yx", bg: "linear-gradient(145deg,#38BDF8,#1D4ED8)", symbol: "✦" },
-      { id: "meet", zh: "会议", en: "FaceTime", initials: "hy", bg: "linear-gradient(145deg,#34D399,#047857)", symbol: "◉" },
-      { id: "tg", zh: "电报", en: "Telegram", initials: "db", bg: "linear-gradient(145deg,#22D3EE,#0369A1)", symbol: "➤" },
-      { id: "slack", zh: "协作", en: "Slack", initials: "xz", bg: "linear-gradient(145deg,#A78BFA,#6D28D9)", symbol: "#" },
-      { id: "discord", zh: "频道", en: "Discord", initials: "pd", bg: "linear-gradient(145deg,#818CF8,#4338CA)", symbol: "◎" },
+      { id: "wx", zh: "微信", en: "WeChat", initials: "wx", icon: "wechat", bg: "linear-gradient(155deg,#4ADE80,#166534)" },
+      { id: "spark", zh: "邮箱", en: "Spark", initials: "yx", icon: "spark", bg: "linear-gradient(155deg,#60A5FA,#1E40AF)" },
+      { id: "meet", zh: "会议", en: "FaceTime", initials: "hy", icon: "meet", bg: "linear-gradient(155deg,#34D399,#065F46)" },
+      { id: "tg", zh: "电报", en: "Telegram", initials: "db", icon: "paperplane", bg: "linear-gradient(155deg,#38BDF8,#075985)" },
+      { id: "slack", zh: "协作", en: "Slack", initials: "xz", icon: "hash", bg: "linear-gradient(155deg,#818CF8,#4C1D95)" },
+      { id: "voice", zh: "语音", en: "Talk", initials: "yy", icon: "voice", bg: "linear-gradient(155deg,#64748B,#1E293B)" },
     ],
   },
   {
@@ -87,16 +89,16 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "音乐与视频",
     en: "Media",
     count: 11,
-    tint: "rgba(244, 114, 182, 0.16)",
+    tint: "rgba(244, 114, 182, 0.09)",
     tiles: [
       { id: "music", zh: "音乐", en: "Music", initials: "yy", image: "assets/cube-music.webp" },
-      { id: "pod", zh: "播客", en: "Podcasts", initials: "bk", bg: "linear-gradient(145deg,#C084FC,#7E22CE)", symbol: "◉" },
-      { id: "tv", zh: "影院", en: "TV", initials: "yy", bg: "linear-gradient(145deg,#334155,#090D16)", symbol: "▶" },
-      { id: "cut", zh: "剪辑", en: "Cut", initials: "jj", bg: "linear-gradient(145deg,#F472B6,#BE185D)", symbol: "✂" },
-      { id: "bili", zh: "番剧", en: "Bili", initials: "fj", bg: "linear-gradient(145deg,#FB7185,#E11D48)", symbol: "⌹" },
-      { id: "radio", zh: "电台", en: "Radio", initials: "dt", bg: "linear-gradient(145deg,#FB923C,#C2410C)", symbol: "◌" },
-      { id: "wave", zh: "音频", en: "Audio", initials: "yp", bg: "linear-gradient(145deg,#2DD4BF,#0F766E)", symbol: "≈" },
-      { id: "cam", zh: "录屏", en: "Studio", initials: "lp", bg: "linear-gradient(145deg,#818CF8,#312E81)", symbol: "●" },
+      { id: "pod", zh: "播客", en: "Podcasts", initials: "bk", icon: "podcast", bg: "linear-gradient(155deg,#C084FC,#6B21A8)" },
+      { id: "tv", zh: "影院", en: "TV", initials: "yy", icon: "play", bg: "linear-gradient(155deg,#334155,#090D16)" },
+      { id: "cut", zh: "剪辑", en: "Cut", initials: "jj", icon: "scissors", bg: "linear-gradient(155deg,#F472B6,#9D174D)" },
+      { id: "film", zh: "影片", en: "Cinema", initials: "yp", icon: "film", bg: "linear-gradient(155deg,#FB7185,#BE123C)" },
+      { id: "radio", zh: "电台", en: "Radio", initials: "dt", icon: "radio", bg: "linear-gradient(155deg,#FB923C,#9A3412)" },
+      { id: "wave", zh: "音频", en: "Audio", initials: "yp", icon: "wave", bg: "linear-gradient(155deg,#2DD4BF,#115E59)" },
+      { id: "rec", zh: "录屏", en: "Studio", initials: "lp", icon: "rec", bg: "linear-gradient(155deg,#1E293B,#090D16)" },
     ],
   },
   {
@@ -104,14 +106,14 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "开发工具",
     en: "Developer",
     count: 6,
-    tint: "rgba(56, 189, 248, 0.16)",
+    tint: "rgba(125, 211, 252, 0.09)",
     tiles: [
       { id: "term", zh: "终端", en: "Terminal", initials: "zd", image: "assets/cube-terminal.webp" },
-      { id: "code", zh: "编辑器", en: "Code", initials: "bjq", bg: "linear-gradient(145deg,#38BDF8,#1D4ED8)", symbol: "</>" },
-      { id: "xcode", zh: "Xcode", en: "Xcode", initials: "xc", bg: "linear-gradient(145deg,#60A5FA,#1E40AF)", symbol: "⌘" },
-      { id: "git", zh: "仓库", en: "Git", initials: "ck", bg: "linear-gradient(145deg,#FB923C,#EA580C)", symbol: "⑂" },
-      { id: "docker", zh: "容器", en: "Docker", initials: "rq", bg: "linear-gradient(145deg,#22D3EE,#0369A1)", symbol: "▤" },
-      { id: "api", zh: "调试", en: "API", initials: "ts", bg: "linear-gradient(145deg,#A78BFA,#5B21B6)", symbol: "{}" },
+      { id: "code", zh: "编辑器", en: "Code", initials: "bjq", icon: "code", bg: "linear-gradient(155deg,#38BDF8,#1E40AF)" },
+      { id: "xcode", zh: "Xcode", en: "Xcode", initials: "xc", icon: "xcode", bg: "linear-gradient(155deg,#60A5FA,#1D4ED8)" },
+      { id: "git", zh: "仓库", en: "Git", initials: "ck", icon: "git", bg: "linear-gradient(155deg,#FB923C,#C2410C)" },
+      { id: "docker", zh: "容器", en: "Docker", initials: "rq", icon: "container", bg: "linear-gradient(155deg,#22D3EE,#075985)" },
+      { id: "api", zh: "调试", en: "API", initials: "ts", icon: "braces", bg: "linear-gradient(155deg,#818CF8,#3730A3)" },
     ],
   },
   {
@@ -119,10 +121,10 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "网络与浏览",
     en: "Browsers",
     count: 2,
-    tint: "rgba(96, 165, 250, 0.16)",
+    tint: "rgba(147, 197, 253, 0.09)",
     tiles: [
       { id: "safari", zh: "浏览器", en: "Safari", initials: "llq", image: "assets/cube-safari.webp" },
-      { id: "arc", zh: "Arc", en: "Arc", initials: "arc", bg: "linear-gradient(145deg,#FB7185,#6366F1)", symbol: "A" },
+      { id: "arc", zh: "Arc", en: "Arc", initials: "arc", icon: "arc", bg: "linear-gradient(155deg,#FB7185,#4F46E5)" },
     ],
   },
   {
@@ -130,17 +132,17 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "实用工具",
     en: "Utilities",
     count: 32,
-    tint: "rgba(148, 163, 184, 0.14)",
+    tint: "rgba(203, 213, 225, 0.08)",
     tiles: [
       { id: "finder", zh: "访达", en: "Finder", initials: "fd", image: "assets/cube-finder.webp" },
-      { id: "mon", zh: "监视器", en: "Monitor", initials: "jsq", bg: "linear-gradient(145deg,#1E293B,#090D16)", symbol: "∿" },
-      { id: "calc", zh: "计算器", en: "Calc", initials: "jsq", bg: "linear-gradient(145deg,#FB923C,#9A3412)", symbol: "=" },
-      { id: "shot", zh: "截图", en: "Shot", initials: "jt", bg: "linear-gradient(145deg,#34D399,#047857)", symbol: "⌌" },
-      { id: "zip", zh: "归档", en: "Archive", initials: "gd", bg: "linear-gradient(145deg,#FBBF24,#B45309)", symbol: "⊞" },
-      { id: "cloud", zh: "云盘", en: "Cloud", initials: "yp", bg: "linear-gradient(145deg,#38BDF8,#0284C7)", symbol: "☁" },
-      { id: "key", zh: "钥匙串", en: "Keys", initials: "ysc", bg: "linear-gradient(145deg,#94A3B8,#334155)", symbol: "⚿" },
-      { id: "time", zh: "备份", en: "Backup", initials: "bf", bg: "linear-gradient(145deg,#2DD4BF,#0F766E)", symbol: "↺" },
-      { id: "pref", zh: "设置", en: "Settings", initials: "sz", bg: "linear-gradient(145deg,#64748B,#1E293B)", symbol: "⚙" },
+      { id: "mon", zh: "监视器", en: "Monitor", initials: "jsq", icon: "pulse", bg: "linear-gradient(155deg,#1E293B,#090D16)" },
+      { id: "calc", zh: "计算器", en: "Calc", initials: "jsq", icon: "calc", bg: "linear-gradient(155deg,#475569,#0F172A)" },
+      { id: "shot", zh: "截图", en: "Shot", initials: "jt", icon: "shot", bg: "linear-gradient(155deg,#34D399,#065F46)" },
+      { id: "zip", zh: "归档", en: "Archive", initials: "gd", icon: "archive", bg: "linear-gradient(155deg,#D97706,#78350F)" },
+      { id: "cloud", zh: "云盘", en: "Cloud", initials: "yp", icon: "cloud", bg: "linear-gradient(155deg,#38BDF8,#0369A1)" },
+      { id: "keychain", zh: "钥匙串", en: "Keys", initials: "ysc", icon: "keychain", bg: "linear-gradient(155deg,#64748B,#1E293B)" },
+      { id: "backup", zh: "备份", en: "Backup", initials: "bf", icon: "clock", bg: "linear-gradient(155deg,#2DD4BF,#115E59)" },
+      { id: "pref", zh: "设置", en: "Settings", initials: "sz", icon: "settings", bg: "linear-gradient(155deg,#64748B,#334155)" },
     ],
   },
   {
@@ -148,14 +150,14 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "其他",
     en: "More",
     count: 26,
-    tint: "rgba(167, 139, 250, 0.14)",
+    tint: "rgba(196, 181, 253, 0.08)",
     tiles: [
-      { id: "maps", zh: "地图", en: "Maps", initials: "dt", bg: "linear-gradient(145deg,#34D399,#0284C7)", symbol: "⌖" },
-      { id: "weather", zh: "天气", en: "Weather", initials: "tq", bg: "linear-gradient(145deg,#38BDF8,#1D4ED8)", symbol: "☼" },
-      { id: "clock", zh: "时钟", en: "Clock", initials: "sz", bg: "linear-gradient(145deg,#1E293B,#0F172A)", symbol: "◷" },
-      { id: "books", zh: "图书", en: "Books", initials: "ts", bg: "linear-gradient(145deg,#FBBF24,#EA580C)", symbol: "⌷" },
-      { id: "home", zh: "家庭", en: "Home", initials: "jt", bg: "linear-gradient(145deg,#FB923C,#B45309)", symbol: "⌂" },
-      { id: "voice", zh: "语音", en: "Voice", initials: "yy", bg: "linear-gradient(145deg,#FB7185,#9F1239)", symbol: "◉" },
+      { id: "maps", zh: "地图", en: "Maps", initials: "dt", icon: "map", bg: "linear-gradient(155deg,#34D399,#0369A1)" },
+      { id: "weather", zh: "天气", en: "Weather", initials: "tq", icon: "weather", bg: "linear-gradient(155deg,#38BDF8,#1D4ED8)" },
+      { id: "watch", zh: "时钟", en: "Clock", initials: "sz", icon: "watch", bg: "linear-gradient(155deg,#334155,#090D16)" },
+      { id: "book", zh: "图书", en: "Books", initials: "ts", icon: "book", bg: "linear-gradient(155deg,#F59E0B,#9A3412)" },
+      { id: "home", zh: "家庭", en: "Home", initials: "jt", icon: "home", bg: "linear-gradient(155deg,#FB923C,#B45309)" },
+      { id: "mic", zh: "录音", en: "Voice", initials: "ly", icon: "mic", bg: "linear-gradient(155deg,#FB7185,#881337)" },
     ],
   },
   {
@@ -163,9 +165,9 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "图像与设计",
     en: "Design",
     count: 1,
-    tint: "rgba(251, 146, 60, 0.14)",
+    tint: "rgba(253, 186, 116, 0.08)",
     tiles: [
-      { id: "photos", zh: "图库", en: "Photos", initials: "tk", bg: "conic-gradient(from 0deg,#fb7185,#fbbf24,#34d399,#38bdf8,#a78bfa,#fb7185)", symbol: "" },
+      { id: "photos", zh: "图库", en: "Photos", initials: "tk", icon: "photos", bg: "linear-gradient(155deg,#FFFFFF,#E2E8F0)" },
     ],
   },
   {
@@ -173,10 +175,10 @@ const GLASS_FOLDERS: GlassFolder[] = [
     zh: "游戏",
     en: "Games",
     count: 2,
-    tint: "rgba(244, 63, 94, 0.15)",
+    tint: "rgba(251, 113, 133, 0.08)",
     tiles: [
-      { id: "chess", zh: "国际象棋", en: "Chess", initials: "xq", bg: "linear-gradient(145deg,#475569,#0F172A)", symbol: "♞" },
-      { id: "rocket", zh: "街机", en: "Arcade", initials: "jj", bg: "linear-gradient(145deg,#FB7185,#E11D48)", symbol: "★" },
+      { id: "chess", zh: "国际象棋", en: "Chess", initials: "xq", icon: "chess", bg: "linear-gradient(155deg,#475569,#0F172A)" },
+      { id: "star", zh: "街机", en: "Arcade", initials: "jj", icon: "star", bg: "linear-gradient(155deg,#FB7185,#BE123C)" },
     ],
   },
 ];
@@ -191,29 +193,18 @@ function MiniAppIcon({ tile, large = false }: { tile: MiniTile; large?: boolean 
         alt=""
         draggable={false}
         className={cn(
-          "object-contain select-none drop-shadow-[0_4px_8px_rgba(0,0,0,0.28)]",
+          "object-contain select-none drop-shadow-[0_4px_9px_rgba(0,0,0,0.30)]",
           large ? "h-12 w-12 sm:h-14 sm:w-14" : "h-full w-full"
         )}
       />
     );
   }
   return (
-    <div
-      className={cn(
-        "aplo-squircle-clip relative flex items-center justify-center overflow-hidden font-bold text-white shadow-[0_3px_8px_rgba(0,0,0,0.26),inset_0_1px_0_rgba(255,255,255,0.42)]",
-        large ? "h-12 w-12 text-lg sm:h-14 sm:w-14 sm:text-xl" : "h-full w-full text-[9px] leading-none"
-      )}
-      style={{ background: tile.bg }}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: "linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 52%)",
-        }}
-      />
-      <span className="relative z-10">{tile.symbol}</span>
-    </div>
+    <VectorAppIcon
+      icon={tile.icon ?? "settings"}
+      bg={tile.bg ?? "linear-gradient(155deg,#475569,#1E293B)"}
+      large={large}
+    />
   );
 }
 
@@ -226,16 +217,17 @@ export function LiquidStage() {
   const [query, setQuery] = useState("");
 
   // Live optical refraction parameters
-  const [blurPx, setBlurPx] = useState(26);
-  const [satPct, setSatPct] = useState(195);
-  const [tintPct, setTintPct] = useState(30);
+  const [blurPx, setBlurPx] = useState(30);
+  const [satPct, setSatPct] = useState(185);
+  const [tintPct, setTintPct] = useState(32);
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
 
   const activeMood =
-    mood === "auto" ? (theme === "dark" ? "rose" : "cobalt") : mood;
+    mood === "auto" ? (theme === "dark" ? "obsidian" : "alabaster") : mood;
 
-  const isLightBackdrop = activeMood === "sky" || activeMood === "solar";
+  const isLightBackdrop = activeMood === "sky" || activeMood === "alabaster";
 
   const openFolder = useMemo(
     () => GLASS_FOLDERS.find((f) => f.id === openFolderId) ?? null,
@@ -261,10 +253,27 @@ export function LiquidStage() {
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const el = stageRef.current;
+    const pane = paneRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    el.style.setProperty("--lx", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--ly", `${e.clientY - rect.top}px`);
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    el.style.setProperty("--lx", `${px}px`);
+    el.style.setProperty("--ly", `${py}px`);
+    if (pane) {
+      const nx = px / rect.width - 0.5;
+      const ny = py / rect.height - 0.5;
+      pane.style.setProperty("--tilt-x", `${(-ny * 1.4).toFixed(2)}deg`);
+      pane.style.setProperty("--tilt-y", `${(nx * 1.6).toFixed(2)}deg`);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    const pane = paneRef.current;
+    if (pane) {
+      pane.style.setProperty("--tilt-x", "0deg");
+      pane.style.setProperty("--tilt-y", "0deg");
+    }
   };
 
   const opticsStyle = {
@@ -274,38 +283,44 @@ export function LiquidStage() {
   } as CSSProperties;
 
   const moodChoices: Array<{ id: LightingMood; label: string; dot: string }> = [
-    { id: "cobalt", label: t.gallery.moodCobalt, dot: "linear-gradient(135deg,#38bdf8,#a78bfa,#f43f5e)" },
-    { id: "rose", label: t.gallery.moodRose, dot: "linear-gradient(135deg,#1e3a8a,#be123c)" },
-    { id: "sky", label: t.gallery.moodAuto, dot: "linear-gradient(135deg,#0ea5e9,#e0f2fe)" },
-    { id: "solar", label: t.gallery.moodSolar, dot: "linear-gradient(135deg,#fdba74,#93c5fd,#f9a8d4)" },
+    { id: "obsidian", label: t.gallery.moodCobalt, dot: "linear-gradient(145deg,#334155,#0f172a,#3b82f6)" },
+    { id: "rose", label: t.gallery.moodRose, dot: "linear-gradient(145deg,#1e3a8a,#9f1239)" },
+    { id: "sky", label: t.gallery.moodAuto, dot: "linear-gradient(145deg,#0284c7,#dbeafe)" },
+    { id: "alabaster", label: t.gallery.moodSolar, dot: "linear-gradient(145deg,#e7d8c9,#dce7f9,#ece6f2)" },
   ];
 
   return (
     <section id="gallery" className="scroll-mt-20 py-10 sm:py-16">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-        {/* Outer Continuous Gallery Mat: R = 32px, p = 8px -> Stage R = 24px */}
-        <Surface radius={32} paddingStep={2} variant="card" className="shadow-[var(--shadow-stage)]">
+        {/* Outer Gallery Mat: R = 32px, p = 8px -> Stage R = 24px */}
+        <Surface
+          radius={32}
+          paddingStep={2}
+          variant="card"
+          className="chamfer-rim-light dark:chamfer-rim shadow-[var(--shadow-stage)]"
+        >
           {/* Interactive Lit Optical Stage */}
           <div
             ref={stageRef}
             onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
             data-continuous-corner="true"
             style={opticsStyle}
             className={cn(
-              "relative overflow-hidden rounded-[24px] select-none",
-              activeMood === "cobalt" && "lg-mesh-cobalt",
-              activeMood === "solar" && "lg-mesh-solar",
+              "relative overflow-hidden rounded-[24px] select-none transition-colors duration-[420ms]",
+              activeMood === "obsidian" && "lg-mesh-obsidian",
+              activeMood === "alabaster" && "lg-mesh-alabaster",
               activeMood === "sky" && "bg-[#1d7ef0]",
               activeMood === "rose" && "bg-[#0d1526]"
             )}
           >
-            {/* Pre-mounted Photo Wallpapers for 0ms Cross-Fade (Zero dark flash!) */}
+            {/* Pre-mounted Wallpapers for 0ms Cross-Fade */}
             <img
               src="assets/sky.webp"
               alt=""
               aria-hidden="true"
               className={cn(
-                "pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover saturate-[1.35] transition-opacity duration-[420ms] ease-[var(--ease-move)]",
+                "pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover saturate-[1.30] transition-opacity duration-[420ms] ease-[var(--ease-move)]",
                 activeMood === "sky" ? "opacity-100" : "opacity-0"
               )}
             />
@@ -314,10 +329,13 @@ export function LiquidStage() {
               alt=""
               aria-hidden="true"
               className={cn(
-                "pointer-events-none absolute inset-0 h-full w-full scale-[1.08] object-cover saturate-[1.32] brightness-[0.82] transition-opacity duration-[420ms] ease-[var(--ease-move)]",
+                "pointer-events-none absolute inset-0 h-full w-full scale-[1.08] object-cover saturate-[1.28] brightness-[0.80] transition-opacity duration-[420ms] ease-[var(--ease-move)]",
                 activeMood === "rose" ? "opacity-100" : "opacity-0"
               )}
             />
+
+            {/* Fine Etched Optical Film Tooth */}
+            <div aria-hidden="true" className="etched-grain pointer-events-none absolute inset-0 z-[5]" />
 
             {/* Dynamic Cursor Specular Sheen */}
             <div
@@ -325,49 +343,60 @@ export function LiquidStage() {
               className="lg-specular-cursor pointer-events-none absolute inset-0 z-10"
             />
 
-            {/* Subtle Top macOS Menu Bar Strip */}
+            {/* Refined Geometric Menu Bar Strip (No raw OS glyph font variance) */}
             <div
               className={cn(
-                "relative z-20 flex h-8 items-center justify-between px-4 text-[11px] font-medium backdrop-blur-md",
+                "relative z-20 flex h-9 items-center justify-between px-4 text-[11px] font-medium backdrop-blur-md",
                 isLightBackdrop
-                  ? "bg-white/35 text-slate-900 border-b border-white/45"
+                  ? "bg-white/32 text-slate-900 border-b border-white/50"
                   : "bg-black/22 text-white/90 border-b border-white/10"
               )}
             >
-              <div className="flex items-center gap-3">
-                <span className="font-bold"></span>
-                <span className="font-semibold">Aplo</span>
-                <span className="hidden opacity-75 sm:inline">{t.gallery.organize}</span>
+              <div className="flex items-center gap-2.5">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 opacity-90" fill="currentColor" aria-hidden="true">
+                  <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.6" />
+                  <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.6" opacity="0.65" />
+                  <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.6" opacity="0.65" />
+                  <rect x="9" y="9" width="5.5" height="5.5" rx="1.6" />
+                </svg>
+                <span className="font-semibold tracking-tight">Aplo</span>
+                <span className="hidden opacity-60 sm:inline">{t.gallery.organize}</span>
               </div>
-              <div className="flex items-center gap-3 font-mono tabular-nums opacity-85">
+              <div className="flex items-center gap-3 font-mono text-[10px] tracking-wide tabular-nums opacity-75">
                 <span className="hidden sm:inline">⌃⌥Space</span>
                 <span>104</span>
               </div>
             </div>
 
-            {/* Inner Workspace holding the Liquid Glass Window */}
-            <div className="relative z-20 flex min-h-[520px] flex-col items-center justify-between gap-5 px-4 pt-6 pb-4 sm:min-h-[600px] sm:px-8 sm:pt-8 sm:pb-5">
-              {/* Main Liquid Glass Pane */}
+            {/* Inner Workspace with Subtle 3D Micro-Tilt Perspective */}
+            <div className="relative z-20 flex min-h-[540px] flex-col items-center justify-between gap-6 px-4 pt-6 pb-5 sm:min-h-[620px] sm:px-8 sm:pt-9 sm:pb-6">
               <div
+                ref={paneRef}
                 data-continuous-corner="true"
+                style={{
+                  transform:
+                    "perspective(1600px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))",
+                  transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
                 className={cn(
-                  "flex w-full max-w-[920px] flex-1 flex-col justify-between gap-6 rounded-[24px] p-5 sm:p-8",
-                  isLightBackdrop ? "lg-stage-pane-light text-slate-900" : "lg-stage-pane text-white"
+                  "flex w-full max-w-[920px] flex-1 flex-col justify-between gap-6 rounded-[26px] p-5 sm:p-8",
+                  isLightBackdrop
+                    ? "lg-stage-pane-light chamfer-rim-light text-slate-900"
+                    : "lg-stage-pane chamfer-rim text-white"
                 )}
               >
                 {/* Top Search Capsule Row */}
-                <div className="flex w-full items-center justify-between gap-2 sm:gap-3">
+                <div className="relative z-10 flex w-full items-center justify-between gap-2 sm:gap-3">
                   <div className={cn("shrink-0 sm:min-w-[76px]", !openFolder && "hidden sm:block")}>
                     {openFolder && (
                       <button
                         type="button"
                         onClick={() => setOpenFolderId(null)}
-                        data-continuous-corner="true"
                         className={cn(
                           "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-transform active:scale-95",
                           isLightBackdrop
-                            ? "bg-white/60 text-slate-900 border border-white/80"
-                            : "bg-white/12 text-white border border-white/25 hover:bg-white/20"
+                            ? "bg-white/68 text-slate-900 border border-white/90 shadow-sm"
+                            : "bg-white/12 text-white border border-white/24 hover:bg-white/20"
                         )}
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
@@ -376,20 +405,19 @@ export function LiquidStage() {
                     )}
                   </div>
 
-                  {/* Floating Spotlight Search Capsule */}
+                  {/* Chamfered Floating Spotlight Capsule */}
                   <div
-                    data-continuous-corner="true"
                     className={cn(
                       "flex h-10 sm:h-11 min-w-0 flex-1 max-w-[420px] items-center gap-2 rounded-full px-3.5 sm:px-4 transition-all",
                       isLightBackdrop
-                        ? "bg-white/65 border border-white/90 shadow-[inset_0_1px_0_#fff,0_8px_22px_-8px_rgba(15,32,68,0.18)]"
-                        : "bg-black/28 border border-white/22 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_26px_-10px_rgba(0,0,0,0.45)]"
+                        ? "bg-white/70 border border-white/95 shadow-[inset_0_1px_0_#fff,0_10px_24px_-10px_rgba(15,28,56,0.16)]"
+                        : "bg-black/30 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_-10px_rgba(0,0,0,0.48)]"
                     )}
                   >
                     <Search
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        isLightBackdrop ? "text-slate-700" : "text-white/75"
+                        isLightBackdrop ? "text-slate-600" : "text-white/70"
                       )}
                     />
                     <input
@@ -409,7 +437,7 @@ export function LiquidStage() {
                         "min-w-0 flex-1 bg-transparent text-xs font-medium outline-none sm:text-[13px]",
                         isLightBackdrop
                           ? "text-slate-900 placeholder:text-slate-500"
-                          : "text-white placeholder:text-white/55"
+                          : "text-white placeholder:text-white/50"
                       )}
                     />
                     {query && (
@@ -439,7 +467,7 @@ export function LiquidStage() {
                       className={cn(
                         "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors",
                         isLightBackdrop
-                          ? "bg-white/55 border border-white/80 hover:bg-white/80"
+                          ? "bg-white/62 border border-white/85 hover:bg-white/85"
                           : "bg-white/10 border border-white/20 hover:bg-white/20"
                       )}
                     >
@@ -452,31 +480,33 @@ export function LiquidStage() {
                   </div>
                 </div>
 
-                {/* CENTER: Luminous Liquid Glass Folders OR Expanded Drawer OR Flat Grid */}
-                <div className="flex flex-1 items-center justify-center py-2">
+                {/* CENTER: Bespoke Icon Folders OR Expanded Drawer */}
+                <div className="relative z-10 flex flex-1 items-center justify-center py-2">
                   {openFolder ? (
                     <div
                       data-continuous-corner="true"
-                      className="flex w-full max-w-[680px] flex-col gap-5 rounded-[24px] p-6 animate-pop-in"
+                      className={cn(
+                        "relative flex w-full max-w-[690px] flex-col gap-5 rounded-[24px] p-6 animate-pop-in",
+                        isLightBackdrop ? "chamfer-rim-light" : "chamfer-rim"
+                      )}
                       style={{
                         background: isLightBackdrop
-                          ? "rgba(255,255,255,0.46)"
-                          : "rgba(12,16,26,0.44)",
-                        border: isLightBackdrop
-                          ? "1px solid rgba(255,255,255,0.8)"
-                          : "1px solid rgba(255,255,255,0.22)",
-                        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.38)",
+                          ? "rgba(255,255,255,0.52)"
+                          : "rgba(10,13,22,0.46)",
+                        boxShadow: isLightBackdrop
+                          ? "inset 0 1px 0 rgba(255,255,255,0.9), 0 18px 40px -18px rgba(15,28,56,0.18)"
+                          : "inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 48px -18px rgba(0,0,0,0.55)",
                       }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-base font-bold">
+                        <span className="text-base font-bold tracking-tight">
                           {locale === "zh" ? openFolder.zh : openFolder.en}
                         </span>
                         <span
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
+                            "rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums",
                             isLightBackdrop
-                              ? "bg-slate-900/10 text-slate-700"
+                              ? "bg-slate-900/8 text-slate-700"
                               : "bg-white/14 text-white/90"
                           )}
                         >
@@ -512,14 +542,14 @@ export function LiquidStage() {
                         </div>
                       ))}
                       {filteredTiles.length === 0 && (
-                        <div className="col-span-full py-12 text-center font-mono text-xs opacity-70">
+                        <div className="col-span-full py-12 text-center font-mono text-xs opacity-65">
                           {t.instrument.emptyQuery}
                         </div>
                       )}
                     </div>
                   ) : (
-                    /* 3×3 Jewel-Like Liquid Glass Squircle Folders */
-                    <div className="grid w-full max-w-[680px] grid-cols-3 gap-x-4 gap-y-6 sm:gap-x-10 sm:gap-y-8">
+                    /* 3×3 Chamfered Sapphire Liquid Glass Squircle Folders */
+                    <div className="grid w-full max-w-[690px] grid-cols-3 gap-x-4 gap-y-6 sm:gap-x-10 sm:gap-y-8">
                       {GLASS_FOLDERS.map((folder) => (
                         <button
                           key={folder.id}
@@ -531,24 +561,26 @@ export function LiquidStage() {
                             data-continuous-corner="squircle"
                             style={{ backgroundColor: folder.tint }}
                             className={cn(
-                              "relative h-[86px] w-[86px] rounded-[24px] p-3 sm:h-[108px] sm:w-[108px] sm:rounded-[30px] sm:p-3.5",
-                              isLightBackdrop ? "lg-folder-pod lg-folder-pod-light" : "lg-folder-pod"
+                              "relative h-[88px] w-[88px] rounded-[24px] p-3 sm:h-[112px] sm:w-[112px] sm:rounded-[30px] sm:p-3.5",
+                              isLightBackdrop
+                                ? "lg-folder-pod lg-folder-pod-light chamfer-rim-light"
+                                : "lg-folder-pod chamfer-rim"
                             )}
                           >
-                            {/* 3×3 Crisp Mini Icons Inside the Glass Box */}
-                            <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-[3px] sm:gap-1 transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:scale-[1.04]">
+                            {/* 3×3 Bespoke Crisp Vector Mini Icons */}
+                            <div className="relative z-10 grid h-full w-full grid-cols-3 grid-rows-3 gap-[3.5px] sm:gap-[5px] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:scale-[1.045]">
                               {folder.tiles.slice(0, 9).map((tile) => (
                                 <MiniAppIcon key={tile.id} tile={tile} />
                               ))}
                             </div>
 
-                            {/* Refined Frosted Count Capsule (No harsh black sticker!) */}
+                            {/* Quiet Sculpted Micro-Glass Count Pill */}
                             <span
                               className={cn(
-                                "absolute -top-2 -right-2 z-20 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-bold tabular-nums backdrop-blur-md",
+                                "absolute -top-2 -right-2 z-20 inline-flex h-[19px] min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold tabular-nums backdrop-blur-xl",
                                 isLightBackdrop
-                                  ? "bg-white/92 text-slate-900 border border-white shadow-[0_3px_10px_rgba(15,32,68,0.18)]"
-                                  : "bg-white/24 text-white border border-white/45 shadow-[0_4px_12px_rgba(0,0,0,0.38)]"
+                                  ? "bg-white/95 text-slate-900 border border-white shadow-[0_3px_10px_rgba(15,28,56,0.16)]"
+                                  : "bg-[#1a1f2c]/82 text-white/95 border border-white/30 shadow-[0_4px_12px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]"
                               )}
                             >
                               {folder.count}
@@ -559,8 +591,8 @@ export function LiquidStage() {
                             className={cn(
                               "text-xs font-semibold tracking-tight sm:text-[13px]",
                               isLightBackdrop
-                                ? "text-slate-900"
-                                : "text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
+                                ? "text-slate-900/90"
+                                : "text-white/95 drop-shadow-[0_1px_5px_rgba(0,0,0,0.5)]"
                             )}
                           >
                             {locale === "zh" ? folder.zh : folder.en}
@@ -572,28 +604,26 @@ export function LiquidStage() {
                 </div>
 
                 {/* Bottom Chrome inside Liquid Glass Window */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <span className="font-mono text-xs font-medium tabular-nums opacity-80">
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span className="font-mono text-[11px] font-medium tabular-nums opacity-75">
                     {t.gallery.appsCount}
                   </span>
 
-                  {/* Glass Pagination Dots */}
                   <div className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
                     <span
                       className={cn(
                         "h-1.5 w-4 rounded-full",
-                        isLightBackdrop ? "bg-slate-900/75" : "bg-white/90"
+                        isLightBackdrop ? "bg-slate-900/70" : "bg-white/88"
                       )}
                     />
                     <span
                       className={cn(
                         "h-1.5 w-1.5 rounded-full",
-                        isLightBackdrop ? "bg-slate-900/25" : "bg-white/30"
+                        isLightBackdrop ? "bg-slate-900/20" : "bg-white/28"
                       )}
                     />
                   </div>
 
-                  {/* Organize Menu + Optics Gear */}
                   <div className="flex items-center gap-2">
                     <Menu>
                       <MenuTrigger
@@ -603,13 +633,13 @@ export function LiquidStage() {
                             className={cn(
                               "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold backdrop-blur-md transition-colors",
                               isLightBackdrop
-                                ? "bg-white/60 text-slate-900 border border-white/85 hover:bg-white/80"
-                                : "bg-white/14 text-white border border-white/28 hover:bg-white/24"
+                                ? "bg-white/68 text-slate-900 border border-white/90 hover:bg-white/90"
+                                : "bg-white/12 text-white border border-white/24 hover:bg-white/22"
                             )}
                           >
                             <LayoutGrid className="h-3.5 w-3.5" />
                             <span>{t.gallery.organize}</span>
-                            <ChevronDown className="h-3 w-3 opacity-75" />
+                            <ChevronDown className="h-3 w-3 opacity-70" />
                           </button>
                         }
                       />
@@ -642,8 +672,8 @@ export function LiquidStage() {
                             className={cn(
                               "inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-colors",
                               isLightBackdrop
-                                ? "bg-white/60 text-slate-900 border border-white/85 hover:bg-white/80"
-                                : "bg-white/14 text-white border border-white/28 hover:bg-white/24"
+                                ? "bg-white/68 text-slate-900 border border-white/90 hover:bg-white/90"
+                                : "bg-white/12 text-white border border-white/24 hover:bg-white/22"
                             )}
                           >
                             <Settings className="h-3.5 w-3.5" />
@@ -661,9 +691,9 @@ export function LiquidStage() {
                             size="xs"
                             radiusPx={6}
                             onClick={() => {
-                              setBlurPx(26);
-                              setSatPct(195);
-                              setTintPct(30);
+                              setBlurPx(30);
+                              setSatPct(185);
+                              setTintPct(32);
                             }}
                           >
                             {t.gallery.zoom}
@@ -678,8 +708,8 @@ export function LiquidStage() {
                           <Slider
                             value={blurPx}
                             onValueChange={setBlurPx}
-                            min={4}
-                            max={42}
+                            min={6}
+                            max={44}
                             step={2}
                             ariaLabel={t.gallery.blurLabel}
                           />
@@ -708,7 +738,7 @@ export function LiquidStage() {
                           <Slider
                             value={tintPct}
                             onValueChange={setTintPct}
-                            min={8}
+                            min={10}
                             max={68}
                             step={2}
                             ariaLabel={t.gallery.tintLabel}
@@ -720,29 +750,38 @@ export function LiquidStage() {
                 </div>
               </div>
 
-              {/* Peeking Liquid Glass macOS Dock */}
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "hidden items-center gap-2 rounded-[18px] px-2.5 py-2 sm:inline-flex",
-                  isLightBackdrop ? "lg-dock-rail" : "lg-dock-rail-dark"
-                )}
-              >
-                <img src="assets/cube-finder.webp" alt="" className="h-9 w-9 object-contain" />
-                <img
-                  src="assets/icon-256.webp"
-                  alt=""
-                  className="aplo-squircle-clip h-9 w-9 object-cover shadow-md"
+              {/* Peeking Chamfered Liquid Glass Dock + Soft Floor Shadow */}
+              <div className="relative hidden flex-col items-center sm:flex" aria-hidden="true">
+                <div
+                  className={cn(
+                    "relative inline-flex items-center gap-2 rounded-[18px] px-2.5 py-2",
+                    isLightBackdrop
+                      ? "lg-dock-rail chamfer-rim-light"
+                      : "lg-dock-rail-dark chamfer-rim"
+                  )}
+                >
+                  <img src="assets/cube-finder.webp" alt="" className="h-9 w-9 object-contain" />
+                  <img
+                    src="assets/icon-256.webp"
+                    alt=""
+                    className="aplo-squircle-clip h-9 w-9 object-cover shadow-md"
+                  />
+                  <img src="assets/cube-safari.webp" alt="" className="h-9 w-9 object-contain" />
+                  <img src="assets/cube-notes.webp" alt="" className="h-9 w-9 object-contain" />
+                  <img src="assets/cube-terminal.webp" alt="" className="h-9 w-9 object-contain" />
+                  <img src="assets/cube-music.webp" alt="" className="h-9 w-9 object-contain" />
+                </div>
+                <div
+                  className={cn(
+                    "mt-1 h-2 w-[78%] rounded-full blur-md",
+                    isLightBackdrop ? "bg-slate-900/18" : "bg-black/55"
+                  )}
                 />
-                <img src="assets/cube-safari.webp" alt="" className="h-9 w-9 object-contain" />
-                <img src="assets/cube-notes.webp" alt="" className="h-9 w-9 object-contain" />
-                <img src="assets/cube-terminal.webp" alt="" className="h-9 w-9 object-contain" />
-                <img src="assets/cube-music.webp" alt="" className="h-9 w-9 object-contain" />
               </div>
             </div>
           </div>
 
-          {/* Clean Bottom Bar beneath the Showcase: Caption + 4 Lighting Mood Dots */}
+          {/* Minimal Bottom Caption + 4 Architectural Lighting Dots */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-3 pt-3 pb-1">
             <span className="font-mono text-xs text-[var(--fg-secondary)]">
               {t.gallery.caption}
