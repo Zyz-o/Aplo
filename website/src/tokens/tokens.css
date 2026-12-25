@@ -132,10 +132,13 @@
   --keycap-side: #c8cbd2;
   --keycap-border: rgba(11, 12, 15, 0.14);
 
-  /* Stage Texture Lighting Tokens */
-  --stage-zenith: radial-gradient(ellipse 72% 48% at 50% 0%, rgba(255, 255, 255, 0.82), transparent 72%);
-  --stage-grid-dot: rgba(11, 12, 15, 0.055);
-  --grain-opacity: 0.028;
+  /* Stage Texture Lighting Tokens (Layered Atmospheric Studio Dome) */
+  --stage-zenith:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgba(255, 255, 255, 0.92), transparent 68%),
+    radial-gradient(ellipse 46% 38% at 14% 26%, rgba(226, 229, 238, 0.72), transparent 64%),
+    radial-gradient(ellipse 46% 38% at 86% 24%, rgba(222, 227, 240, 0.68), transparent 64%);
+  --stage-grid-dot: rgba(11, 12, 15, 0.032);
+  --grain-opacity: 0.024;
 
   /* Focus Ring */
   --ring-focus: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent-primary);
@@ -215,9 +218,12 @@
   --keycap-side: #050507;
   --keycap-border: rgba(255, 255, 255, 0.14);
 
-  --stage-zenith: radial-gradient(ellipse 68% 46% at 50% -4%, rgba(255, 255, 255, 0.065), transparent 70%);
-  --stage-grid-dot: rgba(255, 255, 255, 0.045);
-  --grain-opacity: 0.042;
+  --stage-zenith:
+    radial-gradient(ellipse 62% 38% at 50% 0%, rgba(255, 255, 255, 0.075), transparent 66%),
+    radial-gradient(ellipse 42% 34% at 16% 28%, rgba(255, 255, 255, 0.03), transparent 62%),
+    radial-gradient(ellipse 42% 34% at 84% 26%, rgba(255, 255, 255, 0.026), transparent 62%);
+  --stage-grid-dot: rgba(255, 255, 255, 0.026);
+  --grain-opacity: 0.04;
 }
 
 :root[data-theme="light"] {

@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/context";
 import { cn } from "@/lib/utils";
-import { Kbd, Surface } from "@/components/ui";
+import { Kbd } from "@/components/ui";
 
+/**
+ * De-boxed Tactile Keycap Strip:
+ * Directly anchored on the textured obsidian canvas with zero outer nested card wrappers.
+ */
 export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
   const { t } = useI18n();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -38,7 +42,6 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const key = e.key === " " ? " " : e.key.toLowerCase();
-      // Only handle bare Space when focus is explicitly inside the keycap console
       if (key === " ") {
         const insideSection = sectionRef.current?.contains(document.activeElement);
         if (!insideSection) return;
@@ -61,54 +64,51 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
   }, [t.keys.items]);
 
   return (
-    <section ref={sectionRef} id="shortcuts" className="scroll-mt-20 py-6 sm:py-10">
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-        <Surface radius={28} paddingStep={4} variant="card" className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-            <h2 className="text-base font-bold text-[var(--fg-primary)]">{t.keys.title}</h2>
-            <span
-              role="status"
-              aria-live="polite"
-              className="truncate font-mono text-xs text-[var(--fg-muted)]"
-            >
-              {hudText ?? t.keys.idle}
-            </span>
-          </div>
+    <section ref={sectionRef} id="shortcuts" className="scroll-mt-20 py-14 sm:py-20">
+      <div className="mx-auto max-w-[920px] space-y-8 px-4 sm:px-6">
+        <div className="text-center space-y-2">
+          <h2 className="text-[28px] font-bold tracking-[-0.035em] text-[var(--fg-primary)] sm:text-[34px]">
+            {t.keys.title}
+          </h2>
+          <p
+            role="status"
+            aria-live="polite"
+            className="min-h-[24px] text-sm text-[var(--fg-secondary)]"
+          >
+            {hudText ?? t.keys.idle}
+          </p>
+        </div>
 
-          <Surface paddingStep={3} variant="recessed">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {t.keys.items.map((item) => {
-                const pressed = activeId === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => triggerCard(item.id, item.hud)}
-                    data-continuous-corner="true"
-                    className={cn(
-                      "group flex min-h-[84px] flex-col items-center justify-center gap-2.5 rounded-[12px] p-3 text-center",
-                      "bg-[var(--bg-surface)] border border-[var(--border-subtle)]",
-                      "hover:border-[var(--border-strong)] active:translate-y-[1px]",
-                      "transition-[transform,border-color,box-shadow] duration-[140ms]",
-                      pressed && "border-[var(--accent-primary)] shadow-[0_0_0_3px_var(--accent-soft)]"
-                    )}
-                  >
-                    <div className="flex items-center justify-center gap-1">
-                      {item.keys.map((k) => (
-                        <Kbd key={k} size="sm" active={pressed}>
-                          {k}
-                        </Kbd>
-                      ))}
-                    </div>
-                    <span className="text-xs font-medium text-[var(--fg-secondary)]">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </Surface>
-        </Surface>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {t.keys.items.map((item) => {
+            const pressed = activeId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => triggerCard(item.id, item.hud)}
+                data-continuous-corner="true"
+                className={cn(
+                  "group quiet-panel flex min-h-[96px] flex-col items-center justify-center gap-3 rounded-[18px] p-4 text-center",
+                  "hover:border-[var(--border-strong)] active:translate-y-[1px]",
+                  "transition-[transform,border-color,box-shadow] duration-[140ms]",
+                  pressed && "border-[var(--accent-primary)] shadow-[0_0_0_3px_var(--accent-soft)]"
+                )}
+              >
+                <div className="flex items-center justify-center gap-1">
+                  {item.keys.map((k) => (
+                    <Kbd key={k} size="sm" active={pressed}>
+                      {k}
+                    </Kbd>
+                  ))}
+                </div>
+                <span className="text-xs font-medium text-[var(--fg-secondary)]">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

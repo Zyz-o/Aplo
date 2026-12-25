@@ -7,7 +7,7 @@ import {
   Menu as MenuIcon,
   Moon,
   Ruler,
-  SlidersHorizontal,
+  Search,
   Sparkles,
   Sun,
 } from "lucide-react";
@@ -40,11 +40,11 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
           </a>
 
           <a
-            href="#demo"
+            href="#try"
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[10px] font-semibold text-[var(--fg-secondary)] active:bg-[var(--bg-recessed)]"
           >
-            <SlidersHorizontal className="h-4 w-4" />
-            <span>{t.mobileDock.demo}</span>
+            <Search className="h-4 w-4" />
+            <span>{t.mobileDock.tryNow}</span>
           </a>
 
           <button
@@ -88,7 +88,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
               rel="noopener noreferrer"
               className="block"
             >
-              <Button variant="accent" size="lg" radiusPx={12} className="w-full">
+              <Button variant="accent" size="lg" pill className="w-full">
                 <Download className="h-4 w-4" />
                 <span>{t.hero.download}</span>
               </Button>
@@ -126,7 +126,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
                   <Languages className="h-4 w-4" />
                   <span>{t.nav.switchLang}</span>
                 </span>
-                <Button variant="tactile" size="sm" radiusPx={8} onClick={toggleLocale}>
+                <Button variant="tactile" size="sm" pill onClick={toggleLocale}>
                   {locale === "zh" ? "English" : "简体中文"}
                 </Button>
               </div>
@@ -134,10 +134,10 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
 
             <div className="grid grid-cols-2 gap-2">
               {[
-                { href: "#demo", label: t.nav.demo },
-                { href: "#workbench", label: t.nav.workbench },
-                { href: "#shortcuts", label: t.nav.keys },
-                { href: "#install", label: t.nav.install },
+                { href: "#top", label: t.nav.overview },
+                { href: "#try", label: t.nav.tryNow },
+                { href: "#scenes", label: t.nav.scenes },
+                { href: "#faq", label: t.nav.faq },
               ].map((item) => (
                 <a
                   key={item.href}

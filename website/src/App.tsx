@@ -3,11 +3,12 @@ import { I18nProvider, useI18n } from "@/i18n/context";
 import { ThemeProvider } from "@/theme/context";
 import { TooltipProvider } from "@/components/ui";
 import { SquircleClipDefs } from "@/components/aplo/app-glyph";
-import { HeroGlobe } from "@/components/aplo/hero-globe";
-import { LiveDemoSection } from "@/components/aplo/live-demo-section";
-import { SpatialWorkbench } from "@/components/aplo/spatial-workbench";
+import { HeroStage } from "@/components/aplo/hero-stage";
+import { TryPanel } from "@/components/aplo/try-panel";
+import { ScenarioStack } from "@/components/aplo/scenario-stack";
 import { KeycapMatrix } from "@/components/aplo/keycap-matrix";
 import { InstallBlueprint } from "@/components/aplo/install-blueprint";
+import { FaqSection } from "@/components/aplo/faq-section";
 import { SummonModal } from "@/components/aplo/summon-modal";
 import { TopRail } from "@/components/layout/top-rail";
 import { MobileDock } from "@/components/layout/mobile-dock";
@@ -50,20 +51,23 @@ function AploExperience() {
       <TopRail onSummon={() => openSummon("")} />
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
-        {/* Taste-Skill Opening: 3-Second Copy Stack + Frameless 3D Rotating Obsidian App Globe */}
-        <HeroGlobe onSummon={openSummon} />
+        {/* Centered Hero + Monumental macOS Showcase Stage (3D Globe + Floating Story Card + 4-Tab Switcher) */}
+        <HeroStage onSummon={openSummon} />
 
-        {/* First Scroll: Live Playable Launcher (Pinyin, Math, /Commands, Folders, Quick Look) */}
-        <LiveDemoSection />
+        {/* Single-Layer Live Search, Math & Safe Slash Proof Card */}
+        <TryPanel onSummon={openSummon} />
 
-        {/* Independent Dual-Layout Morph, 50-Step Drag Ripple & Offline Privacy Facts */}
-        <SpatialWorkbench />
+        {/* Three Calm Single-Layer Everyday Scenarios */}
+        <ScenarioStack />
 
-        {/* Tactile 3D Keycap Console */}
+        {/* De-Boxed Tactile Keyboard Strip */}
         <KeycapMatrix onSummon={() => openSummon("")} />
 
-        {/* Release Download & Local Build Terminal */}
+        {/* Conversion Monolith & Local Build Script */}
         <InstallBlueprint />
+
+        {/* Minimal Single-Column Hairline FAQ */}
+        <FaqSection />
       </main>
 
       <Footer />
