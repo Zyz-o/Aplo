@@ -316,7 +316,6 @@ final class LauncherSphereNSView: NSView {
     private final class NodeSlot {
         let container = CALayer()
         let iconLayer = CALayer()
-        let labelBgLayer = CALayer()
         let labelLayer = CATextLayer()
         var itemID: String = ""
         var feedbackCancellable: AnyCancellable?
@@ -461,7 +460,7 @@ final class LauncherSphereNSView: NSView {
 
             let title = model.name(for: item)
             let measured = (title as NSString).size(withAttributes: [.font: labelFont]).width
-            let pillWidth = min(92, max(34, ceil(measured) + 12))
+            let labelWidth = min(96, max(44, ceil(measured) + 6))
             let labelY = boxHeight * 0.5 + iconSide * 0.5 + 11
 
             slot.labelLayer.string = title
@@ -470,15 +469,14 @@ final class LauncherSphereNSView: NSView {
             slot.labelLayer.alignmentMode = .center
             slot.labelLayer.truncationMode = .end
             slot.labelLayer.contentsScale = scale
-            slot.labelLayer.bounds = CGRect(x: 0, y: 0, width: pillWidth - 8, height: 14)
+            slot.labelLayer.backgroundColor = nil
+            slot.labelLayer.bounds = CGRect(x: 0, y: 0, width: labelWidth, height: 15)
             slot.labelLayer.position = CGPoint(x: boxWidth * 0.5, y: labelY)
-
-            slot.labelBgLayer.cornerRadius = 5
-            slot.labelBgLayer.bounds = CGRect(x: 0, y: 0, width: pillWidth, height: 17)
-            slot.labelBgLayer.position = CGPoint(x: boxWidth * 0.5, y: labelY - 0.5)
+            slot.labelLayer.shadowColor = NSColor.black.cgColor
+            slot.labelLayer.shadowOffset = CGSize(width: 0, height: -1)
+            slot.labelLayer.shadowRadius = 2.0
 
             slot.container.addSublayer(slot.iconLayer)
-            slot.container.addSublayer(slot.labelBgLayer)
             slot.container.addSublayer(slot.labelLayer)
 
             assignIcon(to: slot, for: item, scale: scale)
@@ -575,14 +573,10 @@ final class LauncherSphereNSView: NSView {
 
     private func updateNodeLabelAppearance() {
         let fg = isDark ? NSColor(white: 0.96, alpha: 1).cgColor : NSColor(white: 0.08, alpha: 1).cgColor
-        let bg = isDark
-            ? CGColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 0.72)
-            : CGColor(red: 0.98, green: 0.99, blue: 1.0, alpha: 0.82)
         for slot in slots {
             slot.labelLayer.foregroundColor = fg
-            slot.labelBgLayer.backgroundColor = bg
+            slot.labelLayer.shadowOpacity = isDark ? 0.65 : 0
             slot.labelLayer.isHidden = !showNames
-            slot.labelBgLayer.isHidden = !showNames
         }
     }
 
@@ -876,7 +870,6 @@ final class LauncherSphereNSView: NSView {
                     ? (isActive ? 1.0 : Float(min(1.0, (p.z - labelThreshold) / max(0.08, 1.0 - labelThreshold) * 1.35)))
                     : 0
                 slot.labelLayer.opacity = labelAlpha
-                slot.labelBgLayer.opacity = labelAlpha
             }
         }
 
