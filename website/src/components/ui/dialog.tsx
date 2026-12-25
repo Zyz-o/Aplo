@@ -27,19 +27,21 @@ export function DialogContent({
       <BaseDialog.Backdrop
         className={cn(
           "fixed inset-0 z-50 bg-[var(--bg-overlay-scrim)] backdrop-blur-[6px]",
-          "transition-opacity duration-[200ms] ease-[var(--ease-enter)]",
-          "data-[ending-style]:opacity-0"
+          "transition-opacity duration-[200ms] ease-[var(--ease-out)]",
+          "data-[starting-style]:opacity-0",
+          "data-[ending-style]:opacity-0 data-[ending-style]:duration-[140ms] data-[ending-style]:pointer-events-none"
         )}
       />
       <BaseDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <BaseDialog.Popup
           data-continuous-corner="true"
           className={cn(
-            "relative w-full max-w-xl rounded-[24px] p-5",
+            "relative w-full max-w-xl rounded-[18px] p-5",
             "bg-[var(--bg-surface)] text-[var(--fg-primary)]",
             "border border-[var(--border-strong)] shadow-[var(--shadow-elevated)]",
-            "animate-pop-in transition-[opacity,transform] duration-[180ms] ease-[var(--ease-enter)]",
-            "data-[ending-style]:animate-none data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:duration-[140ms] data-[ending-style]:ease-[var(--ease-exit)]",
+            "transition-[opacity,transform] duration-[200ms] ease-[var(--ease-out)]",
+            "data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[starting-style]:translate-y-1",
+            "data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:duration-[140ms] data-[ending-style]:ease-[var(--ease-out)] data-[ending-style]:pointer-events-none",
             className
           )}
           {...props}

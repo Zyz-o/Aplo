@@ -405,10 +405,7 @@ export function LauncherInstrument({
             paddingStep={1}
             variant="card"
             inspectable={false}
-            className={cn(
-              "shadow-none transition-all duration-[260ms] ease-[var(--ease-move)]",
-              viewMode === "fullscreen" ? "min-h-[268px]" : "min-h-[268px]"
-            )}
+            className="min-h-[268px] shadow-none"
           >
             {visibleEntries.length === 0 ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center text-sm text-[var(--fg-secondary)]">
@@ -545,9 +542,16 @@ export function LauncherInstrument({
             aria-live="polite"
             className="flex min-h-[24px] flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--fg-secondary)] tabular-nums"
           >
-            <span className="truncate font-mono">
-              {statusMessage || `${allApps.length} ${t.instrument.footerCount} · ${t.instrument.dragTip}`}
-            </span>
+            {statusMessage ? (
+              <span className="truncate font-mono">{statusMessage}</span>
+            ) : (
+              <span className="flex flex-wrap items-center gap-x-3 font-mono">
+                <span>
+                  {allApps.length} {t.instrument.footerCount}
+                </span>
+                <span className="text-[var(--fg-muted)]">{t.instrument.dragTip}</span>
+              </span>
+            )}
             <span className="shrink-0 font-mono text-[var(--fg-muted)]">
               {historyPast.length}/50 {t.instrument.steps}
             </span>
@@ -654,10 +658,8 @@ export function LauncherInstrument({
           pendingCmd ? (
             <span className="inline-flex items-center gap-2">
               <ShieldAlert className="h-5 w-5 text-[var(--accent-primary)]" />
-              <span>
-                /{pendingCmd.id} ·{" "}
-                {locale === "zh" ? pendingCmd.zhTitle : pendingCmd.enTitle}
-              </span>
+              <span className="font-mono">/{pendingCmd.id}</span>
+              <span>{locale === "zh" ? pendingCmd.zhTitle : pendingCmd.enTitle}</span>
             </span>
           ) : null
         }

@@ -8,7 +8,6 @@ import {
   FolderOpen,
   Play,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 import { useTheme } from "@/theme/context";
@@ -272,7 +271,7 @@ function EmbeddedGlobe({
     }
     ctx.restore();
 
-    // Three-Tone Smoked Obsidian Sphere Core
+    // Softened Brushed Slate-Obsidian Sphere Core (balanced lightness, not pitch black)
     const sphereGrad = ctx.createRadialGradient(
       cx - radius * 0.36,
       cy - radius * 0.38,
@@ -282,15 +281,15 @@ function EmbeddedGlobe({
       radius * 1.01
     );
     if (isDark) {
-      sphereGrad.addColorStop(0, "rgba(52, 56, 66, 0.80)");
-      sphereGrad.addColorStop(0.28, "rgba(20, 22, 27, 0.85)");
-      sphereGrad.addColorStop(0.74, "rgba(7, 8, 11, 0.90)");
-      sphereGrad.addColorStop(0.94, "rgba(18, 20, 26, 0.88)");
-      sphereGrad.addColorStop(1, "rgba(255, 255, 255, 0.18)");
+      sphereGrad.addColorStop(0, "rgba(92, 102, 122, 0.72)");
+      sphereGrad.addColorStop(0.30, "rgba(42, 48, 60, 0.78)");
+      sphereGrad.addColorStop(0.74, "rgba(22, 26, 35, 0.84)");
+      sphereGrad.addColorStop(0.94, "rgba(34, 40, 52, 0.82)");
+      sphereGrad.addColorStop(1, "rgba(255, 255, 255, 0.24)");
     } else {
-      sphereGrad.addColorStop(0, "rgba(255, 255, 255, 0.88)");
-      sphereGrad.addColorStop(0.45, "rgba(232, 234, 240, 0.82)");
-      sphereGrad.addColorStop(0.84, "rgba(202, 206, 215, 0.86)");
+      sphereGrad.addColorStop(0, "rgba(255, 255, 255, 0.90)");
+      sphereGrad.addColorStop(0.45, "rgba(232, 236, 243, 0.84)");
+      sphereGrad.addColorStop(0.84, "rgba(202, 208, 219, 0.86)");
       sphereGrad.addColorStop(1, "rgba(11, 12, 15, 0.16)");
     }
 
@@ -402,14 +401,69 @@ function EmbeddedGlobe({
     ctx.lineWidth = 1.35;
     ctx.stroke();
 
-    // Subtle targeting dashed reticle around the currently focused node on front hemisphere
+    // Delicate Central Precision Crosshair Locator (十字定位)
+    ctx.save();
+    const hairGap = 14;
+    const hairEnd = radius * 0.94;
+    ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.15)" : "rgba(11, 12, 15, 0.15)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    // Horizontal crosshair segments
+    ctx.moveTo(cx - hairEnd, cy);
+    ctx.lineTo(cx - hairGap, cy);
+    ctx.moveTo(cx + hairGap, cy);
+    ctx.lineTo(cx + hairEnd, cy);
+    // Vertical crosshair segments
+    ctx.moveTo(cx, cy - hairEnd);
+    ctx.lineTo(cx, cy - hairGap);
+    ctx.moveTo(cx, cy + hairGap);
+    ctx.lineTo(cx, cy + hairEnd);
+    ctx.stroke();
+
+    // Central open precision reticle ring + 4 cardinal ticks
+    ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.34)" : "rgba(11, 12, 15, 0.32)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const) {
+      ctx.moveTo(cx + dx * 6, cy + dy * 6);
+      ctx.lineTo(cx + dx * 12, cy + dy * 12);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle targeting crosshair reticle around the currently focused node on front hemisphere
     if (focusedPt && focusedPt.z > 0.15) {
       ctx.save();
+      const r = 34;
       ctx.beginPath();
-      ctx.arc(focusedPt.sx, focusedPt.sy, 34, 0, Math.PI * 2);
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.38)" : "rgba(11, 12, 15, 0.34)";
+      ctx.arc(focusedPt.sx, focusedPt.sy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.42)" : "rgba(11, 12, 15, 0.36)";
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = isDark ? "rgba(243, 245, 248, 0.62)" : "rgba(11, 12, 15, 0.52)";
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      for (const [dx, dy] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ] as const) {
+        ctx.moveTo(focusedPt.sx + dx * (r - 3), focusedPt.sy + dy * (r - 3));
+        ctx.lineTo(focusedPt.sx + dx * (r + 5), focusedPt.sy + dy * (r + 5));
+      }
       ctx.stroke();
       ctx.restore();
     }
@@ -709,10 +763,10 @@ export function HeroStage({
             {t.hero.lead}
           </p>
 
-          {/* Dual Pill CTAs */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          {/* Dual Crisp Rounded-Rect CTAs */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-              <Button variant="accent" size="lg" pill className="h-[50px] px-8 text-[15px] font-semibold">
+              <Button variant="accent" size="lg" radiusPx={10} className="h-[46px] px-7 text-[15px] font-semibold">
                 <Download className="h-4 w-4" />
                 <span>{t.hero.download}</span>
               </Button>
@@ -720,18 +774,24 @@ export function HeroStage({
             <Button
               variant="tactile"
               size="lg"
-              pill
+              radiusPx={10}
               onClick={() => onSummon("")}
-              className="h-[50px] px-7 text-[15px] font-medium"
+              className="h-[46px] px-6 text-[15px] font-medium"
             >
               {t.hero.openLauncher}
             </Button>
           </div>
 
-          {/* Quiet De-Risking Fact Line */}
-          <p className="mt-4 text-sm text-[var(--fg-muted)] tabular-nums">
-            {t.hero.trustLine} · v{APP_VERSION} · {APP_MIN_OS} {APP_ARCH}
-          </p>
+          {/* Quiet De-Risking Fact Line (clean spaced items, zero middle dots) */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-[var(--fg-muted)] tabular-nums">
+            {t.hero.trustLine.split(/\s*·\s*/).map((part) => (
+              <span key={part}>{part}</span>
+            ))}
+            <span>v{APP_VERSION}</span>
+            <span>
+              {APP_MIN_OS} {APP_ARCH}
+            </span>
+          </div>
         </div>
 
         {/* Centerpiece macOS Pro Showcase Window + Single Floating Foreground Story Card */}
@@ -739,7 +799,7 @@ export function HeroStage({
           <div
             data-continuous-corner="true"
             className={cn(
-              "showcase-window overflow-hidden rounded-[22px] transition-all duration-[260ms]",
+              "showcase-window overflow-hidden rounded-[16px]",
               activeTab === "globe" ? "lg:w-[92%]" : "w-full"
             )}
           >
@@ -809,8 +869,12 @@ export function HeroStage({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-4 py-3.5 text-sm">
-                    <span className="font-mono text-[var(--fg-primary)]">/sleep · /lock · /trash</span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-4 py-3.5 text-sm">
+                    <div className="flex items-center gap-3 font-mono text-[var(--fg-primary)]">
+                      <span>/sleep</span>
+                      <span>/lock</span>
+                      <span>/trash</span>
+                    </div>
                     <span className="text-[var(--fg-secondary)]">{t.stage.safeCancelInline}</span>
                   </div>
                 </div>
@@ -819,14 +883,14 @@ export function HeroStage({
 
             {activeTab === "layouts" && (
               <div className="flex min-h-[340px] flex-col items-center justify-center gap-6 px-5 py-8 sm:min-h-[440px] sm:px-10 lg:min-h-[500px]">
-                <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-recessed)] p-1">
+                <div className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] p-1">
                   {(["compact", "full"] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setLayoutPreview(m)}
                       className={cn(
-                        "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors",
+                        "rounded-[8px] px-4 py-1.5 text-xs font-semibold transition-colors duration-[160ms] ease-[var(--ease-out)]",
                         layoutPreview === m
                           ? "bg-[var(--accent-primary)] text-[var(--fg-on-accent)]"
                           : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -839,7 +903,7 @@ export function HeroStage({
 
                 <div
                   className={cn(
-                    "mx-auto rounded-[18px] border border-[var(--border-strong)] bg-[var(--bg-recessed)] p-5 transition-[width] duration-[300ms] ease-[var(--ease-enter)]",
+                    "mx-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-recessed)] p-5",
                     layoutPreview === "compact" ? "w-full max-w-[440px]" : "w-full max-w-[760px]"
                   )}
                 >
@@ -889,12 +953,12 @@ export function HeroStage({
             )}
           </div>
 
-          {/* Foreground Overlapping Story Card (Visible on 3D Globe Tab — MemoDock Depth Signature) */}
+          {/* Foreground Overlapping Story Card (Visible on 3D Globe Tab) */}
           {activeTab === "globe" && (
             <aside
               aria-label={t.stage.floatingCardAria}
               data-continuous-corner="true"
-              className="floating-story-card mt-4 rounded-[20px] p-4 sm:p-5 lg:absolute lg:right-0 lg:bottom-8 lg:z-40 lg:mt-0 lg:w-[300px]"
+              className="floating-story-card mt-4 rounded-[14px] p-4 sm:p-5 lg:absolute lg:right-0 lg:bottom-8 lg:z-40 lg:mt-0 lg:w-[300px]"
             >
               <div className="flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
                 <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[var(--fg-primary)]">
@@ -913,14 +977,15 @@ export function HeroStage({
                   <div className="truncate text-[16px] font-bold text-[var(--fg-primary)]">
                     {locale === "zh" ? selectedNode.zh : selectedNode.en}
                   </div>
-                  <div className="mt-0.5 text-xs text-[var(--fg-secondary)] tabular-nums">
-                    {selectedNode.arch} · {selectedNode.sizeMB} MB
+                  <div className="mt-0.5 flex items-center gap-2.5 text-xs text-[var(--fg-secondary)] tabular-nums">
+                    <span>{selectedNode.arch}</span>
+                    <span>{selectedNode.sizeMB} MB</span>
                   </div>
                 </div>
                 <Button
                   variant="tactile"
                   size="xs"
-                  pill
+                  radiusPx={8}
                   onClick={() => onSummon(selectedNode.initials)}
                   className="shrink-0 px-3"
                 >
@@ -939,20 +1004,20 @@ export function HeroStage({
           )}
         </div>
 
-        {/* MemoDock-Style 4-Tab Pill Switcher + Concise Caption + Full Demo Trigger */}
+        {/* 4-Tab Concentric Switcher + Concise Caption + Full Demo Trigger */}
         <div className="mt-7 flex flex-col items-center gap-4 text-center">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ShowcaseTab)}>
-            <TabsList className="rounded-full p-1 [&>[data-tab-indicator]]:!rounded-full">
-              <TabsTrigger value="globe" className="rounded-full px-4 text-[14px]">
+            <TabsList className="p-1">
+              <TabsTrigger value="globe" className="px-4 text-[14px]">
                 {t.stage.tabGlobe}
               </TabsTrigger>
-              <TabsTrigger value="search" className="rounded-full px-4 text-[14px]">
+              <TabsTrigger value="search" className="px-4 text-[14px]">
                 {t.stage.tabSearch}
               </TabsTrigger>
-              <TabsTrigger value="layouts" className="rounded-full px-4 text-[14px]">
+              <TabsTrigger value="layouts" className="px-4 text-[14px]">
                 {t.stage.tabLayouts}
               </TabsTrigger>
-              <TabsTrigger value="folders" className="rounded-full px-4 text-[14px]">
+              <TabsTrigger value="folders" className="px-4 text-[14px]">
                 {t.stage.tabFolders}
               </TabsTrigger>
             </TabsList>
@@ -965,22 +1030,12 @@ export function HeroStage({
           <button
             type="button"
             onClick={() => onSummon("")}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--accent-soft)] px-5 py-2.5 text-[14px] font-semibold text-[var(--fg-primary)] hover:bg-[var(--bg-recessed-hover)] transition-colors"
+            data-continuous-corner="true"
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--border-strong)] bg-[var(--accent-soft)] px-4.5 py-2.5 text-[14px] font-semibold text-[var(--fg-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-recessed-hover)] active:scale-[0.97] transition-[transform,background-color] duration-[160ms] ease-[var(--ease-out)]"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>{t.stage.launchFullDemo}</span>
           </button>
-        </div>
-
-        {/* Clean Trust Facts Strip (MemoDock Logos-row rhythm, zero fake partner claims) */}
-        <div className="mt-14 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-[var(--border-subtle)] pt-8 text-sm text-[var(--fg-secondary)]">
-          <span className="inline-flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[var(--fg-muted)]" />
-            <span>{t.stage.factOffline}</span>
-          </span>
-          <span>{t.stage.factNative}</span>
-          <span>{t.stage.factImport}</span>
-          <span>{t.stage.factUndo}</span>
         </div>
       </div>
     </section>

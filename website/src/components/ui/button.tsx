@@ -17,15 +17,15 @@ export const buttonVariants = cva(
         accent: "btn-tactile-accent",
         tactile: "btn-tactile-neutral text-[var(--fg-primary)]",
         glass:
-          "liquid-glass text-[var(--fg-primary)] hover:border-[var(--border-strong)] active:translate-y-[1px] transition-[transform,border-color] duration-[140ms]",
+          "liquid-glass text-[var(--fg-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] active:scale-[0.97] transition-[transform,border-color] duration-[160ms] ease-[var(--ease-out)]",
         outline:
-          "border border-[var(--border-strong)] bg-transparent text-[var(--fg-primary)] hover:bg-[var(--bg-recessed)] active:translate-y-[1px] transition-[transform,background-color,border-color] duration-[140ms]",
+          "border border-[var(--border-strong)] bg-transparent text-[var(--fg-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-recessed)] active:scale-[0.97] transition-[transform,background-color,border-color] duration-[160ms] ease-[var(--ease-out)]",
         ghost:
-          "bg-transparent text-[var(--fg-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--fg-primary)] active:translate-y-[1px] transition-[transform,background-color,color] duration-[140ms]",
+          "bg-transparent text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-recessed)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-[transform,background-color,color] duration-[160ms] ease-[var(--ease-out)]",
         subtle:
-          "bg-[var(--bg-recessed)] text-[var(--fg-primary)] hover:bg-[var(--bg-recessed-hover)] active:translate-y-[1px] transition-[transform,background-color] duration-[140ms]",
+          "bg-[var(--bg-recessed)] text-[var(--fg-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-recessed-hover)] active:scale-[0.97] transition-[transform,background-color] duration-[160ms] ease-[var(--ease-out)]",
         destructive:
-          "bg-red-600 text-white border border-red-700 shadow-sm hover:bg-red-500 active:translate-y-[1px] transition-[transform,background-color] duration-[140ms]",
+          "bg-red-600 text-white border border-red-700 shadow-sm [@media(hover:hover)_and_(pointer:fine)]:hover:bg-red-500 active:scale-[0.97] transition-[transform,background-color] duration-[160ms] ease-[var(--ease-out)]",
       },
       size: {
         xs: "h-7 px-2 text-xs",

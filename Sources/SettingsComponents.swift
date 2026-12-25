@@ -24,19 +24,9 @@ enum SettingsPalette {
 struct SettingsBackdropView: View {
     let accentColor: Color
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         Color(nsColor: SettingsPalette.canvas(dark: scheme == .dark))
-            .overlay {
-                if !reduceTransparency {
-                    RadialGradient(
-                        colors: [accentColor.opacity(scheme == .dark ? 0.09 : 0.06), .clear],
-                        center: .topTrailing, startRadius: 0, endRadius: 480
-                    )
-                    .allowsHitTesting(false)
-                }
-            }
             .ignoresSafeArea()
     }
 }
@@ -141,28 +131,15 @@ struct SettingsSidebar: View {
             }
             .scrollIndicators(.automatic)
 
-            HStack(alignment: .center, spacing: 6) {
-                Circle()
-                    .fill(model.accentColor.opacity(0.85))
-                    .frame(width: 6, height: 6)
-                Text(model.text("设置自动保存"))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                scheme == .dark ? Color.white.opacity(0.045) : Color.white.opacity(0.62),
-                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(.primary.opacity(scheme == .dark ? 0.08 : 0.06), lineWidth: 1)
-            )
+            Text(model.text("设置自动保存"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.tertiary)
+                .padding(.horizontal, 8)
+                .padding(.top, 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(13)
-        .frame(width: 210)
+        .padding(14)
+        .frame(width: 236)
         .frame(maxHeight: .infinity)
         .background {
             SettingsPalette.sidebar(dark: scheme == .dark).ignoresSafeArea()
@@ -244,7 +221,7 @@ struct SettingsCardSurface: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let border = Color.primary.opacity(contrast == .increased ? 0.27 : (scheme == .dark ? 0.13 : 0.09))
         content
             .background(SettingsPalette.card(dark: scheme == .dark), in: shape)
@@ -263,22 +240,15 @@ struct SettingsGroup<Content: View>: View {
     var collapsible = false
     @State private var expanded = false
     let content: Content
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            let heading = HStack(alignment: .center, spacing: 9) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(model.accentColor.opacity(scheme == .dark ? 0.18 : 0.12))
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .strokeBorder(model.accentColor.opacity(scheme == .dark ? 0.28 : 0.20), lineWidth: 1)
-                    Image(systemName: icon)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(model.accentColor)
-                }
-                .frame(width: 26, height: 26)
-                .accessibilityHidden(true)
+            let heading = HStack(alignment: .center, spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
 
                 Text(model.text(title))
                     .font(.system(size: 14, weight: .semibold))
@@ -501,12 +471,12 @@ struct SettingsActionButtonStyle: ButtonStyle {
             .background(fill, in: shape)
             .overlay(shape.strokeBorder(border, lineWidth: 1))
             .shadow(color: .black.opacity(isEnabled ? (scheme == .dark ? 0.14 : 0.03) : 0), radius: 1.5, y: 1)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .opacity(isEnabled ? 1 : 0.42)
             .contentShape(shape)
             .onHover { hovered = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.11), value: hovered)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

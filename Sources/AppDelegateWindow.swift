@@ -181,14 +181,15 @@ extension AppDelegate {
         panel.makeKeyAndOrderFront(nil)
         if animateOpen {
             panel.contentView?.wantsLayer = true
+            let timing = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
             let scale = CABasicAnimation(keyPath: "transform.scale")
             scale.fromValue = 0.965; scale.toValue = 1
-            scale.duration = 0.22
-            scale.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+            scale.duration = 0.18
+            scale.timingFunction = timing
             panel.contentView?.layer?.add(scale, forKey: "aplo.open")
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.17
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                context.duration = 0.18
+                context.timingFunction = timing
                 panel.animator().alphaValue = 1
             }
         }
@@ -224,14 +225,15 @@ extension AppDelegate {
         hideGeneration = generation
         closingPanel = true
         panel.contentView?.wantsLayer = true
+        let timing = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
         let scale = CABasicAnimation(keyPath: "transform.scale")
-        scale.fromValue = 1; scale.toValue = 0.978
-        scale.duration = 0.11
-        scale.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        scale.fromValue = 1; scale.toValue = 0.975
+        scale.duration = 0.12
+        scale.timingFunction = timing
         panel.contentView?.layer?.add(scale, forKey: "aplo.close")
         NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.11
-            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            context.duration = 0.12
+            context.timingFunction = timing
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             MainActor.assumeIsolated {

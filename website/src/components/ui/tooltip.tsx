@@ -42,9 +42,11 @@ export function Tooltip({ content, children, side = "bottom", sideOffset = 8 }: 
             className={cn(
               "max-w-xs rounded-[8px] px-2.5 py-1.5 text-xs font-medium leading-snug",
               "bg-[var(--fg-primary)] text-[var(--bg-canvas)] shadow-[var(--shadow-card)]",
-              "transition-[opacity,transform] duration-[150ms] ease-[var(--ease-enter)]",
-              "data-[starting-style]:opacity-0 data-[starting-style]:scale-95",
-              "data-[ending-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:duration-[110ms]"
+              "origin-[var(--transform-origin)]",
+              "transition-[opacity,transform] duration-[125ms] ease-[var(--ease-out)]",
+              "data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.97]",
+              "data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:duration-[100ms] data-[ending-style]:pointer-events-none",
+              "data-[instant]:transition-none"
             )}
           >
             {content}

@@ -62,13 +62,13 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
           ))}
         </nav>
 
-        {/* Right: Minimal Language, Theme, Spec Menu, and Single Pill CTA */}
+        {/* Right: Minimal Language, Theme, Spec Menu, and Primary Action */}
         <div className="flex items-center gap-1.5">
           <Tooltip content={t.nav.switchLang}>
             <Button
               variant="ghost"
               size="sm"
-              pill
+              radiusPx={8}
               onClick={toggleLocale}
               aria-label={t.nav.switchLang}
               className="h-9 px-3 text-[14px] font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -82,7 +82,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
             <Button
               variant="ghost"
               size="sm"
-              pill
+              radiusPx={8}
               onClick={toggleTheme}
               aria-label={theme === "dark" ? t.nav.themeLight : t.nav.themeDark}
               className="h-9 w-9 p-0 text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -97,7 +97,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  pill
+                  radiusPx={8}
                   aria-label={t.nav.more}
                   className="hidden h-9 w-9 p-0 text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] md:inline-flex"
                 >
@@ -158,7 +158,7 @@ export function TopRail({ onSummon }: { onSummon: () => void }) {
             rel="noopener noreferrer"
             className="hidden sm:inline-flex"
           >
-            <Button variant="accent" size="sm" pill className="h-9 px-4 text-[14px] font-semibold">
+            <Button variant="accent" size="sm" radiusPx={8} className="h-9 px-4 text-[14px] font-semibold">
               {t.nav.downloadShort}
             </Button>
           </a>

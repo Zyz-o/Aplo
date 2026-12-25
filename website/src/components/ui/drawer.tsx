@@ -39,8 +39,9 @@ export function DrawerSheet({
       <BaseDrawer.Backdrop
         className={cn(
           "fixed inset-0 z-50 bg-[var(--bg-overlay-scrim)] backdrop-blur-[6px]",
-          "transition-opacity duration-[220ms] ease-[var(--ease-enter)]",
-          "data-[ending-style]:opacity-0"
+          "transition-opacity duration-[220ms] ease-[var(--ease-out)]",
+          "data-[starting-style]:opacity-0",
+          "data-[ending-style]:opacity-0 data-[ending-style]:duration-[160ms] data-[ending-style]:pointer-events-none"
         )}
       />
       <BaseDrawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
@@ -48,13 +49,14 @@ export function DrawerSheet({
           data-continuous-corner="true"
           className={cn(
             "relative flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden",
-            "rounded-t-[28px] rounded-b-none",
+            "rounded-t-[20px] rounded-b-none",
             "bg-[var(--bg-surface)] text-[var(--fg-primary)]",
             "border-t border-x border-[var(--border-strong)] shadow-[var(--shadow-elevated)]",
-            "animate-sheet-in transition-transform duration-[280ms] ease-[var(--ease-spring)]",
+            "transition-transform duration-[280ms] ease-[var(--ease-drawer)]",
             "[transform:translateY(var(--drawer-swipe-movement-y,0px))]",
-            "data-[swiping]:animate-none data-[swiping]:transition-none",
-            "data-[ending-style]:animate-none data-[ending-style]:[transform:translateY(100%)] data-[ending-style]:duration-[200ms] data-[ending-style]:ease-[var(--ease-exit)]",
+            "data-[swiping]:transition-none",
+            "data-[starting-style]:[transform:translateY(100%)]",
+            "data-[ending-style]:[transform:translateY(100%)] data-[ending-style]:duration-[200ms] data-[ending-style]:ease-[var(--ease-drawer)] data-[ending-style]:pointer-events-none",
             className
           )}
           {...props}
@@ -81,7 +83,7 @@ export function DrawerSheet({
               </div>
               <BaseDrawer.Close
                 aria-label={closeLabel}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] active:scale-95"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)]"
               >
                 <X className="h-4 w-4" />
               </BaseDrawer.Close>

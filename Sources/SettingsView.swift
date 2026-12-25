@@ -52,7 +52,6 @@ struct SettingsView: View {
     @ObservedObject var model: LauncherModel
     @Environment(\.colorScheme) private var scheme
     @State private var category: SettingsCategory = .general
-    @State private var legacyExpanded = false
     @State private var scalePreview = false
     @State private var settingsQuery = ""
     @State private var resettingPage = false
@@ -89,27 +88,27 @@ struct SettingsView: View {
             SearchResult(title: "窗口阴影", category: .appearance, section: "窗口阴影", keywords: "投影 边框 shadow"),
             SearchResult(title: "主题", category: .appearance, section: "主题", keywords: "外观主题 深色 浅色 暗黑 跟随系统 dark light theme"),
             SearchResult(title: "应用名称样式", category: .appearance, section: "应用名称样式", keywords: "字体 字重 粗细 系统字体 font family weight bold light"),
-            SearchResult(title: "顶部标识", category: .appearance, section: "顶部标识", keywords: "顶部名称大小 标题 Aplo header title brand"),
-            SearchResult(title: "色盲友好", category: .appearance, section: "色盲友好", keywords: "界面配色 红绿 蓝黄 单色 高对比 强调色 accent contrast color vision"),
+            SearchResult(title: "顶部标识", category: .appearance, section: "顶部名称大小", keywords: "顶部名称大小 标题 Aplo header title brand"),
+            SearchResult(title: "色盲友好", category: .appearance, section: "界面配色", keywords: "界面配色 红绿 蓝黄 单色 高对比 强调色 accent contrast color vision"),
             SearchResult(title: "大小", category: .layout, section: "大小", keywords: "布局预览 调整大小与对比 zoom scale preview"),
             SearchResult(title: "图标大小", category: .layout, section: "图标大小", keywords: "缩放 百分比 icon size scale"),
             SearchResult(title: "文字大小", category: .layout, section: "文字大小", keywords: "字号 缩放 text size scale"),
             SearchResult(title: "移动与排列", category: .layout, section: "移动与排列", keywords: "网格排列 自由放置 拖拽 grid free placement arrange"),
             SearchResult(title: "网格密度", category: .layout, section: "网格密度", keywords: "列数 行数 小窗口 全屏 横向 分页 columns rows density"),
             SearchResult(title: "呼出快捷键", category: .shortcuts, section: "呼出快捷键", keywords: "全局热键 录制 恢复默认 hotkey shortcut keybinding"),
-            SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "F4 备选呼出键", keywords: "F4 备选呼出键 启动台键 spotlight"),
-            SearchResult(title: "屏幕热角", category: .shortcuts, section: "屏幕热角", keywords: "停留角落呼出 左上 右上 左下 右下 hot corner"),
+            SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "启用 F4 呼出", keywords: "F4 备选呼出键 启动台键 spotlight"),
+            SearchResult(title: "屏幕热角", category: .shortcuts, section: "停留角落呼出", keywords: "停留角落呼出 左上 右上 左下 右下 hot corner"),
             SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动", keywords: "连续滚动 分页切换 浏览方向 左右 上下 滑动灵敏度 手势 滚轮 scroll swipe sensitivity direction"),
             SearchResult(title: "启用滑动翻页", category: .shortcuts, section: "启用滑动翻页", keywords: "触控板 翻页 swipe paging"),
             SearchResult(title: "反向翻页", category: .shortcuts, section: "反向翻页", keywords: "自然滚动 方向反转 reverse natural"),
-            SearchResult(title: "文件夹浏览", category: .shortcuts, section: "文件夹浏览", keywords: "文件夹浏览方式 纵向 跟随主界面 folder navigation"),
+            SearchResult(title: "文件夹浏览", category: .shortcuts, section: "文件夹浏览方式", keywords: "文件夹浏览方式 纵向 跟随主界面 folder navigation"),
             SearchResult(title: "图标悬停放大", category: .shortcuts, section: "图标悬停放大", keywords: "外观与行为 Dock 放大 hover magnify"),
             SearchResult(title: "界面动画", category: .shortcuts, section: "界面动画", keywords: "动态效果 过渡 淡入 animations motion"),
             SearchResult(title: "整理时轻晃图标", category: .shortcuts, section: "整理时轻晃图标", keywords: "抖动 摇晃 wiggle jiggle"),
             SearchResult(title: "触控板震动反馈", category: .shortcuts, section: "触控板震动反馈", keywords: "触觉 震动 触控板 拖拽 卡扣 haptic trackpad vibration"),
             SearchResult(title: "启用音效", category: .shortcuts, section: "启用音效", keywords: "界面音效 音量 声音 sound audio volume"),
             SearchResult(title: "选择音效", category: .shortcuts, section: "选择音效", keywords: "打开面板 收起面板 选择与翻页 试听 preview sound"),
-            SearchResult(title: "键盘操作", category: .shortcuts, section: "键盘操作", keywords: "⌘1 ⌘9 数字快捷键 方向键 回车 keyboard number shortcuts"),
+            SearchResult(title: "键盘操作", category: .shortcuts, section: "⌘1–⌘9 快速打开前九项", keywords: "⌘1 ⌘9 数字快捷键 方向键 回车 keyboard number shortcuts"),
             SearchResult(title: "显示帧率与帧耗时", category: .shortcuts, section: "高级诊断", keywords: "帧率 掉帧 性能 诊断 fps frame stats diagnostics"),
             SearchResult(title: "卸载工具", category: .hidden, section: "卸载工具", keywords: "废纸篓 Pearcleaner AppCleaner 删除 卸载 trash uninstall"),
             SearchResult(title: "自动分类应用", category: .hidden, section: "自动分类", keywords: "自动分类 转为手动文件夹 分组 categories manual folders"),
@@ -474,6 +473,13 @@ struct SettingsView: View {
             card("主题", icon: "circle.lefthalf.filled") {
                 segmentedRow("外观主题", selection: preference(\.appearance),
                              options: LauncherAppearance.allCases.map { ($0, model.text($0.title)) })
+                SettingsDivider()
+                menuRow("界面配色", selection: preference(\.colorVision),
+                        options: LauncherColorVision.allCases.map { ($0, model.text($0.title)) })
+                note("调整界面强调色，选中状态同时使用边框与勾选标记。应用原始图标保持原色，避免影响辨认。")
+                SettingsDivider()
+                percentageRow("顶部名称大小", key: \.brandNamePercent, range: 70...160, step: 5, multiplier: 1)
+                note("仅调整顶部 Aplo 名称，不改变应用网格大小。")
             }
             card("应用名称样式", icon: "character.cursor.ibeam") {
                 menuRow("字体", selection: preference(\.labelFontFamily), minWidth: 112, maxWidth: 220,
@@ -482,15 +488,6 @@ struct SettingsView: View {
                 menuRow("字重", selection: preference(\.labelWeight),
                         options: LauncherLabelWeight.allCases.map { ($0, model.text($0.title)) })
                 note("名称不带背景块。字体只影响应用与文件夹名称，繁体中文在通用的语言选项中选择。")
-            }
-            card("顶部标识", icon: "app.badge") {
-                percentageRow("顶部名称大小", key: \.brandNamePercent, range: 70...160, step: 5, multiplier: 1)
-                note("仅调整顶部 Aplo 名称，不改变应用网格大小。")
-            }
-            card("色盲友好", icon: "swatchpalette") {
-                menuRow("界面配色", selection: preference(\.colorVision),
-                        options: LauncherColorVision.allCases.map { ($0, model.text($0.title)) })
-                note("调整界面强调色，选中状态同时使用边框与勾选标记。应用原始图标保持原色，避免影响辨认。")
             }
 
         case .layout:
@@ -558,8 +555,23 @@ struct SettingsView: View {
                     }
                 }
                 note("至少包含 ⌘、⌃ 或 ⌥。Esc 取消录制，冲突时保留原快捷键。")
-            }
-            card("键盘操作", icon: "arrow.left.arrow.right") {
+                SettingsDivider()
+                switchRow("启用 F4 呼出", key: \.f4ShortcutEnabled)
+                if !model.f4ShortcutAvailable {
+                    SettingsStatusPill(text: model.text("F4 已被占用，请继续使用原快捷键或菜单栏入口。"), icon: "exclamationmark.triangle.fill", tint: .orange)
+                }
+                note("默认关闭，不修改系统键盘设置。部分键盘需要 Fn＋F4；带搜索图案的按键可能仍打开 Spotlight。")
+                SettingsDivider()
+                menuRow("停留角落呼出", selection: preference(\.hotCorner),
+                        options: [
+                            ("off", model.text("不启用")),
+                            ("topLeft", model.text("左上角")),
+                            ("topRight", model.text("右上角")),
+                            ("bottomLeft", model.text("左下角")),
+                            ("bottomRight", model.text("右下角"))
+                        ])
+                note("鼠标在角落停留片刻后打开。默认关闭；若系统热角使用同一角落，建议选择其他位置。")
+                SettingsDivider()
                 switchRow("⌘1–⌘9 快速打开前九项", key: \.numberShortcutsEnabled)
                 note(model.isContinuousScrolling
                      ? "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 跳转一组应用\n⌃⌘F 切换显示方式 · Esc 逐层返回或收起"
@@ -582,8 +594,7 @@ struct SettingsView: View {
                 switchRow("反向翻页", key: \.reversePaging)
                     .disabled(!model.preferences.swipeEnabled || model.isContinuousScrolling)
                 note("连续滚动与分页都使用滑动灵敏度倍率。连续滚动保留系统惯性，可停在任意位置；反向和滑动开关仅用于分页模式。")
-            }
-            card("文件夹浏览", icon: "folder") {
+                SettingsDivider()
                 menuRow("文件夹浏览方式", selection: preference(\.folderNavigation),
                         options: [
                             ("inherit", model.text("跟随主界面")),
@@ -608,32 +619,22 @@ struct SettingsView: View {
                 SettingsDivider()
                 percentageRow("音量", key: \.soundVolume, range: 0...1, step: 0.05, multiplier: 100)
                 note("仅调整 Aplo 的音效音量，不改变系统音量。默认关闭，试听按钮始终可用。")
-            }
-            card("F4 备选呼出键", collapsible: true, icon: "menubar.rectangle") {
-                switchRow("启用 F4 呼出", key: \.f4ShortcutEnabled)
-                if !model.f4ShortcutAvailable {
-                    SettingsStatusPill(text: model.text("F4 已被占用，请继续使用原快捷键或菜单栏入口。"), icon: "exclamationmark.triangle.fill", tint: .orange)
+                SettingsDivider()
+                VStack(alignment: .leading, spacing: 13) {
+                    soundRow("打开面板", key: \.soundOpen)
+                    SettingsDivider()
+                    soundRow("收起面板", key: \.soundClose)
+                    SettingsDivider()
+                    soundRow("选择与翻页", key: \.soundNavigation)
+                    note("使用 macOS 系统音效；选择“无”可单独关闭某项。")
                 }
-                note("默认关闭，不修改系统键盘设置。部分键盘需要 Fn＋F4；带搜索图案的按键可能仍打开 Spotlight。")
-            }
-            card("屏幕热角", collapsible: true, icon: "arrow.up.left.and.arrow.down.right") {
-                menuRow("停留角落呼出", selection: preference(\.hotCorner),
-                        options: [
-                            ("off", model.text("不启用")),
-                            ("topLeft", model.text("左上角")),
-                            ("topRight", model.text("右上角")),
-                            ("bottomLeft", model.text("左下角")),
-                            ("bottomRight", model.text("右下角"))
-                        ])
-                note("鼠标在角落停留片刻后打开。默认关闭；若系统热角使用同一角落，建议选择其他位置。")
-            }
-            card("选择音效", collapsible: true, icon: "music.note") {
-                soundRow("打开面板", key: \.soundOpen)
-                SettingsDivider()
-                soundRow("收起面板", key: \.soundClose)
-                SettingsDivider()
-                soundRow("选择与翻页", key: \.soundNavigation)
-                note("使用 macOS 系统音效；选择“无”可单独关闭某项。")
+                .id("选择音效")
+                .background {
+                    if highlightedSection == "选择音效" {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(model.accentColor.opacity(0.14))
+                    }
+                }
             }
             card("高级诊断", collapsible: true, icon: "gauge.with.dots.needle.33percent") {
                 switchRow("显示帧率与帧耗时", key: \.showFrameStats)
@@ -748,40 +749,31 @@ struct SettingsView: View {
                 }
                 note("保存两套布局的顺序、文件夹、坐标、排列方式和呼出快捷键。恢复前自动备份，扫描完成后再提交；读取可取消。外观和翻页偏好单独保存。")
             }
-            card("旧版 Launchpad", icon: "square.grid.3x3") {
-                SettingsDisclosureCard(
-                    model.text("导入旧布局"),
-                    icon: "arrow.down.doc",
-                    isExpanded: $legacyExpanded,
-                    accentColor: model.accentColor
-                ) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .center, spacing: 10) {
-                            Button {
-                                model.onNativeImport?()
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .semibold))
-                                    Text(model.text("检测本机旧布局"))
-                                }
-                            }
-                            .settingsButton(.accent(model.accentColor))
-                            .disabled(model.importInProgress)
-
-                            Button {
-                                model.onLegacyImport?()
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "doc.zipper").font(.system(size: 11, weight: .semibold))
-                                    Text(model.text("选择旧备份…"))
-                                }
-                            }
-                            .settingsButton(.secondary)
-                            .disabled(model.importInProgress)
+            card("旧版 Launchpad", collapsible: true, icon: "square.grid.3x3") {
+                HStack(alignment: .center, spacing: 10) {
+                    Button {
+                        model.onNativeImport?()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .semibold))
+                            Text(model.text("检测本机旧布局"))
                         }
-                        note("支持旧数据库及含数据库的 .lmy / .zip。保留可匹配应用的顺序和文件夹，按每页 18 项重新分页；不修改源文件。没有旧数据就无法还原个人布局。")
                     }
+                    .settingsButton(.accent(model.accentColor))
+                    .disabled(model.importInProgress)
+
+                    Button {
+                        model.onLegacyImport?()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "doc.zipper").font(.system(size: 11, weight: .semibold))
+                            Text(model.text("选择旧备份…"))
+                        }
+                    }
+                    .settingsButton(.secondary)
+                    .disabled(model.importInProgress)
                 }
+                note("支持旧数据库及含数据库的 .lmy / .zip。保留可匹配应用的顺序和文件夹，按每页 18 项重新分页；不修改源文件。没有旧数据就无法还原个人布局。")
             }
 
         case .updates:
@@ -858,17 +850,11 @@ struct SettingsView: View {
 
     private var aboutHeroCard: some View {
         HStack(alignment: .center, spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(model.accentColor.opacity(scheme == .dark ? 0.22 : 0.14))
-                    .frame(width: 66, height: 66)
-                    .blur(radius: 10)
-                Image(nsImage: appIcon)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 58, height: 58)
-                    .shadow(color: .black.opacity(0.20), radius: 5, y: 2)
-            }
+            Image(nsImage: appIcon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 56, height: 56)
+                .shadow(color: .black.opacity(0.20), radius: 5, y: 2)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .center, spacing: 8) {
                     Text("Aplo")
@@ -1107,7 +1093,7 @@ struct SettingsView: View {
     private func note(_ text: String) -> some View {
         Text(model.text(text))
             .fixedSize(horizontal: false, vertical: true)
-            .font(.system(size: 11.5))
+            .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .lineSpacing(2)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1132,18 +1118,19 @@ private struct ReleaseNoteCard: View {
                 .lineSpacing(2)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsDisclosureCard(
-                model.text("开发者详细记录（英文）"),
-                icon: "chevron.left.forwardslash.chevron.right",
-                isExpanded: $detailsExpanded,
-                accentColor: model.accentColor
-            ) {
+            SettingsDivider()
+            DisclosureGroup(isExpanded: $detailsExpanded) {
                 Text(.init(entry.developerDetails))
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .lineSpacing(2)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
+            } label: {
+                Text(model.text("开发者详细记录（英文）"))
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
         })
     }

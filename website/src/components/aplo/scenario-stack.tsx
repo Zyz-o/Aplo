@@ -109,9 +109,9 @@ export function ScenarioStack() {
           {/* Card 1: Independent Compact & Fullscreen Layouts */}
           <article
             data-continuous-corner="true"
-            className="quiet-panel rounded-[24px] p-6 sm:p-8"
+            className="quiet-panel rounded-[16px] p-6 sm:p-8"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
               <Layers className="h-5 w-5" />
             </div>
 
@@ -122,15 +122,15 @@ export function ScenarioStack() {
               {t.scenes.card1Body}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setLayoutMode("compact")}
                 className={cn(
-                  "rounded-full border px-4 py-2 text-xs font-semibold transition-colors",
+                  "rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-[transform,colors] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
                   layoutMode === "compact"
                     ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
                 )}
               >
                 {t.scenes.card1CompactPill}
@@ -139,10 +139,10 @@ export function ScenarioStack() {
                 type="button"
                 onClick={() => setLayoutMode("full")}
                 className={cn(
-                  "rounded-full border px-4 py-2 text-xs font-semibold transition-colors",
+                  "rounded-[8px] border px-3.5 py-2 text-xs font-semibold transition-[transform,colors] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
                   layoutMode === "full"
                     ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
                 )}
               >
                 {t.scenes.card1FullPill}
@@ -151,7 +151,7 @@ export function ScenarioStack() {
 
             <div
               className={cn(
-                "mt-5 grid gap-3 border-t border-[var(--border-subtle)] pt-5 transition-all duration-[240ms]",
+                "mt-5 grid gap-3 border-t border-[var(--border-subtle)] pt-5",
                 layoutMode === "compact"
                   ? "max-w-[440px] grid-cols-5"
                   : "max-w-full grid-cols-4 sm:grid-cols-7"
@@ -171,10 +171,10 @@ export function ScenarioStack() {
           {/* Card 2: Wave-Ripple Dragging + 50-Step Undo */}
           <article
             data-continuous-corner="true"
-            className="quiet-panel rounded-[24px] p-6 sm:p-8"
+            className="quiet-panel rounded-[16px] p-6 sm:p-8"
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
                 <MoveHorizontal className="h-5 w-5" />
               </div>
               <span className="font-mono text-xs text-[var(--fg-muted)] tabular-nums">
@@ -242,7 +242,7 @@ export function ScenarioStack() {
                         onClick={() => moveItem(idx, idx - 1)}
                         disabled={idx === 0}
                         aria-label={`${t.drag.left} ${locale === "zh" ? node.zh : node.en}`}
-                        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-30"
+                        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)] disabled:opacity-30"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
@@ -251,7 +251,7 @@ export function ScenarioStack() {
                         onClick={() => moveItem(idx, idx + 1)}
                         disabled={idx === order.length - 1}
                         aria-label={`${t.drag.right} ${locale === "zh" ? node.zh : node.en}`}
-                        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-30"
+                        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)] active:scale-[0.97] transition-transform duration-[160ms] ease-[var(--ease-out)] disabled:opacity-30"
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
@@ -262,11 +262,11 @@ export function ScenarioStack() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button variant="tactile" size="sm" pill disabled={history.length === 0} onClick={undo}>
+              <Button variant="tactile" size="sm" radiusPx={8} disabled={history.length === 0} onClick={undo}>
                 <Undo2 className="h-3.5 w-3.5" />
                 <span>{t.instrument.undo}</span>
               </Button>
-              <Button variant="ghost" size="sm" pill disabled={history.length === 0} onClick={reset}>
+              <Button variant="ghost" size="sm" radiusPx={8} disabled={history.length === 0} onClick={reset}>
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{t.drag.reset}</span>
               </Button>
@@ -276,9 +276,9 @@ export function ScenarioStack() {
           {/* Card 3: Offline Storage & Zero Daemons */}
           <article
             data-continuous-corner="true"
-            className="quiet-panel rounded-[24px] p-6 sm:p-8"
+            className="quiet-panel rounded-[16px] p-6 sm:p-8"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-soft)] text-[var(--fg-primary)]">
               <HardDrive className="h-5 w-5" />
             </div>
 
@@ -296,7 +296,7 @@ export function ScenarioStack() {
                 copiedLabel={t.install.copied}
                 variant="tactile"
                 size="sm"
-                pill
+                radiusPx={8}
               />
               <code className="truncate font-mono text-xs text-[var(--fg-muted)]">
                 {LAYOUT_PATH}

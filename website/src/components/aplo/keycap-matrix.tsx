@@ -89,9 +89,9 @@ export function KeycapMatrix({ onSummon }: { onSummon?: () => void }) {
                 onClick={() => triggerCard(item.id, item.hud)}
                 data-continuous-corner="true"
                 className={cn(
-                  "group quiet-panel flex min-h-[96px] flex-col items-center justify-center gap-3 rounded-[18px] p-4 text-center",
-                  "hover:border-[var(--border-strong)] active:translate-y-[1px]",
-                  "transition-[transform,border-color,box-shadow] duration-[140ms]",
+                  "group quiet-panel flex min-h-[96px] flex-col items-center justify-center gap-3 rounded-[12px] p-4 text-center",
+                  "[@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] active:scale-[0.97]",
+                  "transition-[transform,border-color] duration-[160ms] ease-[var(--ease-out)]",
                   pressed && "border-[var(--accent-primary)] shadow-[0_0_0_3px_var(--accent-soft)]"
                 )}
               >

@@ -228,17 +228,15 @@ struct LauncherTile: View, Equatable {
                         .allowsHitTesting(false)
                 }
             } else if keyboardSelected {
-                // Soft translucent halo pad + crisp inner accent ring.
+                // Crisp instant focus ring without decorative outer halo or animation lag.
                 let ringShape = RoundedRectangle(cornerRadius: AploVisual.highlightRadius, style: .continuous)
                 ZStack {
                     ringShape
                         .fill(model.accentColor.opacity(colorScheme == .dark ? 0.10 : 0.07))
                         .padding(3)
                     ringShape
-                        .strokeBorder(model.accentColor.opacity(0.95), lineWidth: 1.7)
+                        .strokeBorder(model.accentColor.opacity(0.92), lineWidth: 1.7)
                         .padding(3)
-                    RoundedRectangle(cornerRadius: AploVisual.highlightRadius + 2.5, style: .continuous)
-                        .strokeBorder(model.accentColor.opacity(0.28), lineWidth: 1)
                 }
                 .allowsHitTesting(false)
             }
@@ -269,22 +267,15 @@ struct LauncherTile: View, Equatable {
                     .accessibilityHidden(true)
             }
         }
-        .scaleEffect(keyboardSelected && p.animate && !reduceMotion ? 1.08 : 1)
-        // One shadow for both states: a wide accent glow for keyboard focus, a short
-        // neutral lift on hover. Kept as a single modifier so idle tiles stay flat.
-        .shadow(color: tileShadow, radius: tileShadowRadius)
-        .animation(reduceMotion || !p.animate ? nil : .easeOut(duration: 0.15), value: keyboardSelected)
+        // Subtle neutral hover lift only; high-frequency keyboard navigation stays instant and glow-free.
+        .shadow(color: tileShadow, radius: AploVisual.hoverShadowRadius)
         .accessibilityLabel(accessibilityName)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
     private var tileShadow: Color {
         guard appearance.animate, !reduceMotion else { return .clear }
-        if keyboardSelected { return model.accentColor.opacity(0.30) }
         if hovered && !continuous && !editing && draggingID == nil { return .black.opacity(0.16) }
         return .clear
-    }
-    private var tileShadowRadius: CGFloat {
-        keyboardSelected ? AploVisual.focusShadowRadius : AploVisual.hoverShadowRadius
     }
 }
 
@@ -311,8 +302,8 @@ private struct LauncherPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed || externallyPressed
         configuration.label
-            .scaleEffect(pressed && animated ? 0.92 : 1)
-            .opacity(pressed && animated ? 0.8 : 1)
-            .animation(animated ? .interactiveSpring(response: 0.18, dampingFraction: 0.7) : nil, value: pressed)
+            .scaleEffect(pressed && animated ? 0.965 : 1)
+            .opacity(pressed && animated ? 0.90 : 1)
+            .animation(animated ? .easeOut(duration: 0.13) : nil, value: pressed)
     }
 }

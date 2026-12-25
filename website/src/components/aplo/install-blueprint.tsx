@@ -37,7 +37,7 @@ export function InstallBlueprint() {
       <div className="mx-auto max-w-[960px] px-4 sm:px-6">
         <div
           data-continuous-corner="true"
-          className="conversion-monolith rounded-[32px] px-5 py-12 sm:px-12 sm:py-16"
+          className="conversion-monolith rounded-[20px] px-5 py-12 sm:px-12 sm:py-14"
         >
           {/* Centered Conversion Header */}
           <div className="mx-auto flex max-w-[560px] flex-col items-center text-center">
@@ -51,13 +51,16 @@ export function InstallBlueprint() {
             <h2 className="mt-5 text-[28px] font-bold tracking-[-0.035em] text-[var(--fg-primary)] sm:text-[38px]">
               {t.install.heading}
             </h2>
-            <p className="mt-2.5 text-sm text-[var(--fg-secondary)] tabular-nums">
-              v{APP_VERSION} · {APP_MIN_OS} · {APP_ARCH} · GNU GPL v3.0
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-[var(--fg-secondary)] tabular-nums">
+              <span>v{APP_VERSION}</span>
+              <span>{APP_MIN_OS}</span>
+              <span>{APP_ARCH}</span>
+              <span>GNU GPL v3.0</span>
+            </div>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                <Button variant="accent" size="lg" pill className="h-[48px] px-8 text-[15px] font-semibold">
+                <Button variant="accent" size="lg" radiusPx={10} className="h-[46px] px-7 text-[15px] font-semibold">
                   <Download className="h-4 w-4" />
                   <span>{t.hero.download}</span>
                 </Button>
@@ -65,9 +68,9 @@ export function InstallBlueprint() {
               <Button
                 variant="tactile"
                 size="lg"
-                pill
+                radiusPx={10}
                 onClick={() => setSigningOpen(true)}
-                className="h-[48px] px-6 text-[14px]"
+                className="h-[46px] px-6 text-[14px]"
               >
                 <Info className="h-4 w-4" />
                 <span>{t.install.signingTrigger}</span>
@@ -88,14 +91,14 @@ export function InstallBlueprint() {
                   value={activeScript}
                   onValueChange={(v) => setActiveScript(v as keyof typeof SCRIPTS)}
                 >
-                  <TabsList className="rounded-full p-0.5 [&>[data-tab-indicator]]:!rounded-full">
-                    <TabsTrigger value="source" className="rounded-full h-7 px-3 text-xs">
+                  <TabsList className="p-0.5">
+                    <TabsTrigger value="source" className="h-7 px-3 text-xs">
                       {t.install.tabSource}
                     </TabsTrigger>
-                    <TabsTrigger value="verify" className="rounded-full h-7 px-3 text-xs">
+                    <TabsTrigger value="verify" className="h-7 px-3 text-xs">
                       {t.install.tabVerify}
                     </TabsTrigger>
-                    <TabsTrigger value="package" className="rounded-full h-7 px-3 text-xs">
+                    <TabsTrigger value="package" className="h-7 px-3 text-xs">
                       {t.install.tabPackage}
                     </TabsTrigger>
                   </TabsList>
@@ -107,7 +110,7 @@ export function InstallBlueprint() {
                   copiedLabel={t.install.copied}
                   variant="tactile"
                   size="xs"
-                  pill
+                  radiusPx={8}
                 />
               </div>
             </div>

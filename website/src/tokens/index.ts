@@ -47,10 +47,10 @@ export function computeConcentricRadius(outerRadiusPx: number, paddingPx: number
 }
 
 export const MOTION_TIMING = {
-  pressMs: 140,
+  pressMs: 160,
   fastMs: 180,
   baseMs: 260,
-  slowMs: 380,
+  slowMs: 360,
   hoverWarmDelayMs: 350,
   hoverGroupTimeoutMs: 300,
   hoverLeaveGraceMs: 180,

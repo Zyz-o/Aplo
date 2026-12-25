@@ -41,20 +41,23 @@
   --font-sans: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  /* Motion Curves by Role (Vibe Design Tips #011) */
+  /* Motion Curves by Role (emilkowalski/skills: no ease-in; strong ease-out/in-out/drawer) */
   --ease-linear: linear;
-  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-enter: var(--ease-out);
+  --ease-snap: var(--ease-out);
+  --ease-exit: var(--ease-out);
+  --ease-move: var(--ease-in-out);
   --ease-overshoot: cubic-bezier(0.34, 1.38, 0.64, 1);
   --ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
 
-  /* Durations & Hover Timing (Vibe Design Tips #001, #025) */
-  --dur-press: 140ms;
+  /* Durations & Hover Timing */
+  --dur-press: 160ms;
   --dur-fast: 180ms;
   --dur-base: 260ms;
-  --dur-slow: 380ms;
+  --dur-slow: 360ms;
   --hover-warm-delay: 350ms;
   --hover-leave-grace: 180ms;
 
@@ -156,74 +159,74 @@
 .dark {
   color-scheme: dark;
 
-  --bg-canvas: #050506;
-  --bg-surface: #0b0c0e;
-  --bg-surface-elevated: #121418;
-  --bg-recessed: #07080a;
-  --bg-recessed-hover: #16181e;
-  --bg-glass: rgba(11, 12, 15, 0.72);
-  --bg-glass-strong: rgba(13, 15, 19, 0.88);
-  --bg-desktop-bar: rgba(9, 10, 12, 0.72);
-  --bg-overlay-scrim: rgba(0, 0, 0, 0.76);
-  --bg-terminal: #060708;
-  --bg-receipt: #0c0d10;
+  --bg-canvas: #0b0d11;
+  --bg-surface: #12151c;
+  --bg-surface-elevated: #181c25;
+  --bg-recessed: #0e1117;
+  --bg-recessed-hover: #1e232f;
+  --bg-glass: rgba(18, 21, 28, 0.78);
+  --bg-glass-strong: rgba(20, 24, 32, 0.90);
+  --bg-desktop-bar: rgba(14, 17, 23, 0.78);
+  --bg-overlay-scrim: rgba(6, 8, 12, 0.68);
+  --bg-terminal: #0d1016;
+  --bg-receipt: #131720;
 
-  --fg-primary: #f4f4f6;
-  --fg-secondary: #a4a8b3;
-  --fg-muted: #858996;
-  --fg-on-accent: #07080a;
-  --fg-on-terminal: #eceef2;
+  --fg-primary: #f3f5f8;
+  --fg-secondary: #adb3c0;
+  --fg-muted: #9097a6;
+  --fg-on-accent: #0b0d11;
+  --fg-on-terminal: #edf0f5;
 
-  --accent-primary: #f2f3f5;
+  --accent-primary: #f2f4f8;
   --accent-primary-hover: #ffffff;
-  --accent-secondary: #c2c6cf;
+  --accent-secondary: #c5cad4;
   --accent-emerald: #34d399;
   --accent-rose: #e11d48;
-  --accent-soft: rgba(244, 244, 246, 0.085);
-  --accent-border: rgba(244, 244, 246, 0.24);
-  --accent-secondary-soft: rgba(194, 198, 207, 0.08);
+  --accent-soft: rgba(243, 245, 248, 0.085);
+  --accent-border: rgba(243, 245, 248, 0.24);
+  --accent-secondary-soft: rgba(197, 202, 212, 0.08);
 
-  --border-subtle: rgba(255, 255, 255, 0.075);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --border-specular-top: rgba(255, 255, 255, 0.15);
-  --border-specular-bottom: rgba(0, 0, 0, 0.68);
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --border-specular-top: rgba(255, 255, 255, 0.16);
+  --border-specular-bottom: rgba(0, 0, 0, 0.52);
 
   --rim-gradient: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.22) 0%,
     rgba(255, 255, 255, 0.06) 36%,
     rgba(255, 255, 255, 0.015) 70%,
-    rgba(255, 255, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.10) 100%
   );
 
-  --btn-neutral-top: #1a1c22;
-  --btn-neutral-bottom: #111318;
-  --btn-neutral-border: rgba(255, 255, 255, 0.13);
+  --btn-neutral-top: #232834;
+  --btn-neutral-bottom: #191d27;
+  --btn-neutral-border: rgba(255, 255, 255, 0.14);
   --btn-neutral-highlight: rgba(255, 255, 255, 0.12);
-  --btn-neutral-dark-edge: rgba(0, 0, 0, 0.56);
-  --btn-accent-top: #ffffff;
-  --btn-accent-bottom: #dcdde2;
+  --btn-neutral-dark-edge: rgba(0, 0, 0, 0.42);
+  --btn-accent-top: #f8f9fb;
+  --btn-accent-bottom: #e2e5ec;
   --btn-accent-border: rgba(255, 255, 255, 0.52);
   --btn-accent-highlight: rgba(255, 255, 255, 0.95);
 
-  --shadow-contact: 0 1px 2px rgba(0, 0, 0, 0.62);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.58), 0 16px 40px -14px rgba(0, 0, 0, 0.72);
-  --shadow-elevated: 0 4px 14px rgba(0, 0, 0, 0.68), 0 32px 76px -18px rgba(0, 0, 0, 0.86);
-  --shadow-stage: 0 6px 18px rgba(0, 0, 0, 0.72), 0 42px 96px -22px rgba(0, 0, 0, 0.92);
-  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.55), 0 6px 14px -4px rgba(0, 0, 0, 0.62);
-  --shadow-button-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.68), 0 0 0 rgba(0, 0, 0, 0);
+  --shadow-contact: 0 1px 2px rgba(0, 0, 0, 0.44);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.42), 0 14px 36px -14px rgba(0, 0, 0, 0.54);
+  --shadow-elevated: 0 4px 14px rgba(0, 0, 0, 0.50), 0 28px 68px -18px rgba(0, 0, 0, 0.68);
+  --shadow-stage: 0 6px 18px rgba(0, 0, 0, 0.54), 0 36px 84px -22px rgba(0, 0, 0, 0.74);
+  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.40), 0 5px 12px -4px rgba(0, 0, 0, 0.46);
+  --shadow-button-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.52), 0 0 0 rgba(0, 0, 0, 0);
 
-  --keycap-top: #1d1f26;
-  --keycap-bottom: #12141a;
-  --keycap-side: #050507;
-  --keycap-border: rgba(255, 255, 255, 0.14);
+  --keycap-top: #252a36;
+  --keycap-bottom: #1a1e28;
+  --keycap-side: #0b0d12;
+  --keycap-border: rgba(255, 255, 255, 0.15);
 
   --stage-zenith:
-    radial-gradient(ellipse 62% 38% at 50% 0%, rgba(255, 255, 255, 0.075), transparent 66%),
-    radial-gradient(ellipse 42% 34% at 16% 28%, rgba(255, 255, 255, 0.03), transparent 62%),
-    radial-gradient(ellipse 42% 34% at 84% 26%, rgba(255, 255, 255, 0.026), transparent 62%);
-  --stage-grid-dot: rgba(255, 255, 255, 0.026);
-  --grain-opacity: 0.04;
+    radial-gradient(ellipse 64% 40% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 66%),
+    radial-gradient(ellipse 44% 36% at 16% 28%, rgba(210, 220, 240, 0.04), transparent 62%),
+    radial-gradient(ellipse 44% 36% at 84% 26%, rgba(210, 220, 240, 0.035), transparent 62%);
+  --stage-grid-dot: rgba(255, 255, 255, 0.03);
+  --grain-opacity: 0.035;
 }
 
 :root[data-theme="light"] {

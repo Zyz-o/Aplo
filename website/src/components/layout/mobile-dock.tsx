@@ -88,7 +88,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
               rel="noopener noreferrer"
               className="block"
             >
-              <Button variant="accent" size="lg" pill className="w-full">
+              <Button variant="accent" size="lg" radiusPx={10} className="w-full">
                 <Download className="h-4 w-4" />
                 <span>{t.hero.download}</span>
               </Button>
@@ -126,7 +126,7 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
                   <Languages className="h-4 w-4" />
                   <span>{t.nav.switchLang}</span>
                 </span>
-                <Button variant="tactile" size="sm" pill onClick={toggleLocale}>
+                <Button variant="tactile" size="sm" radiusPx={8} onClick={toggleLocale}>
                   {locale === "zh" ? "English" : "简体中文"}
                 </Button>
               </div>
@@ -158,7 +158,10 @@ export function MobileDock({ onSummon }: { onSummon: () => void }) {
               data-continuous-corner="true"
               className="flex min-h-[44px] items-center justify-between rounded-[12px] border border-[var(--border-subtle)] px-4 text-sm font-semibold text-[var(--fg-primary)]"
             >
-              <span>GitHub · Zyz-o/Aplo</span>
+              <span className="inline-flex items-center gap-2">
+                <span>GitHub</span>
+                <span className="font-mono text-xs text-[var(--fg-muted)]">Zyz-o/Aplo</span>
+              </span>
               <ArrowUpRight className="h-4 w-4 opacity-60" />
             </a>
           </div>

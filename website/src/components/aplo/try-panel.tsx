@@ -66,7 +66,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
       <div className="mx-auto max-w-[850px] px-4 sm:px-6">
         <div
           data-continuous-corner="true"
-          className="quiet-panel rounded-[26px] px-5 py-8 sm:px-12 sm:py-12"
+          className="quiet-panel rounded-[16px] px-5 py-8 sm:px-10 sm:py-10"
         >
           <div className="mx-auto max-w-[540px] text-center">
             <h2 className="text-[28px] font-bold tracking-[-0.035em] text-[var(--fg-primary)] sm:text-[36px]">
@@ -123,10 +123,10 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                     setSimNotice(null);
                   }}
                   className={cn(
-                    "rounded-full border px-3.5 py-1 font-mono text-xs transition-colors",
+                    "rounded-[8px] border px-3 py-1 font-mono text-xs transition-[transform,colors] duration-[160ms] ease-[var(--ease-out)] active:scale-[0.97]",
                     query === preset
                       ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-canvas)] font-semibold"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--fg-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--fg-primary)]"
                   )}
                 >
                   {preset}
@@ -156,7 +156,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                   copiedLabel={t.instrument.copiedResult}
                   variant="accent"
                   size="sm"
-                  pill
+                  radiusPx={8}
                 />
               </div>
             ) : slashMatch !== null ? (
@@ -164,8 +164,9 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                 <div className="flex items-start gap-3">
                   <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fg-primary)]" />
                   <div className="space-y-1">
-                    <div className="text-[15px] font-semibold text-[var(--fg-primary)]">
-                      /{slashMatch.id} · {locale === "zh" ? slashMatch.zhTitle : slashMatch.enTitle}
+                    <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--fg-primary)]">
+                      <span className="font-mono">/{slashMatch.id}</span>
+                      <span>{locale === "zh" ? slashMatch.zhTitle : slashMatch.enTitle}</span>
                     </div>
                     <p className="text-sm leading-relaxed text-[var(--fg-secondary)]">
                       {locale === "zh" ? slashMatch.zhConfirm : slashMatch.enConfirm}
@@ -176,7 +177,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                   <Button
                     variant="tactile"
                     size="sm"
-                    pill
+                    radiusPx={8}
                     onClick={() => setSimNotice(t.instrument.simulatedDone)}
                   >
                     {t.instrument.cancel}
@@ -184,7 +185,7 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                   <Button
                     variant={slashMatch.destructive ? "destructive" : "accent"}
                     size="sm"
-                    pill
+                    radiusPx={8}
                     onClick={() => setSimNotice(t.instrument.simulatedDone)}
                   >
                     <span>{t.instrument.confirmSimulated}</span>
@@ -221,9 +222,11 @@ export function TryPanel({ onSummon }: { onSummon: (initialQuery?: string) => vo
                           <div className="truncate text-[15px] font-semibold text-[var(--fg-primary)]">
                             {locale === "zh" ? node.zh : node.en}
                           </div>
-                          <div className="truncate text-xs text-[var(--fg-muted)] tabular-nums">
-                            {locale === "zh" ? node.en : node.zh} · v{node.version} · {node.arch} ·{" "}
-                            {node.sizeMB} MB
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--fg-muted)] tabular-nums">
+                            <span>{locale === "zh" ? node.en : node.zh}</span>
+                            <span>v{node.version}</span>
+                            <span>{node.arch}</span>
+                            <span>{node.sizeMB} MB</span>
                           </div>
                         </div>
                       </div>
