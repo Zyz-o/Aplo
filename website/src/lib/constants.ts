@@ -1,4 +1,4 @@
-export const APP_VERSION = "3.17.4";
+export const APP_VERSION = "3.18.0";
 export const APP_MIN_OS = "macOS 13+";
 export const APP_ARCH = "Apple Silicon (arm64)";
 export const GITHUB_REPO_URL = "https://github.com/Zyz-o/Aplo";

@@ -36,7 +36,7 @@ export const TRANSLATIONS = {
       tabSearch: "拼音与算式",
       tabLayouts: "小窗与全屏",
       tabFolders: "文件夹与整理",
-      captionGlobe: "拖动旋转 3D 应用球体，点按任意图标即刻在右下角查看并定位。",
+      captionGlobe: "拖动旋转 3D 应用球体，点按任意图标即刻查看详情并定位。",
       captionSearch: "同一个搜索框支持拼音首字母、全角算式计算与带二次确认的 /指令。",
       captionLayouts: "小面板与全屏各自独立保存列数、图标缩放和滚动模式，互不覆盖。",
       captionFolders: "自由归类文件夹与波纹避让拖动排序，支持 50 步撤销和 20 份自动备份。",

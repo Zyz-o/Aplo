@@ -1,27 +1,26 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" class="dark">
+<html lang="zh-CN" data-ink-mode="paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Aplo — Mac 应用启动台</title>
+    <title>Aplo — 为 Mac 重新打磨的原生启动台</title>
     <meta
       name="description"
-      content="Aplo 是免费开源的原生 macOS 应用启动台：拼音首字母秒搜、文件夹、全屏与小窗独立布局、50 步撤销与零后台常驻。"
+      content="Aplo 是为 Apple Silicon macOS 原生打造的开源应用启动台：全屏、桌面小窗与 3D 球体三态切换，拼音首字母直搜，零权限纯离线。"
     />
-    <meta name="theme-color" content="#050506" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#050506" />
+    <meta name="theme-color" content="#f6f6f6" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/icon-256.png" />
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("aplo-theme");
-          var theme = saved === "light" || saved === "dark" ? saved : "dark";
-          document.documentElement.setAttribute("data-theme", theme);
-          document.documentElement.classList.toggle("dark", theme === "dark");
-          var savedLang = localStorage.getItem("aplo-lang");
-          var lang = savedLang === "en" || savedLang === "zh" ? savedLang : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
-          document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+          var saved = localStorage.getItem("aplo-ink-mode");
+          var mode = saved === "obsidian" || saved === "paper" ? saved : "paper";
+          document.documentElement.setAttribute("data-ink-mode", mode);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", mode === "obsidian" ? "#080808" : "#f6f6f6");
+          }
         } catch (_) {}
       })();
     </script>
