@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-ink-mode="paper">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Aplo — 为 Mac 重新打磨的原生启动台</title>
+    <meta
+      name="description"
+      content="Aplo 是为 Apple Silicon macOS 原生打造的开源应用启动台：全屏、桌面小窗与 3D 球体三态切换，拼音首字母直搜，零权限纯离线。"
+    />
+    <meta name="theme-color" content="#f6f6f6" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/icon-256.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("aplo-ink-mode");
+          var mode = saved === "obsidian" || saved === "paper" ? saved : "paper";
+          document.documentElement.setAttribute("data-ink-mode", mode);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", mode === "obsidian" ? "#080808" : "#f6f6f6");
+          }
+        } catch (_) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="./dist-assets/aplo-site.js"></script>
+    <link rel="modulepreload" crossorigin href="./dist-assets/aplo-react-vendor.js">
+    <link rel="stylesheet" crossorigin href="./dist-assets/aplo-site.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
