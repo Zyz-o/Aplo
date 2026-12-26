@@ -159,6 +159,7 @@ extension AppDelegate {
             model.closeSettings()
         }
         hideGeneration = UUID()
+        backgroundTrimWork?.cancel(); backgroundTrimWork = nil
         let wasClosing = closingPanel
         closingPanel = false
         panel.contentView?.layer?.removeAnimation(forKey: "aplo.close")
@@ -201,6 +202,8 @@ extension AppDelegate {
 
     func hidePanel(restorePrevious: Bool = false) {
         trace("hide visible=\(panel.isVisible) restore=\(restorePrevious)")
+        NotificationCenter.default.post(name: .aploPanelDidHide, object: nil)
+        scheduleBackgroundMemoryTrim()
         if model.commandModifierHeld { model.commandModifierHeld = false }
         resetPageMotion()
         let wasVisible = panel.isVisible && !closingPanel
@@ -243,6 +246,18 @@ extension AppDelegate {
                 self.panel.alphaValue = 1
             }
         })
+    }
+
+    func scheduleBackgroundMemoryTrim() {
+        backgroundTrimWork?.cancel()
+        guard !preview else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.panel.isVisible, !self.model.showingSettings else { return }
+            self.trace("trimming background caches")
+            self.model.trimMemoryForBackground()
+        }
+        backgroundTrimWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: work)
     }
 
     func windowDidResignKey(_ notification: Notification) {

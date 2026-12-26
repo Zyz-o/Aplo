@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var dragUpdateThrottled = false
     var pagingToken = UUID()
     var gestureEndWork: DispatchWorkItem?
+    var backgroundTrimWork: DispatchWorkItem?
     let preview = CommandLine.arguments.contains("--preview")
     var runtimeDefaults: UserDefaults {
         if let index = CommandLine.arguments.firstIndex(of: "--layout-file"), CommandLine.arguments.indices.contains(index + 1) {
@@ -102,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         configureHotCorner()
         applyAppearance()
         model.requestRefresh(resetSearch: false, minimumInterval: 20)
-        applicationWatcher = ApplicationWatcher(paths: AppCatalog(includeSystemApplications: true).roots.map(\.path)) { [weak self] in
+        applicationWatcher = ApplicationWatcher(paths: model.catalogRoots.map(\.path)) { [weak self] in
             self?.model.requestRefresh(resetSearch: false)
         }
         showPanel()
@@ -186,6 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func configureActions() {
         model.onSystemCommand = { [weak self] command in self?.confirmSystemCommand(command) }
         model.onChooseUninstaller = { [weak self] in self?.chooseUninstaller() }
+        model.onAddScanFolder = { [weak self] in self?.chooseScanFolder() }
         model.onTrashApplication = { [weak self] app in self?.confirmTrashApplication(app) }
         model.onAppearancePreviewChanged = { [weak self] in
             guard let self else { return }
@@ -231,6 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 self.updatePresentation()
             }
             if changes.contains(.frame) { self.applyDisplayFrame(screen: self.panel.screen ?? NSScreen.main) }
+            if changes.contains(.catalog) { self.reconfigureApplicationWatcher() }
         }
         model.onMinimize = { [weak self] in
             guard let self else { return }
@@ -335,8 +338,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    func reconfigureApplicationWatcher() {
+        applicationWatcher?.stop()
+        applicationWatcher = ApplicationWatcher(paths: model.catalogRoots.map(\.path)) { [weak self] in
+            self?.model.requestRefresh(resetSearch: false)
+        }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         trace("terminate flushing preferences")
+        backgroundTrimWork?.cancel(); backgroundTrimWork = nil
         hotCornerController.stop()
         applicationWatcher?.stop(); applicationWatcher = nil
         model.flushPreferences()

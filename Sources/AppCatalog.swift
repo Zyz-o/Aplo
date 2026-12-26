@@ -65,6 +65,23 @@ struct AppCatalog: Sendable {
         self.preferredLanguages = preferredLanguages
     }
 
+    func addingRoots(_ extraPaths: [String]) -> AppCatalog {
+        guard !extraPaths.isEmpty else { return self }
+        var seen = Set(roots.map { $0.standardizedFileURL.path })
+        var merged = roots
+        for path in extraPaths {
+            let url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
+            if seen.insert(url.path).inserted { merged.append(url) }
+        }
+        return AppCatalog(
+            roots: merged,
+            excludedRoots: excludedRoots,
+            excludedBundleIdentifiers: excludedBundleIdentifiers,
+            preferredLanguages: preferredLanguages,
+            includeSystemApplications: false
+        )
+    }
+
     func snapshot(preferredLanguages: [String]? = nil) -> CatalogSnapshot {
         let discovery = discover(preferredLanguages: preferredLanguages)
         let inventory = discovery.apps
@@ -96,9 +113,15 @@ struct AppCatalog: Sendable {
             let candidates: AnySequence<URL> = isApp ? AnySequence([root]) : AnySequence {
                 AnyIterator { enumerator?.nextObject() as? URL }
             }
+            let rootComponentsCount = root.standardizedFileURL.pathComponents.count
             for candidate in candidates {
                 if Task.isCancelled { break }
-                guard candidate.pathExtension.lowercased() == "app" else { continue }
+                if candidate.pathExtension.lowercased() != "app" {
+                    // Prevent unbounded recursion if a user stores deep non-app folders under ~/Applications.
+                    let depth = candidate.standardizedFileURL.pathComponents.count - rootComponentsCount
+                    if depth >= 3 { enumerator?.skipDescendants() }
+                    continue
+                }
                 enumerator?.skipDescendants()
                 let url = candidate.resolvingSymlinksInPath().standardizedFileURL
                 guard !excludedRoots.contains(where: { Self.contains(url, in: $0) }), !seenPaths.contains(url.path) else { continue }
@@ -107,7 +130,8 @@ struct AppCatalog: Sendable {
                       let data = try? Data(contentsOf: metadata.info),
                       let info = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
                 else { complete = false; continue }
-                if info["CFBundlePackageType"] == nil { complete = false; continue }
+                // A readable Info.plist without CFBundlePackageType (e.g. helper wrapper) is skipped
+                // without poisoning the entire catalog scan as incomplete.
                 guard
                       ((info["CFBundlePackageType"] as? String) == "APPL"
                        || (includeSystemApplications && url.path == "/System/Library/CoreServices/Finder.app"
@@ -157,7 +181,7 @@ struct AppCatalog: Sendable {
         return apps.filter { app in ([app.name] + app.searchAliases).contains { $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
     }
 
-    private static func metadataLocation(for url: URL) -> (bundle: URL, info: URL) {
+    static func metadataLocation(for url: URL) -> (bundle: URL, info: URL) {
         let native = url.appendingPathComponent("Contents/Info.plist")
         if FileManager.default.fileExists(atPath: native.path) { return (url, native) }
         // Apple-silicon iPhone/iPad installations expose their inner .app through WrappedBundle.

@@ -108,6 +108,16 @@ private struct IconDelivery: @unchecked Sendable { let image: NSImage }
 
     func pruneWaiters() { waiters = waiters.mapValues { $0.filter { $0.value.value != nil } } }
 
+    /// Releases reconstructible bitmaps when the launcher has been hidden in the background,
+    /// keeping idle resident memory low without altering foreground cache limits.
+    func trimForBackground() {
+        queue.cancelAllOperations()
+        jobs.removeAll(keepingCapacity: false)
+        tokens.removeAll(keepingCapacity: false)
+        pruneWaiters()
+        cache.removeAllObjects()
+    }
+
     /// Queue a background raster for an application icon.
     private func schedule(path: String, pixelSize size: Int, prewarm: Bool) {
         guard jobs[path] == nil else { return }

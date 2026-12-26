@@ -8,9 +8,10 @@ enum InlineResult: Equatable {
     static func parse(_ text: String) -> InlineResult? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let command = SystemCommand.resolve(input) { return .command(command) }
-        let explicit = input.hasPrefix("=")
-        let expression = explicit ? String(input.dropFirst()) : input
-        guard explicit || (expression.contains(where: { "+-*/×÷^%".contains($0) }) && expression.contains(where: \.isNumber)),
+        let normalized = Arithmetic.normalize(input)
+        let explicit = normalized.hasPrefix("=")
+        let expression = explicit ? String(normalized.dropFirst()) : normalized
+        guard explicit || (expression.contains(where: { "+-*/^%".contains($0) }) && expression.contains(where: \.isNumber)),
               let value = Arithmetic.evaluate(expression) else { return nil }
         return .calculation(value.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).grouping(.never).precision(.significantDigits(1...14))))
     }
@@ -59,9 +60,33 @@ enum SystemCommand: String, CaseIterable, Sendable {
 }
 
 enum Arithmetic {
+    /// Normalizes full-width digits, decimal points, brackets and math operators from CJK IMEs.
+    static func normalize(_ source: String) -> String {
+        var output = ""
+        output.reserveCapacity(source.count)
+        for scalar in source.unicodeScalars {
+            switch scalar.value {
+            case 0xFF10...0xFF19: // ０-９
+                output.unicodeScalars.append(UnicodeScalar(scalar.value - 0xFEE0)!)
+            case 0xFF0E, 0x3002: output.append(".") // ． 。
+            case 0xFF1D: output.append("=") // ＝
+            case 0xFF0B: output.append("+") // ＋
+            case 0xFF0D, 0x2212: output.append("-") // － −
+            case 0xFF0A, 0x00D7: output.append("*") // ＊ ×
+            case 0xFF0F, 0x00F7: output.append("/") // ／ ÷
+            case 0xFF3E: output.append("^") // ＾
+            case 0xFF05: output.append("%") // ％
+            case 0xFF08: output.append("(") // （
+            case 0xFF09: output.append(")") // ）
+            default:
+                output.unicodeScalars.append(scalar)
+            }
+        }
+        return output
+    }
     static func evaluate(_ source: String) -> Double? {
         guard source.count <= 256 else { return nil }
-        var parser = Parser(characters: Array(source.replacingOccurrences(of: "×", with: "*").replacingOccurrences(of: "÷", with: "/").filter { !$0.isWhitespace }))
+        var parser = Parser(characters: Array(normalize(source).filter { !$0.isWhitespace }))
         guard let result = parser.expression(), parser.index == parser.characters.count, result.isFinite else { return nil }
         return result == 0 ? 0 : result
     }
@@ -118,7 +143,8 @@ struct ApplicationDetails: Sendable {
     var sizeIncomplete: Bool
     static func read(_ app: InstalledApp) throws -> ApplicationDetails {
         try Task.checkCancellation()
-        let plist = app.url.appendingPathComponent("Contents/Info.plist")
+        let metadata = AppCatalog.metadataLocation(for: app.url)
+        let plist = metadata.info
         let handle = try FileHandle(forReadingFrom: plist); defer { try? handle.close() }
         let data = try handle.read(upToCount: 4_000_001) ?? Data()
         guard data.count <= 4_000_000,
@@ -126,8 +152,11 @@ struct ApplicationDetails: Sendable {
         let version = info["CFBundleShortVersionString"] as? String ?? info["CFBundleVersion"] as? String ?? "—"
         var architecture = "—"
         if let executable = info["CFBundleExecutable"] as? String, executable == URL(fileURLWithPath: executable).lastPathComponent {
-            let binary = app.url.appendingPathComponent("Contents/MacOS").appendingPathComponent(executable)
-            if FileManager.default.isExecutableFile(atPath: binary.path),
+            let candidates = [
+                metadata.bundle.appendingPathComponent("Contents/MacOS").appendingPathComponent(executable),
+                metadata.bundle.appendingPathComponent(executable)
+            ]
+            if let binary = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }),
                let archs = MachOArchitectures.read(binary), !archs.isEmpty {
                 // Read in-process: /usr/bin/lipo is an xcrun shim without Command Line Tools.
                 architecture = archs.joined(separator: " ")
@@ -409,7 +438,9 @@ struct InlineResultView: View {
                 case .command(let command):
                     Text(model.text(command.title))
                         .font(.system(size: 15, weight: .semibold))
-                    Text(model.text(command.explanation))
+                    Text(model.text(command.available
+                                    ? command.explanation
+                                    : "当前系统没有可用的锁屏工具。请按 Control＋Command＋Q 锁屏；Aplo 不会代为关闭显示器。"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -418,18 +449,22 @@ struct InlineResultView: View {
 
             Spacer(minLength: 8)
 
-            Button {
-                model.performInlineResult(result)
-                if case .calculation = result {
-                    copied = true
+            if case .command(let command) = result, !command.available {
+                SettingsStatusPill(text: "⌃⌘Q", icon: "keyboard")
+            } else {
+                Button {
+                    model.performInlineResult(result)
+                    if case .calculation = result {
+                        copied = true
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: actionIcon).font(.system(size: 11, weight: .semibold))
+                        Text(model.text(copied ? "已拷贝" : buttonTitle))
+                    }
                 }
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: actionIcon).font(.system(size: 11, weight: .semibold))
-                    Text(model.text(copied ? "已拷贝" : buttonTitle))
-                }
+                .settingsButton(isDestructive ? .destructive : .accent(model.accentColor))
             }
-            .settingsButton(isDestructive ? .destructive : .accent(model.accentColor))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)

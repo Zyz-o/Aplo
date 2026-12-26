@@ -112,7 +112,7 @@ struct SettingsView: View {
             SearchResult(title: "显示帧率与帧耗时", category: .shortcuts, section: "高级诊断", keywords: "帧率 掉帧 性能 诊断 fps frame stats diagnostics"),
             SearchResult(title: "卸载工具", category: .hidden, section: "卸载工具", keywords: "废纸篓 Pearcleaner AppCleaner 删除 卸载 trash uninstall"),
             SearchResult(title: "自动分类应用", category: .hidden, section: "自动分类", keywords: "自动分类 转为手动文件夹 分组 categories manual folders"),
-            SearchResult(title: "系统应用排在最后", category: .hidden, section: "系统应用排在最后", keywords: "应用列表 刷新列表 下载应用优先 system apps last refresh"),
+            SearchResult(title: "系统应用排在最后", category: .hidden, section: "系统应用排在最后", keywords: "应用列表 刷新列表 下载应用优先 扫描目录 自定义目录 system apps last refresh scan folder"),
             SearchResult(title: "管理隐藏应用", category: .hidden, section: "管理隐藏应用", keywords: "隐藏 显示全部 过滤 hidden apps show"),
             SearchResult(title: "备份历史", category: .backup, section: "备份历史", keywords: "保存快照 自动备份 手动快照 清理 预览与恢复 snapshot history"),
             SearchResult(title: "布局备份", category: .backup, section: "布局备份", keywords: "导出备份 恢复备份 JSON export import restore backup"),
@@ -138,7 +138,7 @@ struct SettingsView: View {
         }
     }
 
-    private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.14.1" }
+    private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.18.0" }
     private var appIcon: NSImage {
         Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap { NSImage(contentsOf: $0) }
             ?? NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)!
@@ -671,6 +671,49 @@ struct SettingsView: View {
                 SettingsDivider()
                 switchRow("系统应用排在最后", key: \.systemAppsLast)
                 note("下载应用优先显示在前，系统应用排在末尾；网格分页与连续滚动都生效，保留手动布局与文件夹。")
+                SettingsDivider()
+                SettingsFormRow(model.text("额外扫描目录")) {
+                    Button {
+                        model.onAddScanFolder?()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "folder.badge.plus").font(.system(size: 11, weight: .semibold))
+                            Text(model.text("添加目录…"))
+                        }
+                    }
+                    .settingsButton(.secondary)
+                    .disabled(model.importInProgress)
+                }
+                if !model.preferences.extraScanPaths.isEmpty {
+                    VStack(spacing: 6) {
+                        ForEach(model.preferences.extraScanPaths, id: \.self) { path in
+                            HStack(spacing: 8) {
+                                Image(systemName: "folder")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(model.accentColor)
+                                Text(path)
+                                    .font(.system(size: 11.5, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Spacer(minLength: 8)
+                                Button {
+                                    model.updatePreferences { $0.extraScanPaths.removeAll { $0 == path } }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(model.text("移除目录"))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        }
+                    }
+                }
+                note("默认扫描 /Applications、~/Applications 和系统应用目录；如有其他软件盘或自定义目录可在此添加。")
             }
             card("管理隐藏应用", icon: "eye.slash") { HiddenApplicationsView(model: model) }
 

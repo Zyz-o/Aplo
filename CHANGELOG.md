@@ -1,3 +1,16 @@
+# 3.18.0 — 2026-12-25
+
+- Add borderless 3D Globe browsing mode with matte obsidian dark theme, full context menu, live appearance syncing, keyboard rotation, and off-main icon sculpting.
+- Trim reconstructible icon and 3D caches automatically after hiding the launcher, add explicit layer shadow paths, and strip release binaries to cut memory and bundle footprint.
+- Fix catalog scans so helper bundles lacking `CFBundlePackageType` no longer lock imports or scan throttling; add configurable extra scan folders and directory depth limits.
+- Normalize full-width CJK math input in inline calculator, support iOS `WrappedBundle` apps in App Inspector, surface unavailable `/lock` guidance inline, refine hot-corner edge/drag guards, support universal release assets, and complete missing English translations.
+
+<!-- summary-zh -->
+- 新增无边框 3D 球体浏览模式与深邃黑曜石暗色主题，支持右键菜单、外观设置实时联动、键盘旋转与后台异步图标处理。
+- 面板收起待机后自动收缩可重建图标与 3D 缓存，补充阴影路径并剥离发行包冗余符号，显著降低常驻内存与安装包体积。
+- 修复缺少 `CFBundlePackageType` 的辅助包导致全局扫描锁死导入和限频的问题；新增自定义额外扫描目录与子目录限深。
+- 原生算式支持中文全角符号与数字，应用速览兼容 Apple Silicon 的 iOS 封装应用，`/lock` 不可用时直接在卡片提示快捷键，优化屏幕热角边界与拖拽防误触，更新检查兼容通用架构包，并补全缺失的英文翻译。
+
 # 3.17.4 — 2026-11-29
 
 - Refresh the launcher, settings controls, app inspector, backup previews, and page organizer.

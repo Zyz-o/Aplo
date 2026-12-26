@@ -11,9 +11,11 @@ struct PreferenceChanges: OptionSet {
     static let navigation = Self(rawValue: 1 << 5)
     static let deferredSave = Self(rawValue: 1 << 6)
     static let hotKeys = Self(rawValue: 1 << 7)
+    static let catalog = Self(rawValue: 1 << 8)
     init(rawValue: Int) { self.rawValue = rawValue }
     init(from old: LauncherPreferences, to new: LauncherPreferences) {
         self = []
+        if old.extraScanPaths != new.extraScanPaths { insert(.catalog) }
         if old.f4ShortcutEnabled != new.f4ShortcutEnabled || old.hotCorner != new.hotCorner { insert(.hotKeys) }
         if old.appearance != new.appearance { insert(.appearance) }
         if old.language != new.language || old.entryLocation != new.entryLocation { insert(.menus) }
@@ -181,12 +183,13 @@ struct LauncherPreferences: Codable, Equatable {
     var soundClose = "Glass"
     var soundNavigation = "Tink"
     var soundVolume = 0.5
+    var extraScanPaths: [String] = []
 
     init() {}
     private enum CodingKeys: String, CodingKey {
         case hotCorner, folderNavigation
         case f4ShortcutEnabled, compactGridColumns, fullscreenGridColumns, compactGridRows, fullscreenGridRows
-        case hiddenAppIDs
+        case hiddenAppIDs, extraScanPaths
         case labelFontFamily, labelWeight, labelColor, labelColorHex
         case uninstallerPath
         case entryLocation, toolbarPosition, dismissStyle, launchAutoHide, pinToDesktop, magnificationEnabled
@@ -215,6 +218,16 @@ struct LauncherPreferences: Codable, Equatable {
         fullscreenGridColumns = fullColumns == 0 ? 0 : min(12, max(2, fullColumns))
         compactGridRows = min(8, max(0, compactRows)); fullscreenGridRows = min(8, max(0, fullRows))
         hiddenAppIDs = Set(((try? c.decode([String].self, forKey: .hiddenAppIDs)) ?? []).prefix(10_000).filter { !$0.isEmpty && $0.count <= 2048 })
+        let rawExtraPaths = (try? c.decode([String].self, forKey: .extraScanPaths)) ?? []
+        var uniqueExtra: [String] = []
+        var seenExtra = Set<String>()
+        for entry in rawExtraPaths.prefix(32) {
+            let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.hasPrefix("/"), trimmed.count <= 1024 else { continue }
+            let normalized = URL(fileURLWithPath: trimmed).standardizedFileURL.path
+            if seenExtra.insert(normalized).inserted { uniqueExtra.append(normalized) }
+        }
+        extraScanPaths = uniqueExtra
         labelFontFamily = String(((try? c.decode(String.self, forKey: .labelFontFamily)) ?? "").prefix(120))
         labelWeight = (try? c.decode(LauncherLabelWeight.self, forKey: .labelWeight)) ?? .regular
         labelColor = (try? c.decode(LauncherLabelColor.self, forKey: .labelColor)) ?? .automatic

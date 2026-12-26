@@ -141,6 +141,7 @@ final class LauncherModel: ObservableObject {
     @Published var inspectingApp: InstalledApp?
     var onSystemCommand: ((SystemCommand) -> Void)?
     var onChooseUninstaller: (() -> Void)?
+    var onAddScanFolder: (() -> Void)?
     var onTrashApplication: ((InstalledApp) -> Void)?
     private(set) var inlineResult: InlineResult?
     private(set) var commandSuggestions: [SystemCommand] = []
@@ -234,8 +235,15 @@ final class LauncherModel: ObservableObject {
         sounds.play(event, preferences: preferences)
     }
     private let catalog: AppCatalog
+    var activeCatalog: AppCatalog { catalog.addingRoots(preferences.extraScanPaths) }
+    var catalogRoots: [URL] { activeCatalog.roots }
     let store: LayoutStore
     private let iconProvider = IconProvider()
+    func trimMemoryForBackground() {
+        iconProvider.trimForBackground()
+        pruneTileFeedback()
+        NotificationCenter.default.post(name: .aploTrimBackgroundMemory, object: nil)
+    }
     // Native scrolling owns the frame budget; no published changes per event.
     private var scrollBusyUntil: TimeInterval = 0
     func noteScrollInteraction() { scrollBusyUntil = ProcessInfo.processInfo.systemUptime + 0.15 }
@@ -396,9 +404,18 @@ final class LauncherModel: ObservableObject {
         if !isSearching && openFolder == nil { return max(1, rootDisplayPages.count) }
         return max(1, (containerItems.count + displayPageCapacity - 1) / displayPageCapacity)
     }
-    var navigationDirection: LauncherPagingDirection { openFolderID != nil && preferences.folderNavigation == "continuous" ? .vertical : preferences.pagingDirection }
+    var navigationDirection: LauncherPagingDirection {
+        if openFolderID != nil {
+            if preferences.folderNavigation == "continuous" { return .vertical }
+            if preferences.folderNavigation == "inherit" && preferences.navigationStyle == .sphere { return .vertical }
+        }
+        return preferences.pagingDirection
+    }
     var isContinuousScrolling: Bool {
-        if openFolderID != nil && preferences.folderNavigation != "inherit" { return preferences.folderNavigation == "continuous" }
+        if openFolderID != nil {
+            if preferences.folderNavigation != "inherit" { return preferences.folderNavigation == "continuous" }
+            if preferences.navigationStyle == .sphere { return true }
+        }
         return preferences.navigationStyle == .continuous || usesFreePlacement
     }
     var isSphereBrowsing: Bool {
@@ -473,7 +490,7 @@ final class LauncherModel: ObservableObject {
         }
         if let previousOrganization { recordOrganizationEdit(previousOrganization) }
         onPreferencesChanged?(changes)
-        if languageChanged { requestRefresh(resetSearch: false) }
+        if languageChanged || changes.contains(.catalog) { requestRefresh(resetSearch: false) }
     }
 
     func flushPreferences() {
@@ -496,6 +513,12 @@ final class LauncherModel: ObservableObject {
     private var iconPixelSize: Int {
         IconRaster.pixelSize(points: preferences.iconPoints(fullscreen: isFullscreen), scale: iconProvider.backingScale)
     }
+    private var previewIconPixelSize: Int {
+        // Folder 3x3 thumbnails render at ~0.23x icon size; 64–96 px stays crisp on Retina
+        // while cutting idle folder-preview bitmap RAM by up to 16x.
+        let target = Int(ceil(displayedIconSize * 0.28 * iconProvider.backingScale / 32)) * 32
+        return min(iconPixelSize, max(64, target))
+    }
     func updateBackingScale(_ scale: CGFloat) {
         if iconProvider.updateBackingScale(scale) {
             for feedback in tileFeedback.values { feedback.objectWillChange.send() }
@@ -505,8 +528,12 @@ final class LauncherModel: ObservableObject {
     func icon(for app: InstalledApp, notifying feedback: TileDragFeedback? = nil, prewarm: Bool = false) -> NSImage {
         iconProvider.icon(path: app.url.path, pixelSize: iconPixelSize, notifying: feedback, prewarm: prewarm)
     }
+    func icon(for app: InstalledApp, preferredPixels: Int, notifying feedback: TileDragFeedback? = nil) -> NSImage {
+        let clamped = min(iconPixelSize, max(64, preferredPixels))
+        return iconProvider.icon(path: app.url.path, pixelSize: clamped, notifying: feedback, prewarm: false)
+    }
     func previewIcon(for app: InstalledApp, notifying feedback: TileDragFeedback? = nil) -> NSImage {
-        iconProvider.previewIcon(path: app.url.path, pixelSize: iconPixelSize, notifying: feedback)
+        iconProvider.previewIcon(path: app.url.path, pixelSize: previewIconPixelSize, notifying: feedback)
     }
 
     /// Synchronous entry retained for deterministic imports/tests. UI presentation uses requestRefresh.
@@ -516,7 +543,7 @@ final class LauncherModel: ObservableObject {
     func refresh(resetSearch: Bool = true) {
         refreshGeneration &+= 1
         catalogRefresh?.cancel()
-        applySnapshot(catalog.snapshot(preferredLanguages: applicationNamingLanguages), resetSearch: resetSearch)
+        applySnapshot(activeCatalog.snapshot(preferredLanguages: applicationNamingLanguages), resetSearch: resetSearch)
         completedRefreshGeneration = refreshGeneration
         refreshInFlight = false; lastCompletedScan = ProcessInfo.processInfo.systemUptime
     }
@@ -531,7 +558,7 @@ final class LauncherModel: ObservableObject {
         refreshInFlight = true
         let generation = refreshGeneration
         catalogRefresh?.cancel()
-        let catalog = catalog
+        let catalog = activeCatalog
         let namingLanguages = applicationNamingLanguages
         let previousApps = apps
         let previousEntries = searchIndex.entries

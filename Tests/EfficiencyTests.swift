@@ -14,6 +14,10 @@ final class EfficiencyTests: XCTestCase {
         XCTAssertEqual(Arithmetic.evaluate("-2^2"), -4)
         XCTAssertEqual(Arithmetic.evaluate("2^3^2"), 512)
         XCTAssertEqual(Arithmetic.evaluate("7%4"), 3)
+        XCTAssertEqual(Arithmetic.evaluate("（２＋３）×４"), 20)
+        XCTAssertEqual(Arithmetic.evaluate("０．５ × ４"), 2)
+        XCTAssertEqual(InlineResult.parse("＝０．５ × ４"), .calculation("2"))
+        XCTAssertEqual(InlineResult.parse("＝（１２＋８）÷４"), .calculation("5"))
         for invalid in ["1/0", "0%0", "2^9999", "1..2", "2(3)", "$(touch /tmp/no)", "sin(1)", String(repeating: "(", count: 40) + "1" + String(repeating: ")", count: 40), String(repeating: "1+", count: 150)] {
             XCTAssertNil(Arithmetic.evaluate(invalid), invalid)
         }
@@ -79,6 +83,33 @@ final class EfficiencyTests: XCTestCase {
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: contents.appendingPathComponent("Info.plist"))
         let apps = AppCatalog(roots: [root], excludedRoots: []).snapshot().apps
         XCTAssertEqual(apps.first?.name, "test.blank")
+    }
+    func testApplicationDetailsReadsWrappediOSBundle() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("aplo-wrapped-details-" + UUID().uuidString)
+        defer { try? fm.removeItem(at: root) }
+        let wrapper = root.appendingPathComponent("WrappedApp.app")
+        let inner = wrapper.appendingPathComponent("Wrapper/Inner.app")
+        try fm.createDirectory(at: inner, withIntermediateDirectories: true)
+        let plist: [String: Any] = [
+            "CFBundlePackageType": "APPL",
+            "CFBundleIdentifier": "test.wrapped.details",
+            "CFBundleShortVersionString": "2.4.1",
+            "CFBundleExecutable": "InnerBin"
+        ]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+            .write(to: inner.appendingPathComponent("Info.plist"))
+        // Thin 64-bit arm64 Mach-O header + executable bit.
+        let binURL = inner.appendingPathComponent("InnerBin")
+        try Data([0xCF, 0xFA, 0xED, 0xFE, 0x0C, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]).write(to: binURL)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binURL.path)
+        try fm.createSymbolicLink(atPath: wrapper.appendingPathComponent("WrappedBundle").path, withDestinationPath: "Wrapper/Inner.app")
+
+        let app = InstalledApp(id: "test.wrapped.details", name: "WrappedApp", url: wrapper, bundleIdentifier: "test.wrapped.details")
+        let details = try ApplicationDetails.read(app)
+        XCTAssertEqual(details.version, "2.4.1")
+        XCTAssertEqual(details.architecture, "arm64")
+        XCTAssertGreaterThan(details.bytes, 0)
     }
 }
 #endif

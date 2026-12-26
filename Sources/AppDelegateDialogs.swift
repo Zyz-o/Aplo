@@ -163,6 +163,12 @@ extension AppDelegate {
                     self.model.message = .notice("已导入 \(result.matchedCount) 个应用，跳过 \(result.skippedCount) 个未安装项目；原布局已备份。")
                 }
             } catch is CancellationError { self.model.message = "导入已取消，现有布局未改变。" }
+            catch let error as LayoutError {
+                switch error {
+                case .database(let detail): self.model.message = "无法读取旧布局：\(detail)"
+                default: self.model.message = LocalizedMessage(error.localizedDescription)
+                }
+            }
             catch { self.model.message = .verbatim(error.localizedDescription) }
         }
     }
@@ -170,6 +176,31 @@ extension AppDelegate {
 
 
 extension AppDelegate {
+    func chooseScanFolder() {
+        guard !presentingSystemDialog, interactionWindow.attachedSheet == nil else { return }
+        let picker = NSOpenPanel()
+        picker.title = model.text("选择额外扫描目录")
+        picker.canChooseFiles = false
+        picker.canChooseDirectories = true
+        picker.allowsMultipleSelection = false
+        beginDialog()
+        picker.beginSheetModal(for: interactionWindow) { [weak self] response in
+            guard let self else { return }
+            defer { self.endDialog() }
+            guard response == .OK, let url = picker.url else { return }
+            let path = url.resolvingSymlinksInPath().standardizedFileURL.path
+            let builtIn = Set(AppCatalog(includeSystemApplications: true).roots.map { $0.resolvingSymlinksInPath().standardizedFileURL.path })
+            guard path != "/", !builtIn.contains(path) else {
+                self.model.message = "该目录已在默认扫描范围内，无需重复添加。"
+                return
+            }
+            self.model.updatePreferences { prefs in
+                if !prefs.extraScanPaths.contains(path) { prefs.extraScanPaths.append(path) }
+            }
+            self.model.message = .notice("已添加扫描目录，正在刷新应用列表。")
+        }
+    }
+
     func chooseUninstaller() {
         guard !presentingSystemDialog, interactionWindow.attachedSheet == nil else { return }
         let picker = NSOpenPanel()

@@ -18,6 +18,14 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertEqual(release.downloadPage?.host, "github.com")
         XCTAssertThrowsError(try UpdateCheck.newest(in: Data("[]".utf8)))
         XCTAssertNil(UpdateCheck.version("v3.10.0/redirect"))
+
+        let universalData = Data("""
+        [
+          {"tag_name":"v3.18.0","draft":false,"prerelease":false,"assets":[{"name":"Aplo-3.18.0-macOS-universal.zip","state":"uploaded"}]}
+        ]
+        """.utf8)
+        let universal = try UpdateCheck.newest(in: universalData)
+        XCTAssertEqual(universal.tag_name, "v3.18.0")
     }
 }
 #endif

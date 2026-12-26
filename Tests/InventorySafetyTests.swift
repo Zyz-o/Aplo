@@ -102,5 +102,55 @@ private func prepareSearchOffMain(_ apps: [InstalledApp]) -> (PreparedSearchInde
         }
     }
 
+    func testMissingPackageTypeDoesNotPoisonCatalogCompleteness() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("aplo-pkgtype-" + UUID().uuidString)
+        let apps = root.appendingPathComponent("Apps")
+        defer { try? fm.removeItem(at: root) }
+
+        let validContents = apps.appendingPathComponent("Valid.app/Contents")
+        try fm.createDirectory(at: validContents, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundlePackageType": "APPL", "CFBundleIdentifier": "test.valid", "CFBundleName": "Valid"
+        ], format: .binary, options: 0).write(to: validContents.appendingPathComponent("Info.plist"))
+
+        // Helper wrapper with valid Info.plist but omitting CFBundlePackageType.
+        let helperContents = apps.appendingPathComponent("Helper.app/Contents")
+        try fm.createDirectory(at: helperContents, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundleIdentifier": "test.helper", "CFBundleName": "Helper"
+        ], format: .binary, options: 0).write(to: helperContents.appendingPathComponent("Info.plist"))
+
+        let snapshot = AppCatalog(roots: [apps], excludedRoots: []).snapshot()
+        XCTAssertTrue(snapshot.isComplete)
+        XCTAssertEqual(snapshot.apps.map(\.id), ["test.valid"])
+    }
+
+    func testExtraScanRootsAndDepthCap() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("aplo-extra-roots-" + UUID().uuidString)
+        let mainDir = root.appendingPathComponent("Main")
+        let extraDir = root.appendingPathComponent("Extra")
+        defer { try? fm.removeItem(at: root) }
+
+        let extraApp = extraDir.appendingPathComponent("ExtraApp.app/Contents")
+        try fm.createDirectory(at: extraApp, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundlePackageType": "APPL", "CFBundleIdentifier": "test.extra", "CFBundleName": "ExtraApp"
+        ], format: .binary, options: 0).write(to: extraApp.appendingPathComponent("Info.plist"))
+
+        // Too-deep non-app nesting (> 3 directories deep) should be skipped cleanly.
+        let deepApp = mainDir.appendingPathComponent("A/B/C/D/TooDeep.app/Contents")
+        try fm.createDirectory(at: deepApp, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundlePackageType": "APPL", "CFBundleIdentifier": "test.deep", "CFBundleName": "TooDeep"
+        ], format: .binary, options: 0).write(to: deepApp.appendingPathComponent("Info.plist"))
+
+        let catalog = AppCatalog(roots: [mainDir], excludedRoots: []).addingRoots([extraDir.path])
+        let snapshot = catalog.snapshot()
+        XCTAssertTrue(snapshot.isComplete)
+        XCTAssertEqual(snapshot.apps.map(\.id), ["test.extra"])
+    }
+
 }
 #endif

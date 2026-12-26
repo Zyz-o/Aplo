@@ -130,9 +130,15 @@ extension AppDelegate {
             case kVK_DownArrow:
                 if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: 0, dy: 1) }
                 else { self.model.moveSelection(by: self.model.columnCount) }
-            case kVK_Tab: self.model.changePage(by: modifiers.contains(.shift) ? -1 : 1)
-            case kVK_PageUp: self.model.changePage(by: -1)
-            case kVK_PageDown: self.model.changePage(by: 1)
+            case kVK_Tab:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: modifiers.contains(.shift) ? -2 : 2, dy: 0) }
+                else { self.model.changePage(by: modifiers.contains(.shift) ? -1 : 1) }
+            case kVK_PageUp:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: 0, dy: -2) }
+                else { self.model.changePage(by: -1) }
+            case kVK_PageDown:
+                if self.model.isSphereBrowsing { self.model.nudgeSphere(dx: 0, dy: 2) }
+                else { self.model.changePage(by: 1) }
             default:
                 if !self.model.searchExpanded, let text = event.characters, !text.isEmpty,
                    text.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) {

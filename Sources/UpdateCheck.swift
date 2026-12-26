@@ -22,11 +22,21 @@ enum UpdateCheck {
         return values.count == 3 ? values : nil
     }
 
+    static func compatiblePackageNames(for version: String) -> Set<String> {
+        #if arch(x86_64)
+        let native = "Aplo-\(version)-macOS-x86_64.zip"
+        #else
+        let native = "Aplo-\(version)-macOS-arm64.zip"
+        #endif
+        return [native, "Aplo-\(version)-macOS-universal.zip"]
+    }
+
     static func newest(in data: Data) throws -> Release {
         let releases = try JSONDecoder().decode([Release].self, from: data)
         guard let release = releases.compactMap({ release -> (Release, [Int])? in
-            guard !release.draft, let number = version(release.tag_name),
-                  release.assets.contains(where: { $0.state == "uploaded" && $0.name == "Aplo-\(number.map(String.init).joined(separator: ".") )-macOS-arm64.zip" }) else { return nil }
+            guard !release.draft, let number = version(release.tag_name) else { return nil }
+            let accepted = compatiblePackageNames(for: number.map(String.init).joined(separator: "."))
+            guard release.assets.contains(where: { $0.state == "uploaded" && accepted.contains($0.name) }) else { return nil }
             return (release, number)
         }).max(by: { $0.1.lexicographicallyPrecedes($1.1) })?.0 else { throw URLError(.resourceUnavailable) }
         return release
@@ -39,8 +49,10 @@ enum UpdateCheck {
         config.urlCache = nil
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/Zyz-o/Aplo/releases?per_page=30")!)
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/Zyz-o/Aplo/releases?per_page=50")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.18.0"
+        request.setValue("Aplo/\(appVersion)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try newest(in: data)

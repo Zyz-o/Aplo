@@ -47,4 +47,21 @@ final class HardeningTests: XCTestCase {
         XCTAssertFalse(writer.hasPendingWrite)
         XCTAssertEqual(try store.load(), last)
     }
+
+    @MainActor func testHotCornerIncludesOuterEdges() {
+        let screen = NSRect(x: 0, y: 0, width: 1440, height: 900)
+        XCTAssertTrue(HotCornerController.contains(NSPoint(x: 1440, y: 900), screen: screen, corner: "topRight"))
+        XCTAssertTrue(HotCornerController.contains(NSPoint(x: 1436, y: 896), screen: screen, corner: "topRight"))
+        XCTAssertFalse(HotCornerController.contains(NSPoint(x: 1430, y: 890), screen: screen, corner: "topRight"))
+        XCTAssertTrue(HotCornerController.contains(NSPoint(x: 0, y: 0), screen: screen, corner: "bottomLeft"))
+        XCTAssertTrue(HotCornerController.contains(NSPoint(x: 1440, y: 0), screen: screen, corner: "bottomRight"))
+    }
+
+    @MainActor func testIconProviderTrimForBackgroundDropsCacheWithoutBreakingReload() {
+        let provider = IconProvider()
+        let path = "/System/Library/CoreServices/Finder.app"
+        _ = provider.icon(path: path, pixelSize: 128, notifying: nil, prewarm: false)
+        provider.trimForBackground()
+        XCTAssertEqual(provider.cachedIdentity(path: path), ObjectIdentifier(IconProvider.pendingIcon))
+    }
 }

@@ -11,9 +11,11 @@ staging_dir=$(mktemp -d "$staging_parent/.Aplo-build.XXXXXX")
 trap 'rm -rf "$staging_dir"' EXIT
 app_dir="$staging_dir/Aplo.app"
 mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
-swift build --package-path "$project_dir" -c release --arch arm64 --product Aplo
+swift build --package-path "$project_dir" -c release --arch arm64 --product Aplo \
+  -Xlinker -dead_strip
 binary_dir=$(swift build --package-path "$project_dir" -c release --arch arm64 --show-bin-path)
 cp "$binary_dir/Aplo" "$app_dir/Contents/MacOS/Aplo"
+strip -x "$app_dir/Contents/MacOS/Aplo"
 cp "$project_dir/Info.plist" "$app_dir/Contents/Info.plist"
 xcrun swift "$project_dir/Scripts/draw-icon.swift" "$staging_dir/AppIcon.iconset" "$project_dir/Assets/IconPhoto.jpg"
 iconutil -c icns "$staging_dir/AppIcon.iconset" -o "$app_dir/Contents/Resources/AppIcon.icns"
@@ -28,9 +30,9 @@ rm -f "$source_archive"
     # working-tree contents, never ignored local leftovers such as .DS_Store or caches.
     git ls-files -z --cached --others --exclude-standard --deduplicate -- "${source_paths[@]}" |
       while IFS= read -r -d '' file; do [[ -f "$file" ]] && print -r -- "$file"; done |
-      /usr/bin/zip -q "$source_archive" -@
+      /usr/bin/zip -q -9 "$source_archive" -@
   else
-    /usr/bin/zip -q -r "$source_archive" "${source_paths[@]}" -x '*.DS_Store' '*/__pycache__/*' '*.pyc'
+    /usr/bin/zip -q -9 -r "$source_archive" "${source_paths[@]}" -x '*.DS_Store' '*/__pycache__/*' '*.pyc'
   fi
 )
 codesign --force --sign - "$app_dir"

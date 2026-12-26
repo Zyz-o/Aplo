@@ -3,6 +3,11 @@ import Combine
 import QuartzCore
 import SwiftUI
 
+extension Notification.Name {
+    static let aploPanelDidHide = Notification.Name("aplo.panelDidHide")
+    static let aploTrimBackgroundMemory = Notification.Name("aplo.trimBackgroundMemory")
+}
+
 /// Unit-sphere coordinate produced by a Fibonacci golden-spiral lattice.
 struct SphereNodePoint: Equatable, Sendable {
     let x: Double
@@ -19,6 +24,7 @@ struct SphereProjectedNode: Sendable {
     var ny: Double = 0
     var z: Double = 0
     var scale: CGFloat = 1
+    var visualScale: CGFloat = 1
     var opacity: Float = 1
     var isFront: Bool = false
 }
@@ -124,6 +130,7 @@ struct SphereProjectionEngine: Sendable {
                 ny: y2,
                 z: z2,
                 scale: scale,
+                visualScale: scale,
                 opacity: opacity,
                 isFront: isFront
             )
@@ -142,6 +149,96 @@ struct SphereProjectionEngine: Sendable {
     }
 }
 
+private struct SphereVisualStyle: Equatable {
+    let isDark: Bool
+    let isFullscreen: Bool
+    let iconScalePercent: Double
+    let textScalePercent: Double
+    let showNames: Bool
+    let labelFontFamily: String
+    let labelWeight: LauncherLabelWeight
+    let labelColor: LauncherLabelColor
+    let labelColorHex: String
+    let clearBackdrop: Bool
+    let magnifyEnabled: Bool
+    let reversePaging: Bool
+    let sensitivity: Double
+    let reduceMotion: Bool
+}
+
+private final class CachedSculptedPair: NSObject, @unchecked Sendable {
+    let front: CGImage
+    let side: CGImage
+    init(front: CGImage, side: CGImage) {
+        self.front = front
+        self.side = side
+    }
+}
+
+private final class CachedCGImage: NSObject {
+    let image: CGImage
+    init(_ image: CGImage) { self.image = image }
+}
+
+private struct CGImageBox: @unchecked Sendable {
+    let image: CGImage
+}
+
+private final class SphereObserverBox: @unchecked Sendable {
+    private let tokens: [NSObjectProtocol]
+    init(_ tokens: [NSObjectProtocol]) { self.tokens = tokens }
+    deinit {
+        for token in tokens { NotificationCenter.default.removeObserver(token) }
+    }
+}
+
+/// Weak proxy preventing `CADisplayLink` from forming a retain cycle with `LauncherSphereNSView`,
+/// and invalidating the display link / timer automatically when the view deallocates.
+private final class SphereAnimationDriver: NSObject, @unchecked Sendable {
+    weak var owner: LauncherSphereNSView?
+    private var displayLinkObj: Any?
+    private var fallbackTimer: Timer?
+
+    init(owner: LauncherSphereNSView) { self.owner = owner }
+
+    @MainActor func start(on view: NSView) {
+        if #available(macOS 14.0, *) {
+            guard displayLinkObj == nil else { return }
+            let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+            link.add(to: .main, forMode: .common)
+            displayLinkObj = link
+        } else {
+            guard fallbackTimer == nil else { return }
+            fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.owner?.handleDisplayLinkTick(timestamp: CACurrentMediaTime())
+                }
+            }
+        }
+    }
+
+    @MainActor func stop() {
+        if #available(macOS 14.0, *), let link = displayLinkObj as? CADisplayLink {
+            link.invalidate()
+        }
+        displayLinkObj = nil
+        fallbackTimer?.invalidate()
+        fallbackTimer = nil
+    }
+
+    @available(macOS 14.0, *)
+    @MainActor @objc private func tick(_ link: CADisplayLink) {
+        owner?.handleDisplayLinkTick(timestamp: link.timestamp)
+    }
+
+    deinit {
+        if #available(macOS 14.0, *), let link = displayLinkObj as? CADisplayLink {
+            link.invalidate()
+        }
+        fallbackTimer?.invalidate()
+    }
+}
+
 /// Lightweight SwiftUI wrapper hosting the GPU-composited AppKit 3D sphere canvas
 /// plus a quiet focus HUD bar that only updates when the front-most focused app changes.
 struct LauncherSphereView: View {
@@ -149,6 +246,7 @@ struct LauncherSphereView: View {
     let launch: (InstalledApp) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var focusedIndex: Int = 0
     @State private var resetTrigger: Int = 0
 
@@ -157,16 +255,32 @@ struct LauncherSphereView: View {
         items.indices.contains(focusedIndex) ? items[focusedIndex] : items.first
     }
 
+    private var visualStyle: SphereVisualStyle {
+        let p = model.preferences
+        return SphereVisualStyle(
+            isDark: scheme == .dark,
+            isFullscreen: model.isFullscreen,
+            iconScalePercent: p.iconScalePercent,
+            textScalePercent: p.textScalePercent,
+            showNames: p.showNames,
+            labelFontFamily: p.labelFontFamily,
+            labelWeight: p.labelWeight,
+            labelColor: p.labelColor,
+            labelColorHex: p.labelColorHex,
+            clearBackdrop: p.backgroundTransparency > 0.7 && !reduceTransparency,
+            magnifyEnabled: p.magnificationEnabled,
+            reversePaging: p.reversePaging,
+            sensitivity: p.gestureSensitivity,
+            reduceMotion: reduceMotion || !p.animationsEnabled
+        )
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             LauncherSphereRepresentable(
                 model: model,
                 items: items,
-                isDark: scheme == .dark,
-                reduceMotion: reduceMotion || !model.preferences.animationsEnabled,
-                showNames: model.preferences.showNames,
-                magnifyEnabled: model.preferences.magnificationEnabled,
-                sensitivity: model.preferences.gestureSensitivity,
+                style: visualStyle,
                 nudgeToken: model.sphereNudgeGeneration,
                 nudgeDelta: model.sphereNudgeDelta,
                 resetToken: resetTrigger,
@@ -249,11 +363,7 @@ struct LauncherSphereView: View {
 private struct LauncherSphereRepresentable: NSViewRepresentable {
     let model: LauncherModel
     let items: [LayoutItem]
-    let isDark: Bool
-    let reduceMotion: Bool
-    let showNames: Bool
-    let magnifyEnabled: Bool
-    let sensitivity: Double
+    let style: SphereVisualStyle
     let nudgeToken: Int
     let nudgeDelta: CGPoint
     let resetToken: Int
@@ -264,28 +374,14 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
         let view = LauncherSphereNSView(model: model)
         view.onFocusedChanged = onFocusedChanged
         view.onActivate = onActivate
-        view.configure(
-            items: items,
-            isDark: isDark,
-            reduceMotion: reduceMotion,
-            showNames: showNames,
-            magnifyEnabled: magnifyEnabled,
-            sensitivity: sensitivity
-        )
+        view.apply(items: items, style: style)
         return view
     }
 
     func updateNSView(_ view: LauncherSphereNSView, context: Context) {
         view.onFocusedChanged = onFocusedChanged
         view.onActivate = onActivate
-        view.configure(
-            items: items,
-            isDark: isDark,
-            reduceMotion: reduceMotion,
-            showNames: showNames,
-            magnifyEnabled: magnifyEnabled,
-            sensitivity: sensitivity
-        )
+        view.apply(items: items, style: style)
         if context.coordinator.lastNudgeToken != nudgeToken {
             context.coordinator.lastNudgeToken = nudgeToken
             view.nudge(dx: nudgeDelta.x, dy: nudgeDelta.y)
@@ -306,21 +402,26 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
 
 /// Native GPU-composited `NSView` rendering a borderless 3D spherical cloud of app icons
 /// where every icon wraps tangentially onto the curved spherical surface with
-/// Retina peak-resolution trilinear filtering (never upscaled blurry) at 120Hz.
+/// Retina peak-resolution trilinear filtering and off-main icon sculpting at 120Hz.
 @MainActor
 final class LauncherSphereNSView: NSView {
     /// Layers are authored at `peakDesignScale` (1.75x) so even at maximum center + hover
     /// magnification, CoreAnimation scales <= 1.0x with GPU trilinear mipmaps — zero upscale blur.
     private static let peakDesignScale: CGFloat = 1.75
-    /// Depth offsets (in peak-design points along -Z) forming a solid 3D machined tile slab.
-    private static let extrusionDepths: [CGFloat] = [-2.2, -4.4, -6.6, -8.8]
+    /// Two stacked extrusion layers preserve 3D slab depth while cutting CALayer count by ~30%.
+    private nonisolated static let extrusionDepths: [CGFloat] = [-3.4, -7.2]
+    /// Maximum sculpted front bitmap edge in pixels; crisp at Retina while cutting RAM ~57% vs 220px.
+    private static let maxSculptPixels = 144
 
+    @MainActor
     private final class NodeSlot {
         let container = CATransformLayer()
-        let extrusionLayers: [CALayer] = (0..<4).map { _ in CALayer() }
+        let extrusionLayers: [CALayer] = (0..<LauncherSphereNSView.extrusionDepths.count).map { _ in CALayer() }
         let iconLayer = CALayer()
         let labelLayer = CATextLayer()
         var itemID: String = ""
+        var iconAssigned = false
+        var sculptToken = UUID()
         var feedbackCancellable: AnyCancellable?
     }
 
@@ -354,20 +455,44 @@ final class LauncherSphereNSView: NSView {
     private var hoveredIndex: Int?
     private(set) var lockedIndex: Int?
     private var lastReportedFocus: Int?
+    private var scrollMomentumActive = false
 
     // Visual config.
-    private var isDark = true
-    private var reduceMotion = false
-    private var showNames = true
-    private var magnifyEnabled = true
-    private var sensitivity: Double = 1.6
+    private var style = SphereVisualStyle(
+        isDark: true, isFullscreen: false, iconScalePercent: 100, textScalePercent: 100,
+        showNames: true, labelFontFamily: "", labelWeight: .regular, labelColor: .automatic,
+        labelColorHex: "#FFFFFF", clearBackdrop: false, magnifyEnabled: true,
+        reversePaging: false, sensitivity: 1.6, reduceMotion: false
+    )
     private var trackingArea: NSTrackingArea?
 
-    // Display-synced animation timer (CADisplayLink on macOS 14+, Timer fallback on macOS 13).
-    private var displayLinkObj: Any?
-    private var fallbackTimer: Timer?
-    private var folderImageCache: [String: CGImage] = [:]
-    private var sculptedIconCache: [String: (front: CGImage, side: CGImage)] = [:]
+    // Display-synced animation driver (CADisplayLink on macOS 14+, Timer fallback on macOS 13).
+    private lazy var animationDriver = SphereAnimationDriver(owner: self)
+
+    // Bounded caches + off-main sculpting queue to eliminate main-thread stalls and cap RAM.
+    private let sculptQueue: OperationQueue = {
+        let q = OperationQueue()
+        q.name = "Aplo.SphereIconSculpt"
+        q.maxConcurrentOperationCount = 3
+        q.qualityOfService = .userInitiated
+        return q
+    }()
+    private let folderImageCache: NSCache<NSString, CachedCGImage> = {
+        let cache = NSCache<NSString, CachedCGImage>()
+        cache.countLimit = 40
+        cache.totalCostLimit = 4 * 1024 * 1024
+        return cache
+    }()
+    private let sculptedIconCache: NSCache<NSString, CachedSculptedPair> = {
+        let cache = NSCache<NSString, CachedSculptedPair>()
+        cache.countLimit = 128
+        cache.totalCostLimit = 12 * 1024 * 1024
+        return cache
+    }()
+    private var cachedPeakSide: CGFloat = 80
+    private var cachedScreenScale: CGFloat = 2.0
+    private var observerBox: SphereObserverBox?
+    private var contextMenuItem: LayoutItem?
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { false }
@@ -378,9 +503,41 @@ final class LauncherSphereNSView: NSView {
         wantsLayer = true
         layerContentsRedrawPolicy = .onSetNeedsDisplay
         setupLayers()
+        installLifecycleObservers()
     }
 
     required init?(coder: NSCoder) { nil }
+
+    deinit {
+        sculptQueue.cancelAllOperations()
+    }
+
+    private func installLifecycleObservers() {
+        let hideToken = NotificationCenter.default.addObserver(
+            forName: .aploPanelDidHide, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handlePanelHidden() }
+        }
+        let trimToken = NotificationCenter.default.addObserver(
+            forName: .aploTrimBackgroundMemory, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.trimMemoryForBackground() }
+        }
+        observerBox = SphereObserverBox([hideToken, trimToken])
+    }
+
+    private func handlePanelHidden() {
+        velYaw = 0; velPitch = 0
+        targetYaw = nil; targetPitch = nil
+        hoveredIndex = nil; pointerLocation = nil
+        stopAnimationLoop()
+    }
+
+    func trimMemoryForBackground() {
+        sculptQueue.cancelAllOperations()
+        sculptedIconCache.removeAllObjects()
+        folderImageCache.removeAllObjects()
+    }
 
     private func setupLayers() {
         guard let root = layer else { return }
@@ -394,6 +551,7 @@ final class LauncherSphereNSView: NSView {
         root.addSublayer(nodesContainerLayer)
     }
 
+    /// Public entry retained for unit tests and benchmarks.
     func configure(
         items newItems: [LayoutItem],
         isDark: Bool,
@@ -402,42 +560,130 @@ final class LauncherSphereNSView: NSView {
         magnifyEnabled: Bool = true,
         sensitivity: Double
     ) {
-        let appearanceChanged = self.isDark != isDark || self.showNames != showNames || self.magnifyEnabled != magnifyEnabled
-        self.isDark = isDark
-        self.reduceMotion = reduceMotion
-        self.showNames = showNames
-        self.magnifyEnabled = magnifyEnabled
-        self.sensitivity = sensitivity
+        let nextStyle = SphereVisualStyle(
+            isDark: isDark,
+            isFullscreen: model.isFullscreen,
+            iconScalePercent: model.preferences.iconScalePercent,
+            textScalePercent: model.preferences.textScalePercent,
+            showNames: showNames,
+            labelFontFamily: model.preferences.labelFontFamily,
+            labelWeight: model.preferences.labelWeight,
+            labelColor: model.preferences.labelColor,
+            labelColorHex: model.preferences.labelColorHex,
+            clearBackdrop: model.preferences.backgroundTransparency > 0.7,
+            magnifyEnabled: magnifyEnabled,
+            reversePaging: model.preferences.reversePaging,
+            sensitivity: sensitivity,
+            reduceMotion: reduceMotion
+        )
+        apply(items: newItems, style: nextStyle)
+    }
 
+    fileprivate func apply(items newItems: [LayoutItem], style nextStyle: SphereVisualStyle) {
+        let oldStyle = self.style
+        let geometryChanged = oldStyle.iconScalePercent != nextStyle.iconScalePercent
+            || oldStyle.textScalePercent != nextStyle.textScalePercent
+            || oldStyle.isFullscreen != nextStyle.isFullscreen
+        let themeChanged = oldStyle.isDark != nextStyle.isDark
+        let labelChanged = oldStyle.showNames != nextStyle.showNames
+            || oldStyle.labelFontFamily != nextStyle.labelFontFamily
+            || oldStyle.labelWeight != nextStyle.labelWeight
+            || oldStyle.labelColor != nextStyle.labelColor
+            || oldStyle.labelColorHex != nextStyle.labelColorHex
+            || oldStyle.clearBackdrop != nextStyle.clearBackdrop
+            || oldStyle.textScalePercent != nextStyle.textScalePercent
+            || themeChanged
+
+        self.style = nextStyle
         let newIDs = newItems.map(\.id)
         let listChanged = newIDs != itemIDs
         self.items = newItems
 
-        if listChanged {
+        if listChanged || geometryChanged {
             self.itemIDs = newIDs
-            self.unitPoints = SphereProjectionEngine.fibonacciPoints(count: newItems.count)
+            if listChanged {
+                self.unitPoints = SphereProjectionEngine.fibonacciPoints(count: newItems.count)
+            }
             rebuildNodeSlots()
             if !newItems.isEmpty, lockedIndex == nil {
                 lockedIndex = 0
             }
             renderFrame()
-        } else if appearanceChanged {
-            sculptedIconCache.removeAll(keepingCapacity: true)
-            folderImageCache.removeAll(keepingCapacity: true)
-            let screenScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
-            let peakSide = (iconDisplaySize() * Self.peakDesignScale).rounded()
+        } else if themeChanged {
+            sculptQueue.cancelAllOperations()
+            sculptedIconCache.removeAllObjects()
+            folderImageCache.removeAllObjects()
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            for (idx, slot) in slots.enumerated() where idx < items.count {
-                assignIcon(to: slot, for: items[idx], scale: screenScale, peakSide: peakSide)
+            for slot in slots {
+                slot.iconAssigned = false
+                slot.feedbackCancellable?.cancel()
+                slot.feedbackCancellable = nil
+                slot.iconLayer.contents = nil
+                for slice in slot.extrusionLayers { slice.contents = nil }
             }
             updateNodeLabelAppearance()
             CATransaction.commit()
             renderFrame()
+        } else if labelChanged {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            updateNodeLabelAppearance()
+            CATransaction.commit()
+            renderFrame()
+        } else if oldStyle.magnifyEnabled != nextStyle.magnifyEnabled || oldStyle.reduceMotion != nextStyle.reduceMotion {
+            renderFrame()
+        }
+    }
+
+    private func resolvedLabelFont(size: CGFloat) -> NSFont {
+        let nativeWeight: Int
+        let weight: NSFont.Weight
+        switch style.labelWeight {
+        case .light: weight = .light; nativeWeight = 3
+        case .regular: weight = .regular; nativeWeight = 5
+        case .medium: weight = .medium; nativeWeight = 6
+        case .semibold: weight = .semibold; nativeWeight = 8
+        case .bold: weight = .bold; nativeWeight = 9
+        }
+        let family = style.labelFontFamily
+        if !family.isEmpty {
+            if let exact = NSFontManager.shared.font(withFamily: family, traits: [], weight: nativeWeight, size: size) {
+                return exact
+            }
+            if let fallback = NSFontManager.shared.font(withFamily: family, traits: [], weight: 5, size: size)
+                ?? (NSFontManager.shared.availableMembers(ofFontFamily: family)?.first?.first as? String).flatMap({ NSFont(name: $0, size: size) })
+                ?? NSFont(name: family, size: size) {
+                return fallback
+            }
+        }
+        return NSFont.systemFont(ofSize: size, weight: weight)
+    }
+
+    private func resolvedLabelColor() -> CGColor {
+        switch style.labelColor {
+        case .automatic:
+            if style.clearBackdrop || style.isDark {
+                return NSColor(white: 0.96, alpha: 1).cgColor
+            }
+            return NSColor(white: 0.08, alpha: 1).cgColor
+        case .white:
+            return NSColor.white.cgColor
+        case .black:
+            return NSColor.black.cgColor
+        case .custom:
+            let rgb = UInt64(style.labelColorHex.dropFirst(), radix: 16) ?? 0xFFFFFF
+            return NSColor(
+                srgbRed: CGFloat((rgb >> 16) & 255) / 255,
+                green: CGFloat((rgb >> 8) & 255) / 255,
+                blue: CGFloat(rgb & 255) / 255,
+                alpha: 1
+            ).cgColor
         }
     }
 
     private func rebuildNodeSlots() {
+        sculptQueue.cancelAllOperations()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for slot in slots {
@@ -445,18 +691,27 @@ final class LauncherSphereNSView: NSView {
             slot.container.removeFromSuperlayer()
         }
         slots.removeAll(keepingCapacity: true)
-        folderImageCache.removeAll(keepingCapacity: true)
-        sculptedIconCache.removeAll(keepingCapacity: true)
+        folderImageCache.removeAllObjects()
 
         let screenScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
         let peak = Self.peakDesignScale
         let baseSide = iconDisplaySize()
         let peakSide = (baseSide * peak).rounded()
-        let peakFontSize = (11.2 * peak).rounded()
-        let peakFont = NSFont.systemFont(ofSize: peakFontSize, weight: .medium)
+        cachedPeakSide = peakSide
+        cachedScreenScale = screenScale
+        let peakFontSize = (11.2 * CGFloat(style.textScalePercent / 100) * peak).rounded()
+        let peakFont = resolvedLabelFont(size: peakFontSize)
         let boxWidth = max(peakSide + 44, (104 * peak).rounded())
         let boxHeight = peakSide + (44 * peak).rounded()
         let centerPt = CGPoint(x: boxWidth * 0.5, y: boxHeight * 0.5)
+        let iconRect = CGRect(x: 0, y: 0, width: peakSide, height: peakSide)
+        // Explicit shadowPath prevents expensive per-frame alpha offscreen shadow rasterization.
+        let iconShadowPath = CGPath(
+            roundedRect: iconRect.insetBy(dx: peakSide * 0.08, dy: peakSide * 0.08),
+            cornerWidth: peakSide * 0.21,
+            cornerHeight: peakSide * 0.21,
+            transform: nil
+        )
 
         for item in items {
             let slot = NodeSlot()
@@ -464,37 +719,39 @@ final class LauncherSphereNSView: NSView {
             slot.container.bounds = CGRect(x: 0, y: 0, width: boxWidth, height: boxHeight)
 
             // 3D stacked side-wall extrusion slices behind the front icon face.
+            // Linear filtering avoids allocating full GPU mipmap pyramids for beveled edges.
             for (sliceIdx, depthZ) in Self.extrusionDepths.enumerated() {
                 let slice = slot.extrusionLayers[sliceIdx]
-                slice.bounds = CGRect(x: 0, y: 0, width: peakSide, height: peakSide)
+                slice.bounds = iconRect
                 slice.position = centerPt
                 slice.zPosition = depthZ
                 slice.contentsGravity = .resizeAspect
                 slice.contentsScale = screenScale
-                slice.minificationFilter = .trilinear
-                slice.magnificationFilter = .trilinear
+                slice.minificationFilter = .linear
+                slice.magnificationFilter = .linear
                 slice.allowsEdgeAntialiasing = true
                 slice.isGeometryFlipped = false
                 if sliceIdx == Self.extrusionDepths.count - 1 {
+                    slice.shadowPath = iconShadowPath
                     slice.shadowColor = NSColor.black.cgColor
                     slice.shadowOffset = CGSize(width: 2, height: -9)
-                    slice.shadowRadius = 15
+                    slice.shadowRadius = 12
                     slice.shadowOpacity = 0
                 }
                 slot.container.addSublayer(slice)
             }
 
-            // Front icon face at z = 0 with peak Retina sharpness + crisp directional contact edge.
-            slot.iconLayer.bounds = CGRect(x: 0, y: 0, width: peakSide, height: peakSide)
+            // Front icon face at z = 0 with crisp Retina filtering + explicit shadowPath.
+            slot.iconLayer.bounds = iconRect
             slot.iconLayer.position = centerPt
             slot.iconLayer.zPosition = 0
             slot.iconLayer.contentsGravity = .resizeAspect
             slot.iconLayer.contentsScale = screenScale
-            slot.iconLayer.minificationFilter = .trilinear
-            slot.iconLayer.magnificationFilter = .trilinear
-            slot.iconLayer.minificationFilterBias = -0.35
+            slot.iconLayer.minificationFilter = .linear
+            slot.iconLayer.magnificationFilter = .linear
             slot.iconLayer.allowsEdgeAntialiasing = true
             slot.iconLayer.isGeometryFlipped = false
+            slot.iconLayer.shadowPath = iconShadowPath
             slot.iconLayer.shadowColor = NSColor.black.cgColor
             slot.iconLayer.shadowOffset = CGSize(width: 0, height: -2)
             slot.iconLayer.shadowRadius = 3
@@ -519,11 +776,11 @@ final class LauncherSphereNSView: NSView {
             slot.labelLayer.shadowColor = NSColor.black.cgColor
             slot.labelLayer.shadowOffset = CGSize(width: 0, height: -1.5)
             slot.labelLayer.shadowRadius = 3.0
+            // Start hidden so CoreAnimation only allocates raster backing stores for visible labels.
+            slot.labelLayer.isHidden = true
 
             slot.container.addSublayer(slot.iconLayer)
             slot.container.addSublayer(slot.labelLayer)
-
-            assignIcon(to: slot, for: item, scale: screenScale, peakSide: peakSide)
 
             nodesContainerLayer.addSublayer(slot.container)
             slots.append(slot)
@@ -533,36 +790,57 @@ final class LauncherSphereNSView: NSView {
     }
 
     private func iconDisplaySize() -> CGFloat {
-        let base = model.preferences.iconPoints(fullscreen: model.isFullscreen) * 0.70
+        let base = model.preferences.iconPoints(fullscreen: style.isFullscreen) * 0.70
         let densityFactor: CGFloat = items.count > 72 ? 0.80 : (items.count > 36 ? 0.88 : 1.0)
-        return min(58, max(36, (base * densityFactor).rounded()))
+        return min(68, max(34, (base * densityFactor).rounded()))
     }
 
-    private func applySculptedIcon(_ cgImage: CGImage?, to slot: NodeSlot, cacheKey: String, peakSide: CGFloat, scale: CGFloat) {
+    private func applySculptedIcon(_ cgImage: CGImage?, isPlaceholder: Bool, to slot: NodeSlot, cacheKey: String, peakSide: CGFloat, scale: CGFloat) {
         guard let cgImage else { return }
-        let pair: (front: CGImage, side: CGImage)
-        if let cached = sculptedIconCache[cacheKey] {
-            pair = cached
-        } else if let built = buildSculptedIconAssets(from: cgImage, side: peakSide, scale: scale, dark: isDark) {
-            sculptedIconCache[cacheKey] = built
-            pair = built
-        } else {
+        // Never waste CPU or cache space sculpting placeholder symbols.
+        if isPlaceholder {
+            slot.sculptToken = UUID()
             slot.iconLayer.contents = cgImage
             for slice in slot.extrusionLayers { slice.contents = nil }
             return
         }
-        slot.iconLayer.contents = pair.front
-        for slice in slot.extrusionLayers {
-            slice.contents = pair.side
+        let nsKey = cacheKey as NSString
+        if let cached = sculptedIconCache.object(forKey: nsKey) {
+            slot.iconLayer.contents = cached.front
+            for slice in slot.extrusionLayers { slice.contents = cached.side }
+            return
+        }
+        // Display raw icon immediately with zero main-thread blocking, then upgrade asynchronously.
+        slot.iconLayer.contents = cgImage
+        for slice in slot.extrusionLayers { slice.contents = nil }
+
+        let token = UUID()
+        slot.sculptToken = token
+        let dark = style.isDark
+        let box = CGImageBox(image: cgImage)
+        let px = min(Self.maxSculptPixels, max(48, Int((peakSide * scale).rounded())))
+        let sidePx = max(36, px / 2)
+        let cost = px * px * 4 + sidePx * sidePx * 4
+        let keyCopy = cacheKey
+        sculptQueue.addOperation { [weak self] in
+            guard let pair = Self.buildSculptedIconAssets(from: box.image, px: px, sidePx: sidePx, dark: dark) else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.sculptedIconCache.setObject(pair, forKey: keyCopy as NSString, cost: cost)
+                guard let targetSlot = self.slots.first(where: { $0.sculptToken == token }) else { return }
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                targetSlot.iconLayer.contents = pair.front
+                for slice in targetSlot.extrusionLayers { slice.contents = pair.side }
+                CATransaction.commit()
+            }
         }
     }
 
-    /// Generates two exact-alpha Retina assets once per icon:
+    /// Generates two exact-alpha Retina assets off the main actor:
     /// 1) `front`: crisp app icon with directional upper-left 3D convex glass sheen & lower-right bevel depth;
-    /// 2) `side`: solid anodized metallic-graphite extrusion silhouette matching only opaque icon pixels
-    ///    (ignoring faint outer `.icns` drop-shadow alpha) so tilted icons reveal authentic 3D tile thickness.
-    private func buildSculptedIconAssets(from source: CGImage, side: CGFloat, scale: CGFloat, dark: Bool) -> (front: CGImage, side: CGImage)? {
-        let px = min(220, max(32, Int((side * scale).rounded())))
+    /// 2) `side`: half-resolution anodized metallic extrusion silhouette (4x smaller RAM, identical edge depth).
+    nonisolated private static func buildSculptedIconAssets(from source: CGImage, px: Int, sidePx: Int, dark: Bool) -> CachedSculptedPair? {
         let bytesPerRow = px * 4
         var raw = [UInt8](repeating: 0, count: px * bytesPerRow)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -579,47 +857,17 @@ final class LauncherSphereNSView: NSView {
         ) else { return nil }
 
         frontCtx.interpolationQuality = .high
-        let drawRect = CGRect(x: 0, y: 0, width: px, height: px)
-        frontCtx.draw(source, in: drawRect)
+        frontCtx.draw(source, in: CGRect(x: 0, y: 0, width: px, height: px))
 
-        // Build side-wall anodized metallic extrusion directly from the opaque core alpha (> 150)
-        // so baked outer drop-shadows in macOS `.icns` never create murky halos.
-        var sidePixels = [UInt8](repeating: 0, count: px * bytesPerRow)
         let invSpan = 1.0 / Double(max(1, px - 1))
-
         for y in 0..<px {
-            // CGContext buffer row 0 is top of image in memory.
             let ny = Double(y) * invSpan
             let rowOffset = y * bytesPerRow
             for x in 0..<px {
                 let idx = rowOffset + x * 4
                 let srcA = raw[idx + 3]
                 guard srcA > 145 else { continue }
-
                 let nx = Double(x) * invSpan
-                // Upper-left key light -> bright metallic titanium rim top-left, deep obsidian bottom-right.
-                let light = max(0.0, min(1.0, 1.0 - (nx * 0.55 + ny * 0.65)))
-                let maskA: UInt8 = srcA >= 210 ? 255 : UInt8((Int(srcA) - 145) * 255 / 65)
-                let aNorm = Double(maskA) / 255.0
-
-                let baseR: Double
-                let baseG: Double
-                let baseB: Double
-                if dark {
-                    baseR = 0.085 + light * 0.34
-                    baseG = 0.095 + light * 0.36
-                    baseB = 0.115 + light * 0.41
-                } else {
-                    baseR = 0.30 + light * 0.42
-                    baseG = 0.32 + light * 0.43
-                    baseB = 0.37 + light * 0.45
-                }
-                sidePixels[idx] = UInt8(min(255.0, baseR * 255.0 * aNorm))
-                sidePixels[idx + 1] = UInt8(min(255.0, baseG * 255.0 * aNorm))
-                sidePixels[idx + 2] = UInt8(min(255.0, baseB * 255.0 * aNorm))
-                sidePixels[idx + 3] = maskA
-
-                // Subtle 3D convex glass lighting directly on opaque front pixels (zero color washout).
                 let sheen = pow(max(0.0, 1.0 - hypot(nx - 0.18, ny - 0.14) * 1.45), 2.2) * (dark ? 0.14 : 0.12)
                 let shade = max(0.0, (nx * 0.55 + ny * 0.65) - 0.52) * (dark ? 0.24 : 0.14)
                 let aSrc = Double(srcA) / 255.0
@@ -632,67 +880,99 @@ final class LauncherSphereNSView: NSView {
                 }
             }
         }
-
         guard let frontImg = frontCtx.makeImage() else { return nil }
+
+        let sideBytesPerRow = sidePx * 4
+        var sidePixels = [UInt8](repeating: 0, count: sidePx * sideBytesPerRow)
+        let sideInvSpan = 1.0 / Double(max(1, sidePx - 1))
+        for sy in 0..<sidePx {
+            let ny = Double(sy) * sideInvSpan
+            let srcY = min(px - 1, Int((ny * Double(px - 1)).rounded()))
+            let srcRow = srcY * bytesPerRow
+            let dstRow = sy * sideBytesPerRow
+            for sx in 0..<sidePx {
+                let nx = Double(sx) * sideInvSpan
+                let srcX = min(px - 1, Int((nx * Double(px - 1)).rounded()))
+                let srcA = raw[srcRow + srcX * 4 + 3]
+                guard srcA > 145 else { continue }
+                let light = max(0.0, min(1.0, 1.0 - (nx * 0.55 + ny * 0.65)))
+                let maskA: UInt8 = srcA >= 210 ? 255 : UInt8((Int(srcA) - 145) * 255 / 65)
+                let aNorm = Double(maskA) / 255.0
+                let baseR: Double = dark ? (0.085 + light * 0.34) : (0.30 + light * 0.42)
+                let baseG: Double = dark ? (0.095 + light * 0.36) : (0.32 + light * 0.43)
+                let baseB: Double = dark ? (0.115 + light * 0.41) : (0.37 + light * 0.45)
+                let dst = dstRow + sx * 4
+                sidePixels[dst] = UInt8(min(255.0, baseR * 255.0 * aNorm))
+                sidePixels[dst + 1] = UInt8(min(255.0, baseG * 255.0 * aNorm))
+                sidePixels[dst + 2] = UInt8(min(255.0, baseB * 255.0 * aNorm))
+                sidePixels[dst + 3] = maskA
+            }
+        }
+
         guard let sideCtx = CGContext(
             data: &sidePixels,
-            width: px,
-            height: px,
+            width: sidePx,
+            height: sidePx,
             bitsPerComponent: 8,
-            bytesPerRow: bytesPerRow,
+            bytesPerRow: sideBytesPerRow,
             space: colorSpace,
             bitmapInfo: bitmapInfo
         ), let sideImg = sideCtx.makeImage() else {
-            return (frontImg, frontImg)
+            return CachedSculptedPair(front: frontImg, side: frontImg)
         }
-        return (frontImg, sideImg)
+        return CachedSculptedPair(front: frontImg, side: sideImg)
     }
 
     private func assignIcon(to slot: NodeSlot, for item: LayoutItem, scale: CGFloat, peakSide: CGFloat) {
         let feedback = model.dragFeedback(for: item.id)
         if item.kind == .folder {
             let folderCG = renderFolderCGImage(item: item, side: peakSide, scale: scale)
-            applySculptedIcon(folderCG, to: slot, cacheKey: "folder-\(item.id)-\(isDark)-\(Int(peakSide))", peakSide: peakSide, scale: scale)
+            let sKey = "folder-\(item.id)-\(style.isDark)-\(Int(peakSide))"
+            applySculptedIcon(folderCG, isPlaceholder: false, to: slot, cacheKey: sKey, peakSide: peakSide, scale: scale)
             slot.feedbackCancellable = feedback.objectWillChange.sink { [weak self, weak slot] _ in
                 guard let self, let slot else { return }
                 DispatchQueue.main.async {
-                    let fKey = "\(item.id)-\(self.isDark)-\(Int(peakSide))"
-                    let sKey = "folder-\(item.id)-\(self.isDark)-\(Int(peakSide))"
-                    self.folderImageCache.removeValue(forKey: fKey)
-                    self.sculptedIconCache.removeValue(forKey: sKey)
+                    let fKey = "\(item.id)-\(self.style.isDark)-\(Int(peakSide))" as NSString
+                    let sKey = "folder-\(item.id)-\(self.style.isDark)-\(Int(peakSide))"
+                    self.folderImageCache.removeObject(forKey: fKey)
+                    self.sculptedIconCache.removeObject(forKey: sKey as NSString)
                     CATransaction.begin()
                     CATransaction.setDisableActions(true)
                     let updated = self.renderFolderCGImage(item: item, side: peakSide, scale: scale)
-                    self.applySculptedIcon(updated, to: slot, cacheKey: sKey, peakSide: peakSide, scale: scale)
+                    self.applySculptedIcon(updated, isPlaceholder: false, to: slot, cacheKey: sKey, peakSide: peakSide, scale: scale)
                     CATransaction.commit()
                 }
             }
             return
         }
         guard let appID = item.appID, let app = model.app(for: appID) else { return }
-        let image = model.icon(for: app, notifying: feedback)
+        let requestedPixels = min(Self.maxSculptPixels, max(96, Int((peakSide * scale).rounded())))
+        let image = model.icon(for: app, preferredPixels: requestedPixels, notifying: feedback)
+        let isPending = (image === IconProvider.pendingIcon)
         let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        let key = "app-\(app.id)-\(isDark)-\(Int(peakSide))"
-        applySculptedIcon(cg, to: slot, cacheKey: key, peakSide: peakSide, scale: scale)
+        let key = "app-\(app.id)-\(style.isDark)-\(Int(peakSide))"
+        applySculptedIcon(cg, isPlaceholder: isPending, to: slot, cacheKey: key, peakSide: peakSide, scale: scale)
         slot.feedbackCancellable = feedback.objectWillChange.sink { [weak self, weak slot] _ in
             guard let self, let slot else { return }
             DispatchQueue.main.async {
-                let updated = self.model.icon(for: app, notifying: feedback)
+                let updated = self.model.icon(for: app, preferredPixels: requestedPixels, notifying: feedback)
+                let stillPending = (updated === IconProvider.pendingIcon)
                 let updatedCG = updated.cgImage(forProposedRect: nil, context: nil, hints: nil)
-                let key = "app-\(app.id)-\(self.isDark)-\(Int(peakSide))"
-                self.sculptedIconCache.removeValue(forKey: key)
+                let key = "app-\(app.id)-\(self.style.isDark)-\(Int(peakSide))"
+                self.sculptedIconCache.removeObject(forKey: key as NSString)
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
-                self.applySculptedIcon(updatedCG, to: slot, cacheKey: key, peakSide: peakSide, scale: scale)
+                self.applySculptedIcon(updatedCG, isPlaceholder: stillPending, to: slot, cacheKey: key, peakSide: peakSide, scale: scale)
                 CATransaction.commit()
             }
         }
     }
 
     private func renderFolderCGImage(item: LayoutItem, side: CGFloat, scale: CGFloat) -> CGImage? {
-        let cacheKey = "\(item.id)-\(isDark)-\(Int(side))"
-        if let cached = folderImageCache[cacheKey] { return cached }
-        let px = Int((side * scale).rounded())
+        let cacheKey = "\(item.id)-\(style.isDark)-\(Int(side))" as NSString
+        if let cached = folderImageCache.object(forKey: cacheKey) { return cached.image }
+        let px = min(Self.maxSculptPixels, max(48, Int((side * scale).rounded())))
+        let effectiveScale = CGFloat(px) / max(1, side)
         guard px > 0, let ctx = CGContext(
             data: nil,
             width: px,
@@ -703,15 +983,15 @@ final class LauncherSphereNSView: NSView {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
 
-        ctx.scaleBy(x: scale, y: scale)
+        ctx.scaleBy(x: effectiveScale, y: effectiveScale)
         let rect = CGRect(x: 1, y: 1, width: side - 2, height: side - 2)
         let path = CGPath(roundedRect: rect, cornerWidth: side * 0.22, cornerHeight: side * 0.22, transform: nil)
         ctx.addPath(path)
-        ctx.setFillColor(isDark ? CGColor(gray: 0.16, alpha: 0.88) : CGColor(gray: 0.90, alpha: 0.92))
+        ctx.setFillColor(style.isDark ? CGColor(gray: 0.16, alpha: 0.88) : CGColor(gray: 0.90, alpha: 0.92))
         ctx.fillPath()
 
         ctx.addPath(path)
-        ctx.setStrokeColor(isDark ? CGColor(gray: 1, alpha: 0.22) : CGColor(gray: 0, alpha: 0.14))
+        ctx.setStrokeColor(style.isDark ? CGColor(gray: 1, alpha: 0.22) : CGColor(gray: 0, alpha: 0.14))
         ctx.setLineWidth(1.2)
         ctx.strokePath()
 
@@ -731,16 +1011,35 @@ final class LauncherSphereNSView: NSView {
             }
         }
         let img = ctx.makeImage()
-        if let img { folderImageCache[cacheKey] = img }
+        if let img { folderImageCache.setObject(CachedCGImage(img), forKey: cacheKey, cost: px * px * 4) }
         return img
     }
 
     private func updateNodeLabelAppearance() {
-        let fg = isDark ? NSColor(white: 0.96, alpha: 1).cgColor : NSColor(white: 0.08, alpha: 1).cgColor
-        for slot in slots {
+        let fg = resolvedLabelColor()
+        let peak = Self.peakDesignScale
+        let peakFontSize = (11.2 * CGFloat(style.textScalePercent / 100) * peak).rounded()
+        let peakFont = resolvedLabelFont(size: peakFontSize)
+        let labelHeight = ceil(peakFontSize * 1.35)
+        let shadowColor: CGColor = {
+            if style.labelColor == .black { return NSColor.white.withAlphaComponent(0.75).cgColor }
+            return NSColor.black.cgColor
+        }()
+        for (idx, slot) in slots.enumerated() {
+            slot.labelLayer.font = peakFont
+            slot.labelLayer.fontSize = peakFontSize
             slot.labelLayer.foregroundColor = fg
-            slot.labelLayer.shadowOpacity = isDark ? 0.70 : 0
-            slot.labelLayer.isHidden = !showNames
+            slot.labelLayer.shadowColor = shadowColor
+            slot.labelLayer.shadowOpacity = (style.isDark || style.clearBackdrop) ? 0.70 : 0
+            slot.labelLayer.isHidden = !style.showNames
+            if idx < items.count {
+                let title = model.name(for: items[idx])
+                let measured = (title as NSString).size(withAttributes: [.font: peakFont]).width
+                let boxWidth = slot.container.bounds.width
+                let labelWidth = min(boxWidth - 8, max(56 * peak, ceil(measured) + 12))
+                slot.labelLayer.string = title
+                slot.labelLayer.bounds = CGRect(x: 0, y: 0, width: labelWidth, height: labelHeight)
+            }
         }
     }
 
@@ -809,7 +1108,7 @@ final class LauncherSphereNSView: NSView {
         let activeIdx = hoveredIndex ?? lockedIndex
         let labelThreshold: Double = items.count > 48 ? 0.78 : 0.62
         let hoverRadius: CGFloat = iconDisplaySize() * 2.15
-        let usePointerMagnify = magnifyEnabled && !reduceMotion && !isDragging
+        let usePointerMagnify = style.magnifyEnabled && !style.reduceMotion && !isDragging
         let invPeak = 1.0 / Self.peakDesignScale
         let perspectiveM34: CGFloat = -1.0 / max(220, radius * 2.05)
 
@@ -821,6 +1120,11 @@ final class LauncherSphereNSView: NSView {
                 continue
             }
             if slot.container.isHidden { slot.container.isHidden = false }
+            // Lazily load and sculpt only nodes that actually enter the visible hemisphere.
+            if !slot.iconAssigned, i < items.count {
+                slot.iconAssigned = true
+                assignIcon(to: slot, for: items[i], scale: cachedScreenScale, peakSide: cachedPeakSide)
+            }
 
             let isHovered = (i == hoveredIndex) && p.isFront
             let isCenterFocus = (i == lockedIndex) && p.z > 0.25
@@ -841,9 +1145,12 @@ final class LauncherSphereNSView: NSView {
                 magnifyBoost *= 1.14
             }
 
+            let effectiveScale = p.scale * magnifyBoost
+            projected[i].visualScale = effectiveScale
+
             // Divide by `peakDesignScale` so CoreAnimation always downscales (<= 1.0)
             // using GPU trilinear mipmaps -> razor-sharp Retina icons & text at every zoom level.
-            let renderScale = min(1.0, p.scale * magnifyBoost * invPeak)
+            let renderScale = min(1.0, effectiveScale * invPeak)
 
             // True 3D spherical surface wrap with proportional Z-extrusion scaling so each icon
             // projects as a solid 3D machined tile conforming around the invisible globe.
@@ -872,29 +1179,36 @@ final class LauncherSphereNSView: NSView {
             slot.iconLayer.opacity = nodeOpacity
             let sliceFade = nodeOpacity * Float(0.84 + 0.16 * max(0.0, p.z))
             for (sIdx, slice) in slot.extrusionLayers.enumerated() {
-                slice.opacity = sliceFade * (1.0 - Float(sIdx) * 0.09)
+                slice.opacity = sliceFade * (1.0 - Float(sIdx) * 0.12)
             }
 
-            // Two-tier physical lighting: tight crisp contact rim on front face + deep floating
-            // elevation shadow cast from the deepest extruded baseplate.
-            let frontWeight = Float(max(0.0, min(1.0, (p.z - 0.05) / 0.95)))
-            slot.iconLayer.shadowOpacity = (isDark ? 0.56 : 0.22) * frontWeight
+            // Two-tier physical lighting using precomputed shadowPath (zero offscreen alpha blur).
+            let frontWeight = Float(max(0.0, min(1.0, (p.z - 0.12) / 0.88)))
+            slot.iconLayer.shadowOpacity = frontWeight > 0 ? (style.isDark ? 0.50 : 0.20) * frontWeight : 0
             if let baseSlice = slot.extrusionLayers.last {
-                let liftOffset = CGFloat(isHovered ? 13 : (isCenterFocus ? 10 : 7))
-                baseSlice.shadowOffset = CGSize(width: CGFloat(p.nx * 4.5 + 2.0), height: -liftOffset)
-                baseSlice.shadowRadius = isHovered ? 18 : (isCenterFocus ? 15 : 11)
-                baseSlice.shadowOpacity = isHovered
-                    ? (isDark ? 0.80 : 0.34)
-                    : (isDark ? 0.64 : 0.24) * frontWeight
+                if frontWeight > 0 || isHovered {
+                    let liftOffset = CGFloat(isHovered ? 13 : (isCenterFocus ? 10 : 7))
+                    baseSlice.shadowOffset = CGSize(width: CGFloat(p.nx * 4.5 + 2.0), height: -liftOffset)
+                    baseSlice.shadowRadius = isHovered ? 16 : (isCenterFocus ? 13 : 9)
+                    baseSlice.shadowOpacity = isHovered
+                        ? (style.isDark ? 0.78 : 0.32)
+                        : (style.isDark ? 0.58 : 0.22) * frontWeight
+                } else {
+                    baseSlice.shadowOpacity = 0
+                }
             }
 
-            if showNames {
+            if style.showNames {
                 let isActive = (i == activeIdx) && p.z > 0.12
                 let showLabel = p.z > labelThreshold || isActive
                 let labelAlpha: Float = showLabel
                     ? (isActive ? 1.0 : Float(min(1.0, (p.z - labelThreshold) / max(0.08, 1.0 - labelThreshold) * 1.35))) * nodeOpacity
                     : 0
-                slot.labelLayer.opacity = labelAlpha
+                let hideLabel = labelAlpha <= 0.005
+                if slot.labelLayer.isHidden != hideLabel { slot.labelLayer.isHidden = hideLabel }
+                if !hideLabel { slot.labelLayer.opacity = labelAlpha }
+            } else if !slot.labelLayer.isHidden {
+                slot.labelLayer.isHidden = true
             }
         }
 
@@ -910,36 +1224,24 @@ final class LauncherSphereNSView: NSView {
     // MARK: - Animation Loop (On-Demand DisplayLink -> 0% Idle CPU)
 
     private func ensureAnimationLoopRunning() {
-        if #available(macOS 14.0, *) {
-            guard displayLinkObj == nil, window != nil else { return }
-            lastTickTime = CACurrentMediaTime()
-            let link = displayLink(target: self, selector: #selector(handleDisplayLink(_:)))
-            link.add(to: .main, forMode: .common)
-            displayLinkObj = link
-        } else {
-            guard fallbackTimer == nil, window != nil else { return }
-            lastTickTime = CACurrentMediaTime()
-            fallbackTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.stepAnimationTick(now: CACurrentMediaTime()) }
-            }
-        }
+        guard let window, window.isVisible else { return }
+        lastTickTime = CACurrentMediaTime()
+        animationDriver.start(on: self)
     }
 
     private func stopAnimationLoop() {
-        if #available(macOS 14.0, *), let link = displayLinkObj as? CADisplayLink {
-            link.invalidate()
-        }
-        displayLinkObj = nil
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
+        animationDriver.stop()
     }
 
-    @available(macOS 14.0, *)
-    @objc private func handleDisplayLink(_ link: CADisplayLink) {
-        stepAnimationTick(now: link.timestamp)
+    fileprivate func handleDisplayLinkTick(timestamp: CFTimeInterval) {
+        stepAnimationTick(now: timestamp)
     }
 
     private func stepAnimationTick(now: CFTimeInterval) {
+        guard window?.isVisible == true else {
+            stopAnimationLoop()
+            return
+        }
         let dt = lastTickTime > 0 ? min(0.05, max(0.001, now - lastTickTime)) : (1.0 / 60.0)
         lastTickTime = now
         let keepRunning = advancePhysics(dt: dt)
@@ -952,7 +1254,7 @@ final class LauncherSphereNSView: NSView {
     @discardableResult
     private func advancePhysics(dt: Double) -> Bool {
         if let ty = targetYaw, let tp = targetPitch {
-            if reduceMotion {
+            if style.reduceMotion {
                 yaw = ty; pitch = tp
                 targetYaw = nil; targetPitch = nil
                 return false
@@ -971,7 +1273,7 @@ final class LauncherSphereNSView: NSView {
         }
 
         if abs(velYaw) > 0.00015 || abs(velPitch) > 0.00015 {
-            if reduceMotion {
+            if style.reduceMotion {
                 velYaw = 0; velPitch = 0
                 return false
             }
@@ -1000,7 +1302,7 @@ final class LauncherSphereNSView: NSView {
         return CACurrentMediaTime() - start
     }
 
-    // MARK: - Pointer, Trackpad & Keyboard Controls
+    // MARK: - Pointer, Trackpad, Context Menu & Keyboard Controls
 
     func nudge(dx: CGFloat, dy: CGFloat) {
         velYaw = 0; velPitch = 0
@@ -1008,7 +1310,7 @@ final class LauncherSphereNSView: NSView {
         let step = 0.42
         let nextYaw = (targetYaw ?? yaw) + Double(dx) * step
         let nextPitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, (targetPitch ?? pitch) + Double(dy) * step * 0.8))
-        if reduceMotion {
+        if style.reduceMotion {
             yaw = nextYaw; pitch = nextPitch
             targetYaw = nil; targetPitch = nil
             renderFrame()
@@ -1021,7 +1323,7 @@ final class LauncherSphereNSView: NSView {
     func resetOrientation() {
         velYaw = 0; velPitch = 0
         hoveredIndex = nil; pointerLocation = nil
-        if reduceMotion {
+        if style.reduceMotion {
             yaw = 0; pitch = 0
             targetYaw = nil; targetPitch = nil
             renderFrame()
@@ -1037,8 +1339,9 @@ final class LauncherSphereNSView: NSView {
         var bestZ = -Double.infinity
         for i in projected.indices {
             let p = projected[i]
-            guard p.isFront else { continue }
-            let r = halfHit * p.scale
+            guard p.isFront, p.opacity > 0.05 else { continue }
+            // Match actual magnified visual size so hovered icons never miss edge clicks.
+            let r = halfHit * max(p.scale, p.visualScale)
             let dx = point.x - p.sx
             let dy = point.y - p.sy
             if dx * dx + dy * dy <= r * r, p.z > bestZ {
@@ -1047,6 +1350,127 @@ final class LauncherSphereNSView: NSView {
             }
         }
         return bestIndex
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let pt = convert(event.locationInWindow, from: nil)
+        guard let hit = hitTestNode(at: pt), items.indices.contains(hit) else { return nil }
+        let item = items[hit]
+        contextMenuItem = item
+        hoveredIndex = hit
+        onFocusedChanged?(hit)
+        renderFrame()
+
+        let menu = NSMenu()
+        func addItem(_ title: String, action: Selector, represented: Any? = nil, enabled: Bool = true) {
+            let entry = NSMenuItem(title: model.text(title), action: enabled ? action : nil, keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = represented
+            entry.isEnabled = enabled
+            menu.addItem(entry)
+        }
+
+        if model.preferences.automaticCategories {
+            if let appID = item.appID, let app = model.app(for: appID) {
+                addItem("在访达中显示", action: #selector(ctxRevealInFinder(_:)), represented: app.url)
+            }
+            addItem("分类与排列设置", action: #selector(ctxOpenSettings))
+        } else if item.kind == .folder {
+            addItem("重命名", action: #selector(ctxRenameFolder))
+            addItem("解散文件夹", action: #selector(ctxDissolveFolder))
+        } else if let appID = item.appID {
+            if let app = model.app(for: appID) {
+                addItem("在访达中显示", action: #selector(ctxRevealInFinder(_:)), represented: app.url)
+                menu.addItem(.separator())
+            }
+            if model.layout.folders.contains(where: { $0.children.contains(appID) }) {
+                addItem("移出文件夹", action: #selector(ctxMoveOutOfFolder))
+            } else {
+                addItem("新建文件夹", action: #selector(ctxCreateFolder))
+            }
+            let targetFolders = model.layout.folders.filter { $0.id != model.openFolderID }
+            if !targetFolders.isEmpty {
+                let submenuItem = NSMenuItem(title: model.text("移入文件夹"), action: nil, keyEquivalent: "")
+                let submenu = NSMenu()
+                for folder in targetFolders {
+                    let entry = NSMenuItem(title: model.name(for: folder), action: #selector(ctxMoveToFolder(_:)), keyEquivalent: "")
+                    entry.target = self
+                    entry.representedObject = folder.id
+                    submenu.addItem(entry)
+                }
+                submenuItem.submenu = submenu
+                menu.addItem(submenuItem)
+            }
+        }
+
+        if let appID = item.appID {
+            menu.addItem(.separator())
+            addItem("隐藏应用", action: #selector(ctxHideApp))
+            if let app = model.app(for: appID) {
+                menu.addItem(.separator())
+                addItem("应用速览", action: #selector(ctxInspectApp))
+                addItem("显示包内容", action: #selector(ctxShowPackageContents(_:)), represented: app.url)
+                addItem("拷贝路径", action: #selector(ctxCopyPath(_:)), represented: app.url.path)
+                addItem("在终端中打开所在目录", action: #selector(ctxOpenInTerminal(_:)), represented: app.url)
+                let removable = !app.isSystemApplication && app.bundleIdentifier != AppCatalog.ownBundleIdentifier
+                addItem(model.preferences.uninstallerPath.isEmpty ? "移至废纸篓…" : "使用卸载工具…",
+                        action: #selector(ctxTrashApp), enabled: removable)
+            }
+        }
+        return menu.items.isEmpty ? nil : menu
+    }
+
+    @objc private func ctxRevealInFinder(_ sender: NSMenuItem) {
+        if let url = sender.representedObject as? URL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
+    @objc private func ctxOpenSettings() { model.openSettings() }
+    @objc private func ctxRenameFolder() {
+        if let item = contextMenuItem, item.kind == .folder { model.beginRename(item) }
+    }
+    @objc private func ctxDissolveFolder() {
+        if let item = contextMenuItem, item.kind == .folder { model.dissolve(item.id) }
+    }
+    @objc private func ctxMoveOutOfFolder() {
+        if let appID = contextMenuItem?.appID { model.moveApp(appID, toFolder: nil) }
+    }
+    @objc private func ctxCreateFolder() {
+        if let appID = contextMenuItem?.appID { model.createFolder(containing: appID) }
+    }
+    @objc private func ctxMoveToFolder(_ sender: NSMenuItem) {
+        if let appID = contextMenuItem?.appID, let folderID = sender.representedObject as? String {
+            model.moveApp(appID, toFolder: folderID)
+        }
+    }
+    @objc private func ctxHideApp() {
+        if let appID = contextMenuItem?.appID { model.setAppHidden(appID, hidden: true) }
+    }
+    @objc private func ctxInspectApp() {
+        if let appID = contextMenuItem?.appID, let app = model.app(for: appID) { model.inspectingApp = app }
+    }
+    @objc private func ctxShowPackageContents(_ sender: NSMenuItem) {
+        if let url = sender.representedObject as? URL {
+            NSWorkspace.shared.open(url.appendingPathComponent("Contents", isDirectory: true))
+        }
+    }
+    @objc private func ctxCopyPath(_ sender: NSMenuItem) {
+        if let path = sender.representedObject as? String {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(path, forType: .string)
+        }
+    }
+    @objc private func ctxOpenInTerminal(_ sender: NSMenuItem) {
+        if let url = sender.representedObject as? URL {
+            NSWorkspace.shared.open(
+                [url.deletingLastPathComponent()],
+                withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"),
+                configuration: NSWorkspace.OpenConfiguration()
+            )
+        }
+    }
+    @objc private func ctxTrashApp() {
+        if let appID = contextMenuItem?.appID, let app = model.app(for: appID) {
+            model.onTrashApplication?(app)
+        }
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -1068,7 +1492,7 @@ final class LauncherSphereNSView: NSView {
         hoveredIndex = nil
         pointerLocation = nil
 
-        let gain = 0.0052 * (0.65 + sensitivity * 0.25)
+        let gain = 0.0052 * (0.65 + style.sensitivity * 0.25)
         yaw += Double(dx) * gain
         pitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, pitch - Double(dy) * gain))
         velYaw = Double(dx) * gain * 0.65
@@ -1093,7 +1517,7 @@ final class LauncherSphereNSView: NSView {
             return
         }
 
-        if !reduceMotion && (abs(velYaw) > 0.0002 || abs(velPitch) > 0.0002) {
+        if !style.reduceMotion && (abs(velYaw) > 0.0002 || abs(velPitch) > 0.0002) {
             ensureAnimationLoopRunning()
         }
     }
@@ -1117,20 +1541,41 @@ final class LauncherSphereNSView: NSView {
     override func scrollWheel(with event: NSEvent) {
         targetYaw = nil; targetPitch = nil
         hoveredIndex = nil; pointerLocation = nil
-        let dx = event.hasPreciseScrollingDeltas ? event.scrollingDeltaX : event.scrollingDeltaX * 14
-        let dy = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 14
+        let sign: CGFloat = style.reversePaging ? -1 : 1
+        let rawDX = event.hasPreciseScrollingDeltas ? event.scrollingDeltaX : event.scrollingDeltaX * 14
+        let rawDY = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 14
+        let dx = rawDX * sign
+        let dy = rawDY * sign
         guard dx != 0 || dy != 0 else { return }
 
-        let gain = 0.0042 * (0.55 + sensitivity * 0.35)
+        let gain = 0.0042 * (0.55 + style.sensitivity * 0.35)
         yaw += Double(dx) * gain
         pitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, pitch + Double(dy) * gain))
-        if event.momentumPhase.isEmpty && !reduceMotion {
+
+        if !event.momentumPhase.isEmpty {
+            // System trackpad already drives native momentum; do not stack custom inertia on top.
+            scrollMomentumActive = true
+            velYaw = 0; velPitch = 0
+            stopAnimationLoop()
+            renderFrame()
+            return
+        }
+
+        if event.phase.contains(.began) {
+            scrollMomentumActive = false
+            velYaw = 0; velPitch = 0
+        }
+
+        // Only compute synthetic velocity for discrete wheel mice (no system momentum phase).
+        if !event.hasPreciseScrollingDeltas && !style.reduceMotion {
             velYaw = Double(dx) * gain * 0.35
             velPitch = Double(dy) * gain * 0.35
+            ensureAnimationLoopRunning()
+        } else if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+            scrollMomentumActive = false
+            velYaw = 0; velPitch = 0
+            stopAnimationLoop()
         }
         renderFrame()
-        if event.phase.contains(.ended) && !reduceMotion {
-            ensureAnimationLoopRunning()
-        }
     }
 }
