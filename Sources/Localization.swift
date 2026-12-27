@@ -56,6 +56,7 @@ enum AppStrings {
         "方向键选择 · 回车打开 · ⌘1–⌘9 直接打开 · Tab / Shift＋Tab 翻页": "Arrow keys to select, Return or ⌘1–⌘9 to open, Tab / Shift+Tab changes pages",
         "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 跳转一组应用，⌃⌘F 切换显示方式，Esc 逐层返回或收起。": "Use arrow keys to select, Return or ⌘1–⌘9 to open, Tab / Shift+Tab to move a group, ⌃⌘F to switch view mode, and Esc to go back or dismiss.",
         "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 翻页，⌃⌘F 切换显示方式，Esc 逐层返回或收起。": "Use arrow keys to select, Return or ⌘1–⌘9 to open, Tab / Shift+Tab to change pages, ⌃⌘F to switch view mode, and Esc to go back or dismiss.",
+        "方向键转到对应方向的应用，Tab / Shift＋Tab 向右或向左多转一些，回车打开正中的应用，⌘1–⌘9 直接打开，⌃⌘F 切换显示方式，Esc 逐层返回或收起。": "Arrow keys move to the app in that direction, Tab / Shift+Tab turns further right or left, Return opens the centered app, ⌘1–⌘9 opens directly, ⌃⌘F switches view mode, and Esc goes back or dismisses.",
         "3D 球体支持拖动、双指触控板与方向键旋转，靠近中心与悬停时自动放大图标。": "Drag, scroll with two fingers, or use arrow keys to spin the 3D Globe. Center and hovered icons magnify automatically.",
         "连续滚动沿选定方向平滑浏览全部应用，滑动灵敏度控制滚动速度。": "Scroll smoothly through all apps in the chosen direction. Gesture sensitivity adjusts scroll speed.",
         "按页切换应用网格；开启滑动翻页后支持触控板横向/纵向滑页。": "Browse apps page by page. Enable swipe paging to turn pages with trackpad gestures.",

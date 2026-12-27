@@ -56,7 +56,7 @@ struct LauncherTile: View, Equatable {
     /// Folder artwork outline: stronger in dark mode and stronger still when the
     /// system increase-contrast option is on.
     private var folderStroke: Color {
-        model.accentColor.opacity(AploVisual.tileStroke(dark: colorScheme == .dark,
+        Color.primary.opacity(AploVisual.tileStroke(dark: colorScheme == .dark,
                                                         increaseContrast: AploAccessibility.increasesContrast))
     }
     private var previewChildren: [String]? {
@@ -132,10 +132,12 @@ struct LauncherTile: View, Equatable {
                         folderShape.fill(.ultraThinMaterial)
                         folderShape.fill(
                             LinearGradient(
-                                colors: [
-                                    model.accentColor.opacity(colorScheme == .dark ? 0.24 : 0.16),
-                                    model.accentColor.opacity(colorScheme == .dark ? 0.06 : 0.04)
-                                ],
+                                // Neutral like the globe's folders; the accent color only marks a drop target.
+                                colors: isMerging
+                                    ? [model.accentColor.opacity(colorScheme == .dark ? 0.24 : 0.16),
+                                       model.accentColor.opacity(colorScheme == .dark ? 0.06 : 0.04)]
+                                    : [Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.07),
+                                       Color.primary.opacity(colorScheme == .dark ? 0.03 : 0.02)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )

@@ -546,7 +546,9 @@ struct SettingsView: View {
                 note("鼠标在角落停留片刻后打开。默认关闭；若系统热角使用同一角落，建议选择其他位置。")
                 SettingsDivider()
                 switchRow("⌘1–⌘9 快速打开前九项", key: \.numberShortcutsEnabled)
-                note(model.isContinuousScrolling
+                note(model.effectiveNavigationStyle == .sphere
+                     ? "方向键转到对应方向的应用，Tab / Shift＋Tab 向右或向左多转一些，回车打开正中的应用，⌘1–⌘9 直接打开，⌃⌘F 切换显示方式，Esc 逐层返回或收起。"
+                     : model.effectiveNavigationStyle == .continuous
                      ? "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 跳转一组应用，⌃⌘F 切换显示方式，Esc 逐层返回或收起。"
                      : "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 翻页，⌃⌘F 切换显示方式，Esc 逐层返回或收起。")
             }

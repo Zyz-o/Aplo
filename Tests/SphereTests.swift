@@ -55,6 +55,107 @@ import QuartzCore
         }
     }
 
+    /// A 960×660 globe in an off-screen window, without animation so every input applies at once.
+    private func globe(showNames: Bool = true, reversed: Bool = false,
+                       _ body: (LauncherSphereNSView, NSWindow, LauncherModel) throws -> Void) throws {
+        _ = NSApplication.shared
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("aplo-sphere-input-" + UUID().uuidString)
+        defer { try? fm.removeItem(at: root) }
+        for i in 0..<40 {
+            let contents = root.appendingPathComponent("Apps/App\(i).app/Contents")
+            try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+            let plist: [String: Any] = ["CFBundlePackageType": "APPL", "CFBundleIdentifier": String(format: "input.app.%02d", i),
+                                        "CFBundleName": String(format: "App %02d", i)]
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+                .write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        let domain = "local.aplo.sphere-input." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        var prefs = LauncherPreferences()
+        prefs.automaticCategories = false; prefs.navigationStyle = .sphere; prefs.reversePaging = reversed
+        PreferencesStore(defaults: defaults).save(prefs)
+        let model = LauncherModel(catalog: AppCatalog(roots: [root.appendingPathComponent("Apps")], excludedRoots: []),
+                                  store: LayoutStore(url: root.appendingPathComponent("layout.json")), defaults: defaults)
+        model.refresh(resetSearch: false)
+        let frame = NSRect(x: 0, y: 0, width: 960, height: 660)
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = LauncherSphereNSView(model: model)
+        view.frame = frame; window.contentView = view
+        view.configure(items: model.containerItems, isDark: true, reduceMotion: true, showNames: showNames, sensitivity: 1.6)
+        view.layoutSubtreeIfNeeded()
+        try body(view, window, model)
+        model.flushPreferences()
+    }
+    /// Where the icon that starts in the center is drawn now. The view is flipped: larger y is lower.
+    private func frontIcon(_ view: LauncherSphereNSView) -> CGPoint {
+        var nodes = ContiguousArray<SphereProjectedNode>()
+        SphereProjectionEngine.project(points: SphereProjectionEngine.fibonacciPoints(count: 40), yaw: view.yaw, pitch: view.pitch,
+                                       center: .zero, radius: 200, into: &nodes)
+        return CGPoint(x: nodes[0].sx, y: nodes[0].sy)
+    }
+    private func scroll(_ view: LauncherSphereNSView, dx: Int32, dy: Int32) throws -> NSEvent {
+        let cg = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0))
+        let event = try XCTUnwrap(NSEvent(cgEvent: cg))
+        view.scrollWheel(with: event)
+        return event
+    }
+    private func mouse(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat, _ window: NSWindow) throws -> NSEvent {
+        // Window coordinates start at the bottom left.
+        try XCTUnwrap(NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [], timestamp: 0,
+                                         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+    }
+
+    func testArrowKeysBringTheIconInThatDirectionToTheCenter() throws {
+        // The icon that was in the center leaves toward the opposite side.
+        for (dx, dy) in [(1.0, 0.0), (-1, 0), (0, 1), (0, -1)] {
+            try globe { view, _, _ in
+                view.nudge(dx: dx, dy: dy)
+                let old = self.frontIcon(view)
+                if dx != 0 { XCTAssertLessThan(old.x * dx, -20, "horizontal \(dx)") }
+                if dy != 0 { XCTAssertLessThan(old.y * dy, -20, "vertical \(dy)") }
+            }
+        }
+    }
+    func testScrollingAndDraggingMoveTheSurfaceWithTheFingers() throws {
+        try globe { view, _, _ in
+            let event = try self.scroll(view, dx: 60, dy: 0)
+            XCTAssertGreaterThan(self.frontIcon(view).x * event.scrollingDeltaX, 0)
+        }
+        try globe { view, _, _ in
+            let event = try self.scroll(view, dx: 0, dy: 60)
+            XCTAssertNotEqual(event.scrollingDeltaY, 0)
+            XCTAssertGreaterThan(self.frontIcon(view).y * event.scrollingDeltaY, 0, "a positive delta moves content down")
+        }
+        try globe { view, window, _ in
+            view.mouseDown(with: try self.mouse(.leftMouseDown, 480, 330, window))
+            view.mouseDragged(with: try self.mouse(.leftMouseDragged, 540, 270, window))
+            XCTAssertGreaterThan(self.frontIcon(view).x, 0); XCTAssertGreaterThan(self.frontIcon(view).y, 0)
+        }
+    }
+    func testReverseSwipeTurnsTheGlobeTheOtherWay() throws {
+        try globe(reversed: true) { view, _, _ in
+            let event = try self.scroll(view, dx: 60, dy: 60)
+            XCTAssertLessThan(self.frontIcon(view).x * event.scrollingDeltaX, 0)
+            XCTAssertLessThan(self.frontIcon(view).y * event.scrollingDeltaY, 0)
+        }
+    }
+    func testHoveringNamesTheAppOnlyWhenNamesAreHidden() throws {
+        try globe(showNames: false) { view, window, model in
+            view.mouseMoved(with: try self.mouse(.mouseMoved, 480, 330, window))
+            XCTAssertEqual(view.toolTip, model.name(for: model.containerItems[0]))
+            view.mouseMoved(with: try self.mouse(.mouseMoved, 5, 5, window))
+            XCTAssertNil(view.toolTip)
+        }
+        try globe { view, window, _ in
+            view.mouseMoved(with: try self.mouse(.mouseMoved, 480, 330, window))
+            XCTAssertNil(view.toolTip)
+        }
+    }
+
     func testSphereRenderFluencyBenchmark() throws {
         _ = NSApplication.shared
         let fm = FileManager.default

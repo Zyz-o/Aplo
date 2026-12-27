@@ -1247,11 +1247,13 @@ final class LauncherSphereNSView: NSView {
 
     // MARK: - Pointer, Trackpad, Context Menu & Keyboard Controls
 
+    /// Moves the focus: positive `dx` / `dy` bring the icons on the right / below to the center,
+    /// so the globe itself turns the other way.
     func nudge(dx: CGFloat, dy: CGFloat) {
         velYaw = 0; velPitch = 0
         hoveredIndex = nil; pointerLocation = nil
         let step = 0.42
-        let nextYaw = (targetYaw ?? yaw) + Double(dx) * step
+        let nextYaw = (targetYaw ?? yaw) - Double(dx) * step
         let nextPitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, (targetPitch ?? pitch) + Double(dy) * step * 0.8))
         if style.reduceMotion {
             yaw = nextYaw; pitch = nextPitch
@@ -1482,8 +1484,10 @@ final class LauncherSphereNSView: NSView {
         guard dx != 0 || dy != 0 else { return }
 
         let gain = 0.0042 * (0.55 + style.sensitivity * 0.35)
+        // The surface follows the fingers, exactly like dragging. The view is flipped, so a
+        // smaller pitch moves the front of the globe down.
         yaw += Double(dx) * gain
-        pitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, pitch + Double(dy) * gain))
+        pitch = max(-SphereProjectionEngine.maxPitch, min(SphereProjectionEngine.maxPitch, pitch - Double(dy) * gain))
 
         if !event.momentumPhase.isEmpty {
             // System trackpad already drives native momentum; do not stack custom inertia on top.
@@ -1502,7 +1506,7 @@ final class LauncherSphereNSView: NSView {
         // Only compute synthetic velocity for discrete wheel mice (no system momentum phase).
         if !event.hasPreciseScrollingDeltas && !style.reduceMotion {
             velYaw = Double(dx) * gain * 0.35
-            velPitch = Double(dy) * gain * 0.35
+            velPitch = -Double(dy) * gain * 0.35
             ensureAnimationLoopRunning()
         } else if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
             scrollMomentumActive = false
