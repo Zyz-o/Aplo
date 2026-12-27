@@ -1,3 +1,18 @@
+# 3.18.1 — 2026-12-27
+
+- Remove the status bar below the 3D Globe and center the globe in the window. Clicking an icon or pressing Return still opens the app.
+- Fix settings: hidden apps no longer appear in previews; choosing the globe or paging while Free Placement is active now takes effect and keeps saved positions; search results explain what a setting depends on; every page opens at the top.
+- Show the reverse-swipe switch for the globe, and keep folders and search scrolling continuously under Free Placement.
+- Simplify settings: remove the resize-and-compare sheet, the frame-rate overlay and the separate folder browsing style (folders follow the main view), merge the organize wiggle into interface animations, and show rows only where they apply.
+- Offer `/lock` only where macOS still ships the lock tool. Elsewhere, press Control-Command-Q.
+
+<!-- summary-zh -->
+- 去掉 3D 球体下方的信息条，球体移到画面正中；点击图标或按回车照样打开应用。
+- 修复设置问题：隐藏的应用不再出现在预览图里；使用「自由放置」时选择球体或分页会真正生效，摆好的位置会保留；搜索结果会说明需要先选什么；每个设置页都从顶部打开。
+- 球体模式显示「反向滑动」开关；使用「自由放置」时，文件夹和搜索结果保持连续滚动。
+- 精简设置：移除「调整大小与对比」、帧率显示和单独的文件夹浏览方式（文件夹跟随主界面），整理时的轻晃并入「界面动画」，「行数」只在起作用时显示。
+- 仅在系统仍提供锁屏工具时显示 `/lock`；其他系统请直接按 Control + Command + Q 锁屏。
+
 # 3.18.0 — 2026-12-25
 
 - Add borderless 3D Globe browsing mode with matte obsidian dark theme, full context menu, live appearance syncing, keyboard rotation, and off-main icon sculpting.

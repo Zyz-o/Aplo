@@ -51,7 +51,7 @@ enum UpdateCheck {
         defer { session.finishTasksAndInvalidate() }
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/Zyz-o/Aplo/releases?per_page=50")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.18.0"
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.18.1"
         request.setValue("Aplo/\(appVersion)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
