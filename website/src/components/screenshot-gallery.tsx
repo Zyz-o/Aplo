@@ -1,8 +1,6 @@
 import type { JSX } from "react";
 
-/** Captured from this release with a demo layout that only contains built-in macOS apps. */
-const CAPTURED_VERSION = "3.18.0";
-
+/** Captured with a demo layout that only contains built-in macOS apps. */
 interface Shot {
   readonly id: "fullscreen" | "compact" | "sphere";
   readonly title: string;
@@ -34,7 +32,7 @@ const SPHERE: Shot = {
   id: "sphere",
   title: "3D 球体",
   caption: "图标环绕成球，转到正面按回车就能打开。",
-  alt: "Aplo 3D 球体视图截图：深色背景上应用图标环绕成球，访达位于正中，底部有打开按钮",
+  alt: "Aplo 3D 球体视图截图：深色背景上应用图标环绕成球，访达位于正中",
   width: 1800,
   height: 1169,
 };
@@ -101,7 +99,7 @@ export function ScreenshotGallery(): JSX.Element {
       </div>
 
       <p className="mt-7 text-[12px] leading-[1.7] text-[var(--ink-muted)]">
-        截图来自 Aplo {CAPTURED_VERSION}，演示只放了系统自带应用；图标大小、列数和背景可在设置中调整。
+        截图来自 Aplo 实际界面，演示只放了系统自带应用；图标大小、列数和背景可在设置中调整。
       </p>
     </section>
   );

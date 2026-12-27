@@ -115,7 +115,7 @@ const DEMO_APPS: readonly DemoApp[] = [
 ];
 
 interface SlashCommand {
-  readonly id: "lock" | "sleep" | "trash";
+  readonly id: "sleep" | "trash";
   readonly cmd: string;
   readonly alias: string;
   readonly desc: string;
@@ -123,13 +123,6 @@ interface SlashCommand {
 }
 
 const SLASH_COMMANDS: readonly SlashCommand[] = [
-  {
-    id: "lock",
-    cmd: "/锁屏",
-    alias: "lock",
-    desc: "立即锁定当前 macOS 会话",
-    detail: "若新系统缺少 CGSession，将提示使用 Control + Command + Q，不以息屏冒充锁屏。",
-  },
   {
     id: "sleep",
     cmd: "/休眠",
@@ -146,7 +139,7 @@ const SLASH_COMMANDS: readonly SlashCommand[] = [
   },
 ];
 
-const SEARCH_PRESETS: readonly string[] = ["wx", "＝（２＋３）×４", "/锁屏"];
+const SEARCH_PRESETS: readonly string[] = ["wx", "＝（２＋３）×４", "/休眠"];
 
 function AppGlyph({
   kind,
@@ -293,7 +286,6 @@ function SpeedStage(): JSX.Element {
     mathResult === null &&
     (trimmed.startsWith("/") ||
       trimmed.startsWith("／") ||
-      lower === "lock" ||
       lower === "sleep" ||
       lower === "trash");
 
@@ -557,7 +549,6 @@ function SpeedStage(): JSX.Element {
               ) : (
                 <p className="px-1 text-[12px] leading-relaxed text-[var(--ink-muted)]">
                   执行前弹出确认，默认取消 · 支持{" "}
-                  <span style={{ fontFamily: "var(--font-mono)" }}>/锁屏</span>、
                   <span style={{ fontFamily: "var(--font-mono)" }}>/休眠</span>、
                   <span style={{ fontFamily: "var(--font-mono)" }}>/清空废纸篓</span>
                 </p>
@@ -621,7 +612,7 @@ function SpeedStage(): JSX.Element {
                 未在示例列表中匹配到「{trimmed}」
               </p>
               <p className="mt-1 text-[12px] text-[var(--ink-muted)]">
-                试试上方快捷示例 wx、＝（２＋３）×４、/锁屏，或输入 zd / bwl
+                试试上方快捷示例 wx、＝（２＋３）×４、/休眠，或输入 zd / bwl
               </p>
             </div>
           )}

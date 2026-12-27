@@ -78,7 +78,7 @@ export const TRANSLATIONS = {
       receiptAcc2Q: "旧版 macOS Launchpad 的分类能直接导入吗？",
       receiptAcc2A:
         "支持直接导入旧版 macOS Launchpad SQLite 数据库以及 .lmy / .zip 文件；内置双布局 JSON 预览恢复，清理时自动保留最近 20 份历史备份。",
-      receiptAcc3Q: "/lock、/sleep、/trash 会不会误触？",
+      receiptAcc3Q: "/sleep、/trash 会不会误触？",
       receiptAcc3A:
         "每次执行前都会弹出二次确认框，且默认焦点始终落在“取消”。/trash 仅清空当前用户 ~/.Trash，绝不触碰外置磁盘，也不申请全盘访问权限。",
     },
@@ -289,7 +289,7 @@ export const TRANSLATIONS = {
       receiptAcc2Q: "Can I import my old macOS Launchpad layout?",
       receiptAcc2A:
         "Yes—supports legacy macOS Launchpad SQLite databases plus .lmy / .zip archives, with dual-profile JSON preview restore and 20 rolling auto-backups.",
-      receiptAcc3Q: "Can /lock, /sleep, or /trash trigger by accident?",
+      receiptAcc3Q: "Can /sleep or /trash trigger by accident?",
       receiptAcc3A:
         "Every action shows a confirmation with Cancel focused by default. /trash clears only ~/.Trash, never external drives or Full Disk Access.",
     },
