@@ -1,3 +1,14 @@
+# 3.18.2 — 2026-12-27
+
+- Fix the 3D Globe turning the wrong way: the left and right arrows and Tab now bring the app in that direction to the center, and vertical trackpad scrolling follows the fingers like dragging does.
+- Describe the globe's own keys in settings instead of paging.
+- Draw folder icons in neutral gray instead of tinting them with the accent color, which now only marks a drop target.
+
+<!-- summary-zh -->
+- 修复 3D 球体转动方向：左右方向键和 Tab 会把对应方向的应用转到正中；双指上下滑动时，球体跟着手指走，和拖动一致。
+- 球体模式下，设置里改为显示球体自己的按键说明，不再写成翻页。
+- 文件夹图标的底色改为中性灰，不再带强调色；只有拖动合并时才用强调色提示。
+
 # 3.18.1 — 2026-12-27
 
 - Remove the status bar below the 3D Globe and center the globe in the window. Clicking an icon or pressing Return still opens the app.
