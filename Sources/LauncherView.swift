@@ -92,14 +92,6 @@ struct LauncherView: View {
                     .padding(4).help(model.text("拖动右下角调整窗口大小"))
             }
         }
-        .overlay(alignment: .topLeading) {
-            if model.preferences.showFrameStats && !model.showingSettings && model.inspectingApp == nil {
-                FrameStatsOverlay(active: true)
-                    .frame(width: 240, height: 24)
-                    .padding(10)
-                    .allowsHitTesting(false)
-            }
-        }
         .sheet(isPresented: $model.showingPageOrganizer) { PageOrganizer(model: model) }
         .sheet(item: $model.inspectingApp) { app in ApplicationInspector(model: model, app: app) }
         .tint(model.accentColor)

@@ -42,7 +42,7 @@ extension AppDelegate {
                 NSApp.activate(ignoringOtherApps: true)
             }
             self.updatingEntryVisibility = false
-            self.panel.hidesOnDeactivate = !self.preview && self.model.preferences.dismissStyle == .outsideClick && !self.model.presentingAppearancePreview
+            self.panel.hidesOnDeactivate = !self.preview && self.model.preferences.dismissStyle == .outsideClick
         }
     }
 
@@ -263,13 +263,13 @@ extension AppDelegate {
     func windowDidResignKey(_ notification: Notification) {
         // App-owned auxiliary windows (font/color panels, pickers) keep the launcher open.
         guard !NSApp.isActive else { return }
-        if !preview, !launchingApplication, model.preferences.dismissStyle == .outsideClick, !panel.isMiniaturized, !minimizingWindow, !updatingEntryVisibility, !presentingSystemDialog, !model.presentingAppearancePreview, panel.attachedSheet == nil, panel.isVisible { hidePanel() }
+        if !preview, !launchingApplication, model.preferences.dismissStyle == .outsideClick, !panel.isMiniaturized, !minimizingWindow, !updatingEntryVisibility, !presentingSystemDialog, panel.attachedSheet == nil, panel.isVisible { hidePanel() }
     }
 
     func applicationDidResignActive(_ notification: Notification) {
         if model.commandModifierHeld { model.commandModifierHeld = false }
         DockMagnificationController.shared.reset()
-        if !preview, !launchingApplication, model.preferences.dismissStyle == .outsideClick, !panel.isMiniaturized, !minimizingWindow, !updatingEntryVisibility, !presentingSystemDialog, !model.presentingAppearancePreview, panel.attachedSheet == nil { hidePanel() }
+        if !preview, !launchingApplication, model.preferences.dismissStyle == .outsideClick, !panel.isMiniaturized, !minimizingWindow, !updatingEntryVisibility, !presentingSystemDialog, panel.attachedSheet == nil { hidePanel() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

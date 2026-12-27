@@ -52,7 +52,6 @@ struct SettingsView: View {
     @ObservedObject var model: LauncherModel
     @Environment(\.colorScheme) private var scheme
     @State private var category: SettingsCategory = .general
-    @State private var scalePreview = false
     @State private var settingsQuery = ""
     @State private var resettingPage = false
     @State private var highlightedSection: String?
@@ -66,6 +65,8 @@ struct SettingsView: View {
         let category: SettingsCategory
         let section: String
         var keywords: String = ""
+        /// Shown when the setting only appears after another choice is made.
+        var hint: String? = nil
         var id: String { "\(category.rawValue):\(section):\(title)" }
     }
 
@@ -76,6 +77,9 @@ struct SettingsView: View {
     private var searchResults: [SearchResult] {
         let query = trimmedSettingsQuery
         guard !query.isEmpty else { return [] }
+        let paged = model.effectiveNavigationStyle == .paged
+        let reverseTitle = reverseSwipeTitle
+        let reverseShown = showsReverseSwipe
         return [
             SearchResult(title: "显示方式", category: .general, section: "显示方式", keywords: "全屏 小窗口 小面板 重置窗口位置 收起方式 工具栏位置 fullscreen compact position dismiss toolbar"),
             SearchResult(title: "固定在当前桌面", category: .general, section: "固定在当前桌面", keywords: "桌面 置顶 空间 desktop pin space"),
@@ -90,7 +94,7 @@ struct SettingsView: View {
             SearchResult(title: "应用名称样式", category: .appearance, section: "应用名称样式", keywords: "字体 字重 粗细 系统字体 font family weight bold light"),
             SearchResult(title: "顶部标识", category: .appearance, section: "顶部名称大小", keywords: "顶部名称大小 标题 Aplo header title brand"),
             SearchResult(title: "色盲友好", category: .appearance, section: "界面配色", keywords: "界面配色 红绿 蓝黄 单色 高对比 强调色 accent contrast color vision"),
-            SearchResult(title: "大小", category: .layout, section: "大小", keywords: "布局预览 调整大小与对比 zoom scale preview"),
+            SearchResult(title: "大小", category: .layout, section: "大小", keywords: "布局预览 zoom scale preview"),
             SearchResult(title: "图标大小", category: .layout, section: "图标大小", keywords: "缩放 百分比 icon size scale"),
             SearchResult(title: "文字大小", category: .layout, section: "文字大小", keywords: "字号 缩放 text size scale"),
             SearchResult(title: "移动与排列", category: .layout, section: "移动与排列", keywords: "网格排列 自由放置 拖拽 grid free placement arrange"),
@@ -99,17 +103,17 @@ struct SettingsView: View {
             SearchResult(title: "启用 F4 呼出", category: .shortcuts, section: "启用 F4 呼出", keywords: "F4 备选呼出键 启动台键 spotlight"),
             SearchResult(title: "屏幕热角", category: .shortcuts, section: "停留角落呼出", keywords: "停留角落呼出 左上 右上 左下 右下 hot corner"),
             SearchResult(title: "浏览与滚动", category: .shortcuts, section: "浏览与滚动", keywords: "连续滚动 分页切换 3D 球体 球面 地球仪 浏览方向 左右 上下 滑动灵敏度 手势 滚轮 scroll swipe sensitivity direction sphere globe"),
-            SearchResult(title: "启用滑动翻页", category: .shortcuts, section: "启用滑动翻页", keywords: "触控板 翻页 swipe paging"),
-            SearchResult(title: "反向翻页", category: .shortcuts, section: "反向翻页", keywords: "自然滚动 方向反转 reverse natural"),
-            SearchResult(title: "文件夹浏览", category: .shortcuts, section: "文件夹浏览方式", keywords: "文件夹浏览方式 纵向 跟随主界面 folder navigation"),
+            SearchResult(title: "启用滑动翻页", category: .shortcuts, section: paged ? "启用滑动翻页" : "浏览方式", keywords: "触控板 翻页 swipe paging",
+                         hint: paged ? nil : "需先选择“分页切换”"),
+            SearchResult(title: reverseTitle, category: .shortcuts, section: reverseShown ? reverseTitle : paged ? "启用滑动翻页" : "浏览方式",
+                         keywords: "反向翻页 反向滑动 自然滚动 方向反转 reverse natural",
+                         hint: reverseShown ? nil : paged ? "需先打开“启用滑动翻页”" : "需先选择“分页切换”或“3D 球体”"),
             SearchResult(title: "图标悬停放大", category: .shortcuts, section: "图标悬停放大", keywords: "外观与行为 Dock 放大 hover magnify"),
-            SearchResult(title: "界面动画", category: .shortcuts, section: "界面动画", keywords: "动态效果 过渡 淡入 animations motion"),
-            SearchResult(title: "整理时轻晃图标", category: .shortcuts, section: "整理时轻晃图标", keywords: "抖动 摇晃 wiggle jiggle"),
+            SearchResult(title: "界面动画", category: .shortcuts, section: "界面动画", keywords: "动态效果 过渡 淡入 整理 轻晃 抖动 animations motion wiggle"),
             SearchResult(title: "触控板震动反馈", category: .shortcuts, section: "触控板震动反馈", keywords: "触觉 震动 触控板 拖拽 卡扣 haptic trackpad vibration"),
             SearchResult(title: "启用音效", category: .shortcuts, section: "启用音效", keywords: "界面音效 音量 声音 sound audio volume"),
             SearchResult(title: "选择音效", category: .shortcuts, section: "选择音效", keywords: "打开面板 收起面板 选择与翻页 试听 preview sound"),
             SearchResult(title: "键盘操作", category: .shortcuts, section: "⌘1–⌘9 快速打开前九项", keywords: "⌘1 ⌘9 数字快捷键 方向键 回车 keyboard number shortcuts"),
-            SearchResult(title: "显示帧率与帧耗时", category: .shortcuts, section: "高级诊断", keywords: "帧率 掉帧 性能 诊断 fps frame stats diagnostics"),
             SearchResult(title: "卸载工具", category: .hidden, section: "卸载工具", keywords: "废纸篓 Pearcleaner AppCleaner 删除 卸载 trash uninstall"),
             SearchResult(title: "自动分类应用", category: .hidden, section: "自动分类", keywords: "自动分类 转为手动文件夹 分组 categories manual folders"),
             SearchResult(title: "系统应用排在最后", category: .hidden, section: "系统应用排在最后", keywords: "应用列表 刷新列表 下载应用优先 扫描目录 自定义目录 system apps last refresh scan folder"),
@@ -202,6 +206,8 @@ struct SettingsView: View {
                             .padding(.bottom, 24)
                         }
                         .scrollIndicators(.automatic)
+                        // A fresh scroll view per page, so each page opens at the top.
+                        .id(category)
                     }
                 }
             }
@@ -227,9 +233,6 @@ struct SettingsView: View {
             Button(model.text("取消"), role: .cancel) {}
         } message: {
             Text(model.text(resetDetails) + "\n" + model.text("保留自定义呼出快捷键、个人布局、隐藏应用和备份。"))
-        }
-        .sheet(isPresented: $scalePreview, onDismiss: { model.presentingAppearancePreview = false }) {
-            ScalePreview(model: model)
         }
     }
 
@@ -306,8 +309,15 @@ struct SettingsView: View {
                             }
                             .frame(width: 26, height: 26)
 
-                            Text(model.text(result.title))
-                                .font(.system(size: 13, weight: .medium))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(model.text(result.title))
+                                    .font(.system(size: 13, weight: .medium))
+                                if let hint = result.hint {
+                                    Text(model.text(hint))
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                             Spacer()
                             SettingsStatusPill(text: model.text(result.category.title))
                             Image(systemName: "chevron.right")
@@ -471,19 +481,6 @@ struct SettingsView: View {
                 percentageRow("图标大小", key: \.iconScalePercent, range: 50...150, step: 5, multiplier: 1)
                 SettingsDivider()
                 percentageRow("文字大小", key: \.textScalePercent, range: 80...140, step: 5, multiplier: 1)
-                HStack {
-                    Spacer()
-                    Button {
-                        model.presentingAppearancePreview = true
-                        scalePreview = true
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "rectangle.split.2x1").font(.system(size: 11, weight: .semibold))
-                            Text(model.text("调整大小与对比…"))
-                        }
-                    }
-                    .settingsButton(.accent(model.accentColor))
-                }
             }
             card("移动与排列", icon: "hand.draw") {
                 segmentedRow("移动与排列", selection: Binding(
@@ -496,7 +493,9 @@ struct SettingsView: View {
                 gridControls("小窗口", columns: \.compactGridColumns, rows: \.compactGridRows)
                 SettingsDivider()
                 gridControls("全屏", columns: \.fullscreenGridColumns, rows: \.fullscreenGridRows)
-                note("自动沿用原布局密度。行数用于横向连续画布和分页；空间不足时允许滚动。自定义网格仅调整显示分页，不改写原布局。")
+                note(model.preferences.usesGridRows
+                     ? "自动沿用原布局密度。行数用于横向连续画布和分页；空间不足时允许滚动。自定义网格仅调整显示分页，不改写原布局。"
+                     : "自动沿用原布局密度。自定义列数只改变显示，不改写原布局。")
             }
 
         case .shortcuts:
@@ -552,9 +551,14 @@ struct SettingsView: View {
                      : "方向键选择，回车或 ⌘1–⌘9 直接打开，Tab / Shift＋Tab 翻页，⌃⌘F 切换显示方式，Esc 逐层返回或收起。")
             }
             card("浏览与滚动", icon: "hand.point.up.left") {
-                let navStyle = model.preferences.navigationStyle
-                segmentedRow("浏览方式", selection: preference(\.navigationStyle),
-                             options: LauncherNavigationStyle.allCases.map { ($0, model.text($0.title)) })
+                let navStyle = model.effectiveNavigationStyle
+                segmentedRow("浏览方式", selection: Binding(
+                    get: { navStyle },
+                    set: { model.chooseNavigationStyle($0) }),
+                    options: LauncherNavigationStyle.allCases.map { ($0, model.text($0.title)) })
+                if model.freePlacementOverridesBrowsing {
+                    note("当前窗口正在使用“自由放置”，只能连续滚动。选择“分页切换”或“3D 球体”会切回网格排列，图标位置会保留。")
+                }
                 if navStyle != .sphere {
                     SettingsDivider()
                     segmentedRow("浏览方向", selection: preference(\.pagingDirection),
@@ -563,10 +567,10 @@ struct SettingsView: View {
                 if navStyle == .paged {
                     SettingsDivider()
                     switchRow("启用滑动翻页", key: \.swipeEnabled)
-                    if model.preferences.swipeEnabled {
-                        SettingsDivider()
-                        switchRow("反向翻页", key: \.reversePaging)
-                    }
+                }
+                if showsReverseSwipe {
+                    SettingsDivider()
+                    switchRow(reverseSwipeTitle, key: \.reversePaging)
                 }
                 if navStyle != .paged || model.preferences.swipeEnabled {
                     SettingsDivider()
@@ -578,22 +582,11 @@ struct SettingsView: View {
                      : (navStyle == .continuous
                         ? "连续滚动沿选定方向平滑浏览全部应用，滑动灵敏度控制滚动速度。"
                         : "按页切换应用网格；开启滑动翻页后支持触控板横向/纵向滑页。"))
-                SettingsDivider()
-                menuRow("文件夹浏览方式", selection: preference(\.folderNavigation),
-                        options: [
-                            ("inherit", model.text("跟随主界面")),
-                            ("continuous", model.text("纵向连续滚动")),
-                            ("paged", model.text("分页切换"))
-                        ])
-                note("仅改变文件夹内的浏览方式，不改变主界面或应用顺序。")
             }
             card("外观与行为", icon: "sparkles") {
                 switchRow("图标悬停放大", key: \.magnificationEnabled)
                 SettingsDivider()
                 switchRow("界面动画", key: \.animationsEnabled)
-                SettingsDivider()
-                switchRow("整理时轻晃图标", key: \.organizeWiggleEnabled)
-                    .disabled(!model.preferences.animationsEnabled)
                 SettingsDivider()
                 switchRow("触控板震动反馈", key: \.hapticFeedbackEnabled)
                 note("开启时提供面板丝滑过渡与拖拽合并时的触控板物理微震动反馈，遵循系统减少动态效果设置。")
@@ -619,10 +612,6 @@ struct SettingsView: View {
                             .fill(model.accentColor.opacity(0.14))
                     }
                 }
-            }
-            card("高级诊断", collapsible: true, icon: "gauge.with.dots.needle.33percent") {
-                switchRow("显示帧率与帧耗时", key: \.showFrameStats)
-                note("在左上角显示实时帧率、单帧峰值与掉帧数，用于判断滑动是否顺畅。该统计本身会占用少量性能。")
             }
 
         case .hidden:
@@ -929,7 +918,7 @@ struct SettingsView: View {
         case .general: return "重置入口、工具栏、收起方式、窗口固定、启动后收起、最近使用、程序坞和语言。"
         case .layout: return "重置图标与文字大小、网格行列数。保留手动排列与文件夹。"
         case .appearance: return "重置字体、颜色、背景、主题、名称显示、辅助配色和阴影。"
-        case .shortcuts: return "重置 F4、热角、文件夹浏览、滚动、放大、整理动画、数字快捷键、诊断和音效。保留自定义呼出快捷键。"
+        case .shortcuts: return "重置 F4、热角、滚动、放大、动画、触控板震动、数字快捷键和音效。保留自定义呼出快捷键。"
         case .sound: return "重置音效开关、打开／关闭／导航音效和音量。"
         default: return ""
         }
@@ -956,15 +945,14 @@ struct SettingsView: View {
                 p.windowShadowEnabled = defaults.windowShadowEnabled
             case .shortcuts:
                 p.magnificationEnabled = defaults.magnificationEnabled; p.animationsEnabled = defaults.animationsEnabled
-                p.organizeWiggleEnabled = defaults.organizeWiggleEnabled; p.hapticFeedbackEnabled = defaults.hapticFeedbackEnabled
-                p.f4ShortcutEnabled = defaults.f4ShortcutEnabled; p.hotCorner = "off"; p.folderNavigation = "inherit"
+                p.hapticFeedbackEnabled = defaults.hapticFeedbackEnabled
+                p.f4ShortcutEnabled = defaults.f4ShortcutEnabled; p.hotCorner = "off"
                 p.swipeEnabled = defaults.swipeEnabled; p.reversePaging = defaults.reversePaging
                 p.pagingDirection = defaults.pagingDirection; p.navigationStyle = defaults.navigationStyle
                 p.gestureSensitivity = defaults.gestureSensitivity
                 p.soundEffectsEnabled = defaults.soundEffectsEnabled; p.soundOpen = defaults.soundOpen
                 p.soundClose = defaults.soundClose; p.soundNavigation = defaults.soundNavigation
                 p.soundVolume = defaults.soundVolume; p.numberShortcutsEnabled = defaults.numberShortcutsEnabled
-                p.showFrameStats = defaults.showFrameStats
             default: break
             }
         }
@@ -1047,18 +1035,20 @@ struct SettingsView: View {
                         maxWidth: 110
                     )
                 }
-                HStack(alignment: .center, spacing: 6) {
-                    Text(model.text("横向／分页行数"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    SettingsMenuPicker(
-                        title: model.text("横向／分页行数"),
-                        selection: preference(rows),
-                        options: rowOptions,
-                        accentColor: model.accentColor,
-                        minWidth: 68,
-                        maxWidth: 110
-                    )
+                if model.preferences.usesGridRows {
+                    HStack(alignment: .center, spacing: 6) {
+                        Text(model.text("行数"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                        SettingsMenuPicker(
+                            title: model.text("行数"),
+                            selection: preference(rows),
+                            options: rowOptions,
+                            accentColor: model.accentColor,
+                            minWidth: 68,
+                            maxWidth: 110
+                        )
+                    }
                 }
             }
         }
@@ -1112,6 +1102,16 @@ struct SettingsView: View {
             }
         }
     }
+
+    /// The globe honours the same reversal as swipe paging, so the switch shows in both.
+    private var showsReverseSwipe: Bool {
+        switch model.effectiveNavigationStyle {
+        case .sphere: return true
+        case .paged: return model.preferences.swipeEnabled
+        case .continuous: return false
+        }
+    }
+    private var reverseSwipeTitle: String { model.effectiveNavigationStyle == .sphere ? "反向滑动" : "反向翻页" }
 
     private func preference<Value>(_ key: WritableKeyPath<LauncherPreferences, Value>) -> Binding<Value> {
         Binding(get: { model.preferences[keyPath: key] }, set: { value in model.updatePreferences { $0[keyPath: key] = value } })

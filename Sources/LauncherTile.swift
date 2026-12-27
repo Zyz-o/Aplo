@@ -38,7 +38,7 @@ struct LauncherTile: View, Equatable {
         self.displayName = model.name(for: item)
         self.accessibilityName = model.text(item.kind == .folder ? "打开文件夹 " : "打开 ") + displayName
         self.editing = model.editing; self.draggingID = model.draggingID
-        self.wigglesInEditMode = model.editing && model.organizesExplicitly && model.preferences.organizeWiggleEnabled
+        self.wigglesInEditMode = model.editing && model.organizesExplicitly
         self.freePlacement = model.usesFreePlacement; self.continuous = model.isContinuousScrolling
         let p = model.preferences
         self.appearance = TileAppearanceKey(iconSize: min(p.iconPoints(fullscreen: model.isFullscreen), max(24, model.tileWidth - 18)), labelHeight: p.labelHeight, textScale: p.textScalePercent, showNames: p.showNames, font: p.labelFontFamily, weight: p.labelWeight, color: p.labelColor, colorHex: p.labelColorHex, transparentLabels: p.backgroundTransparency > 0.7, vision: p.colorVision, magnify: p.magnificationEnabled, animate: p.animationsEnabled)

@@ -46,7 +46,6 @@ extension AppDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .flagsChanged]) { [weak self] event in
             guard let self, self.interactionWindow.isVisible, self.interactionWindow.isKeyWindow, NSApp.modalWindow == nil,
                   !self.presentingSystemDialog, self.interactionWindow.attachedSheet == nil else { return event }
-            if self.model.presentingAppearancePreview { return event }
             if event.type == .flagsChanged {
                 let cmdOnly = event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command
                     && !self.model.showingSettings && !self.model.editing && !self.model.recordingShortcut

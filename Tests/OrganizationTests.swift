@@ -199,15 +199,61 @@ import XCTest
         model.movePage(identifiedBy: ["invalid"], to: 0)
         XCTAssertEqual(model.layout, before)
     }
-    func testFolderNavigationDoesNotChangeRootPreferencesOrLayout() throws {
+    func testFoldersFollowTheMainBrowsingStyle() throws {
         let (model, _, cleanup) = try fixture(); defer { cleanup() }
         model.createFolder(containing: "test.39"); model.finishRename(cancel: true)
         let original = model.layout
-        model.updatePreferences { $0.navigationStyle = .paged; $0.pagingDirection = .horizontal; $0.folderNavigation = "continuous" }
+        model.updatePreferences { $0.navigationStyle = .paged; $0.pagingDirection = .horizontal }
+        XCTAssertNotNil(model.openFolderID)
+        XCTAssertFalse(model.isContinuousScrolling); XCTAssertEqual(model.navigationDirection, .horizontal)
+        // The globe has no folder view, so folders scroll vertically there.
+        model.updatePreferences { $0.navigationStyle = .sphere }
         XCTAssertTrue(model.isContinuousScrolling); XCTAssertEqual(model.navigationDirection, .vertical)
         model.closeFolder()
-        XCTAssertFalse(model.isContinuousScrolling); XCTAssertEqual(model.navigationDirection, .horizontal)
+        if model.editing { model.toggleEditing() } // Creating the folder started organizing.
+        XCTAssertTrue(model.isSphereBrowsing)
         XCTAssertEqual(model.layout, original)
+    }
+    func testChoosingTheGlobeLeavesFreePlacementAndKeepsPositions() throws {
+        let (model, _, cleanup) = try fixture(); defer { cleanup() }
+        model.isFullscreen = false
+        model.chooseArrangement(.free)
+        model.setFreePosition("app:test.00", x: 0.25, y: 0.75)
+        let positions = model.layout.freePositions
+        XCTAssertNotNil(positions)
+        model.updatePreferences { $0.arrangement = .free; $0.navigationStyle = .sphere }
+        XCTAssertEqual(model.effectiveNavigationStyle, .continuous, "settings must show what free placement really does")
+
+        model.chooseNavigationStyle(.continuous)
+        XCTAssertEqual(model.activeArrangement, .free, "continuous scrolling works with free placement")
+
+        model.chooseNavigationStyle(.sphere)
+        if model.editing { model.toggleEditing() }
+        XCTAssertTrue(model.isSphereBrowsing)
+        XCTAssertEqual(model.preferences.compactArrangement, .grid)
+        XCTAssertEqual(model.preferences.arrangement, .free, "the other window mode keeps its own arrangement")
+        XCTAssertEqual(model.layout.freePositions, positions)
+    }
+    func testRowLimitOnlyAppliesWhereTheSettingIsShown() throws {
+        let (model, _, cleanup) = try fixture(); defer { cleanup() }
+        model.isFullscreen = false
+        model.updatePreferences { $0.compactGridRows = 5; $0.navigationStyle = .paged }
+        XCTAssertEqual(model.requestedRows, 5)
+        model.updatePreferences { $0.navigationStyle = .continuous; $0.pagingDirection = .horizontal }
+        XCTAssertEqual(model.requestedRows, 5)
+        model.updatePreferences { $0.pagingDirection = .vertical }
+        XCTAssertEqual(model.requestedRows, 0); XCTAssertFalse(model.customGridEnabled)
+        model.updatePreferences { $0.navigationStyle = .sphere }
+        XCTAssertEqual(model.requestedRows, 0)
+        XCTAssertEqual(model.preferences.compactGridRows, 5, "the saved value returns with paging")
+    }
+    func testSettingsPreviewsNeverRevealHiddenApps() throws {
+        let (model, _, cleanup) = try fixture(); defer { cleanup() }
+        XCTAssertTrue(model.previewApplications.contains { $0.id == "test.00" })
+        model.setAppHidden("test.00", hidden: true)
+        XCTAssertFalse(model.previewApplications.contains { $0.id == "test.00" })
+        XCTAssertEqual(model.previewApplications.count, 39)
+        XCTAssertEqual(model.visibleApplicationCount, 39)
     }
     func testSearchCategoryAndHiddenCacheInvalidation() throws {
         let (model, _, cleanup) = try fixture(); defer { cleanup() }

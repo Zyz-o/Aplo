@@ -381,9 +381,12 @@ import SwiftUI
         XCTAssertTrue(old.hapticFeedbackEnabled)
         XCTAssertEqual(AploVisual.folderRadius(for: 72), 16)
         XCTAssertGreaterThan(AploVisual.folderRadius(for: 108), AploVisual.folderRadius(for: 60))
-        XCTAssertEqual(old.folderNavigation, "inherit"); XCTAssertEqual(old.compactGridColumns, 0)
-        var p = old; p.hotCorner = "bottomRight"; p.folderNavigation = "continuous"; p.f4ShortcutEnabled = true; p.compactGridRows = 5
+        XCTAssertEqual(old.compactGridColumns, 0)
+        var p = old; p.hotCorner = "bottomRight"; p.f4ShortcutEnabled = true; p.compactGridRows = 5
         XCTAssertEqual(try JSONDecoder().decode(LauncherPreferences.self, from: JSONEncoder().encode(p)), p)
+        // Settings saved by earlier versions keep loading after options were removed.
+        let retired = try JSONDecoder().decode(LauncherPreferences.self, from: Data(#"{"folderNavigation":"paged","organizeWiggleEnabled":false,"showFrameStats":true,"hotCorner":"topLeft"}"#.utf8))
+        XCTAssertEqual(retired.hotCorner, "topLeft")
         let rect = CGRect(x: -1000, y: 30, width: 1000, height: 800)
         XCTAssertTrue(HotCornerController.contains(CGPoint(x: -999, y: 829), screen: rect, corner: "topLeft"))
         XCTAssertFalse(HotCornerController.contains(CGPoint(x: -980, y: 810), screen: rect, corner: "topLeft"))

@@ -5,9 +5,9 @@ import SwiftUI
 enum InlineResult: Equatable {
     case calculation(String)
     case command(SystemCommand)
-    static func parse(_ text: String) -> InlineResult? {
+    static func parse(_ text: String, commands: [SystemCommand] = SystemCommand.supported) -> InlineResult? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let command = SystemCommand.resolve(input) { return .command(command) }
+        if let command = SystemCommand.resolve(input, among: commands) { return .command(command) }
         let normalized = Arithmetic.normalize(input)
         let explicit = normalized.hasPrefix("=")
         let expression = explicit ? String(normalized.dropFirst()) : normalized
@@ -30,30 +30,32 @@ enum SystemCommand: String, CaseIterable, Sendable {
     }
     var explanation: String {
         switch self {
-        case .lock: "锁定当前登录会话。若系统没有受支持的锁屏工具，请按 Control＋Command＋Q。"
+        case .lock: "锁定当前登录会话。"
         case .sleep: "让这台 Mac 进入休眠；正在进行的任务可能暂停。"
         case .trash: "永久删除当前用户 ~/.Trash 内的全部项目，无法撤销。不处理外置磁盘废纸篓。"
         }
     }
     static let lockTool = "/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession"
     var available: Bool { self != .lock || FileManager.default.isExecutableFile(atPath: Self.lockTool) }
+    /// Newer macOS versions no longer ship the lock tool; an unusable command is not offered.
+    static let supported = allCases.filter(\.available)
 
-    static func resolve(_ rawInput: String) -> SystemCommand? {
+    static func resolve(_ rawInput: String, among commands: [SystemCommand] = supported) -> SystemCommand? {
         let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         let hasSlash = trimmed.hasPrefix("/") || trimmed.hasPrefix("／")
         let token = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "/／")).trimmingCharacters(in: .whitespaces).lowercased()
-        if let exactEnglish = SystemCommand(rawValue: token) { return exactEnglish }
+        if let exactEnglish = commands.first(where: { $0.rawValue == token }) { return exactEnglish }
         guard hasSlash, !token.isEmpty else { return nil }
-        return Self.allCases.first { $0.aliases.contains(token) }
+        return commands.first { $0.aliases.contains(token) }
     }
 
-    static func suggestions(for rawInput: String) -> [SystemCommand] {
+    static func suggestions(for rawInput: String, among commands: [SystemCommand] = supported) -> [SystemCommand] {
         let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.hasPrefix("/") || trimmed.hasPrefix("／"), resolve(trimmed) == nil else { return [] }
+        guard trimmed.hasPrefix("/") || trimmed.hasPrefix("／"), resolve(trimmed, among: commands) == nil else { return [] }
         let prefix = trimmed.dropFirst().trimmingCharacters(in: .whitespaces).lowercased()
-        guard !prefix.isEmpty else { return Self.allCases }
-        return Self.allCases.filter { cmd in
+        guard !prefix.isEmpty else { return commands }
+        return commands.filter { cmd in
             cmd.aliases.contains { $0.lowercased().hasPrefix(prefix) || $0.lowercased().contains(prefix) }
         }
     }
@@ -438,9 +440,7 @@ struct InlineResultView: View {
                 case .command(let command):
                     Text(model.text(command.title))
                         .font(.system(size: 15, weight: .semibold))
-                    Text(model.text(command.available
-                                    ? command.explanation
-                                    : "当前系统没有可用的锁屏工具。请按 Control＋Command＋Q 锁屏；Aplo 不会代为关闭显示器。"))
+                    Text(model.text(command.explanation))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -449,22 +449,18 @@ struct InlineResultView: View {
 
             Spacer(minLength: 8)
 
-            if case .command(let command) = result, !command.available {
-                SettingsStatusPill(text: "⌃⌘Q", icon: "keyboard")
-            } else {
-                Button {
-                    model.performInlineResult(result)
-                    if case .calculation = result {
-                        copied = true
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: actionIcon).font(.system(size: 11, weight: .semibold))
-                        Text(model.text(copied ? "已拷贝" : buttonTitle))
-                    }
+            Button {
+                model.performInlineResult(result)
+                if case .calculation = result {
+                    copied = true
                 }
-                .settingsButton(isDestructive ? .destructive : .accent(model.accentColor))
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: actionIcon).font(.system(size: 11, weight: .semibold))
+                    Text(model.text(copied ? "已拷贝" : buttonTitle))
+                }
             }
+            .settingsButton(isDestructive ? .destructive : .accent(model.accentColor))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
