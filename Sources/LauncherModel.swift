@@ -407,12 +407,13 @@ final class LauncherModel: ObservableObject {
     }
     var navigationDirection: LauncherPagingDirection {
         // Folders follow the main view; the globe has no folder equivalent, so they scroll vertically.
-        if openFolderID != nil && preferences.navigationStyle == .sphere { return .vertical }
+        if openFolderID != nil && effectiveNavigationStyle == .sphere { return .vertical }
         return preferences.pagingDirection
     }
     var isContinuousScrolling: Bool {
-        if openFolderID != nil && preferences.navigationStyle == .sphere { return true }
-        return preferences.navigationStyle == .continuous || usesFreePlacement
+        // Folders and search results scroll like the main view, including under free placement.
+        if openFolderID != nil && effectiveNavigationStyle == .sphere { return true }
+        return effectiveNavigationStyle == .continuous
     }
     var isSphereBrowsing: Bool {
         openFolderID == nil && !isSearching && !usesFreePlacement && !editing && preferences.navigationStyle == .sphere

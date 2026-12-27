@@ -214,6 +214,25 @@ import XCTest
         XCTAssertTrue(model.isSphereBrowsing)
         XCTAssertEqual(model.layout, original)
     }
+    func testFoldersAndSearchKeepScrollingContinuouslyUnderFreePlacement() throws {
+        let (model, _, cleanup) = try fixture(); defer { cleanup() }
+        model.isFullscreen = false
+        model.createFolder(containing: "test.39"); model.finishRename(cancel: true)
+        for style in [LauncherNavigationStyle.paged, .sphere] {
+            model.updatePreferences { $0.compactArrangement = .free; $0.navigationStyle = style; $0.pagingDirection = .horizontal }
+            XCTAssertNotNil(model.openFolderID)
+            XCTAssertTrue(model.isContinuousScrolling, style.rawValue)
+            XCTAssertEqual(model.navigationDirection, .horizontal, style.rawValue)
+        }
+        model.closeFolder()
+        XCTAssertTrue(model.usesFreePlacement); XCTAssertTrue(model.isContinuousScrolling)
+        model.query = "App"
+        XCTAssertTrue(model.isContinuousScrolling)
+        model.query = ""
+        // Without free placement the saved style applies again.
+        model.updatePreferences { $0.compactArrangement = .grid; $0.navigationStyle = .paged }
+        XCTAssertFalse(model.isContinuousScrolling)
+    }
     func testChoosingTheGlobeLeavesFreePlacementAndKeepsPositions() throws {
         let (model, _, cleanup) = try fixture(); defer { cleanup() }
         model.isFullscreen = false
