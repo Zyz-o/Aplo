@@ -389,7 +389,7 @@ function SpeedStage(): JSX.Element {
               type="button"
               onClick={() => applyPreset("")}
               aria-label="清空搜索内容"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--ink-line)] text-[11px] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--ink-line)] text-[12px] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
             >
               ×
             </button>
@@ -398,7 +398,7 @@ function SpeedStage(): JSX.Element {
 
         {/* 3 Hairline Preset Pills */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)]">
+          <span className="mr-1 text-[12px] tracking-[0.12em] text-[var(--ink-muted)]">
             快速试填
           </span>
           {SEARCH_PRESETS.map((preset) => {
@@ -409,7 +409,7 @@ function SpeedStage(): JSX.Element {
                 type="button"
                 aria-pressed={active}
                 onClick={() => applyPreset(preset)}
-                className="rounded-full border px-2.5 py-0.5 text-[11px] tracking-[0.04em] transition-colors"
+                className="rounded-full border px-2.5 py-0.5 text-[12px] tracking-[0.04em] transition-colors"
                 style={{
                   fontFamily: "var(--font-mono)",
                   backgroundColor: active ? "var(--ink-pill-active-bg)" : "transparent",
@@ -428,11 +428,11 @@ function SpeedStage(): JSX.Element {
           {mathResult !== null ? (
             <div className="flex flex-col gap-3 rounded-xl border border-[var(--ink-line)] p-4">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--ink-line)] pb-2.5">
-                <span className="text-[11px] tracking-[0.12em] text-[var(--ink-muted)]">
+                <span className="text-[12px] tracking-[0.12em] text-[var(--ink-muted)]">
                   搜索框实时计算 · 全角符号自动归一
                 </span>
                 <span
-                  className="text-[10.5px] text-[var(--ink-muted)]"
+                  className="text-[12px] text-[var(--ink-muted)]"
                   style={{ fontFamily: "var(--font-mono)" }}
                 >
                   回车拷贝
@@ -459,7 +459,7 @@ function SpeedStage(): JSX.Element {
                 <button
                   type="button"
                   onClick={handleCopyMath}
-                  className="rounded-full border px-3.5 py-1.5 text-[11.5px] tracking-[0.06em] transition-colors"
+                  className="rounded-full border px-3.5 py-1.5 text-[12px] tracking-[0.06em] transition-colors"
                   style={{
                     backgroundColor:
                       copiedMath === mathResult ? "var(--ink-pill-active-bg)" : "transparent",
@@ -473,7 +473,7 @@ function SpeedStage(): JSX.Element {
                 </button>
               </div>
 
-              <p className="text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+              <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">
                 直接输入如 <span style={{ fontFamily: "var(--font-mono)" }}>= (128+64)*3</span>、
                 <span style={{ fontFamily: "var(--font-mono)" }}>＝（２＋３）×４</span> 或{" "}
                 <span style={{ fontFamily: "var(--font-mono)" }}>2^3^2</span>，无需切换计算器应用。
@@ -500,18 +500,18 @@ function SpeedStage(): JSX.Element {
                             {item.cmd}
                           </span>
                           <span
-                            className="text-[10.5px] text-[var(--ink-muted)]"
+                            className="text-[12px] text-[var(--ink-muted)]"
                             style={{ fontFamily: "var(--font-mono)" }}
                           >
                             /{item.alias}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-[11.5px] text-[var(--ink-secondary)]">
+                        <p className="mt-0.5 truncate text-[12px] text-[var(--ink-secondary)]">
                           {item.desc}
                         </p>
                       </div>
                       <span
-                        className="shrink-0 rounded-full border px-2 py-0.5 text-[10px] tracking-[0.06em]"
+                        className="shrink-0 rounded-full border px-2 py-0.5 text-[12px] tracking-[0.06em]"
                         style={{
                           borderColor: selected ? "var(--ink-line-strong)" : "var(--ink-line)",
                           color: selected ? "var(--ink-fg)" : "var(--ink-muted)",
@@ -533,18 +533,18 @@ function SpeedStage(): JSX.Element {
                     <span className="text-[12px] font-medium text-[var(--ink-fg)]">
                       确认执行「{confirmCmd.cmd}」？
                     </span>
-                    <span className="text-[10.5px] tracking-[0.06em] text-[var(--ink-muted)]">
+                    <span className="text-[12px] tracking-[0.06em] text-[var(--ink-muted)]">
                       执行前弹出确认，默认取消
                     </span>
                   </div>
-                  <p className="text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="text-[12px] leading-relaxed text-[var(--ink-secondary)]">
                     {confirmCmd.detail}
                   </p>
                   <div className="flex items-center justify-end gap-2 pt-0.5">
                     <button
                       type="button"
                       onClick={() => setConfirmCmd(null)}
-                      className="rounded-full px-3 py-1 text-[11px] font-medium"
+                      className="rounded-full px-3 py-1 text-[12px] font-medium"
                       style={{
                         backgroundColor: "var(--ink-pill-active-bg)",
                         color: "var(--ink-pill-active-fg)",
@@ -555,7 +555,7 @@ function SpeedStage(): JSX.Element {
                   </div>
                 </div>
               ) : (
-                <p className="px-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                <p className="px-1 text-[12px] leading-relaxed text-[var(--ink-muted)]">
                   执行前弹出确认，默认取消 · 支持{" "}
                   <span style={{ fontFamily: "var(--font-mono)" }}>/锁屏</span>、
                   <span style={{ fontFamily: "var(--font-mono)" }}>/休眠</span>、
@@ -592,12 +592,12 @@ function SpeedStage(): JSX.Element {
                           <span className="truncate text-[13px] font-medium text-[var(--ink-fg)]">
                             {app.name}
                           </span>
-                          <span className="hidden truncate text-[11px] text-[var(--ink-muted)] sm:inline">
+                          <span className="hidden truncate text-[12px] text-[var(--ink-muted)] sm:inline">
                             {app.en}
                           </span>
                         </div>
                         <p
-                          className="truncate text-[10.5px] text-[var(--ink-muted)]"
+                          className="truncate text-[12px] text-[var(--ink-muted)]"
                           style={{ fontFamily: "var(--font-mono)" }}
                         >
                           {lower ? `首字母 ${app.initials} · ${app.pinyin}` : `${app.category} · ${app.initials}`}
@@ -606,7 +606,7 @@ function SpeedStage(): JSX.Element {
                     </div>
 
                     <span
-                      className="shrink-0 rounded border border-[var(--ink-line)] px-1.5 py-0.5 text-[10.5px] text-[var(--ink-secondary)]"
+                      className="shrink-0 rounded border border-[var(--ink-line)] px-1.5 py-0.5 text-[12px] text-[var(--ink-secondary)]"
                       style={{ fontFamily: "var(--font-mono)" }}
                     >
                       ⌘{index + 1}
@@ -620,7 +620,7 @@ function SpeedStage(): JSX.Element {
               <p className="text-[12.5px] text-[var(--ink-secondary)]">
                 未在示例列表中匹配到「{trimmed}」
               </p>
-              <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+              <p className="mt-1 text-[12px] text-[var(--ink-muted)]">
                 试试上方快捷示例 wx、＝（２＋３）×４、/锁屏，或输入 zd / bwl
               </p>
             </div>
@@ -629,7 +629,7 @@ function SpeedStage(): JSX.Element {
       </div>
 
       {/* Quiet Footer Cue */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[11px] text-[var(--ink-muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[12px] text-[var(--ink-muted)]">
         <span>
           {launchedName
             ? `模拟启动：${launchedName}（实际使用按 ⌘1–⌘9 或回车直达）`
@@ -691,6 +691,20 @@ const GLOBE_TILES: readonly StageTile[] = [
   { id: "g8", label: "日历", glyph: "calendar" },
   { id: "g9", label: "预览", glyph: "preview" },
   { id: "g10", label: "设置", glyph: "settings" },
+  { id: "g11", label: "照片", glyph: "photo" },
+  { id: "g12", label: "计算器", glyph: "calc" },
+  { id: "g13", label: "无线诊断", glyph: "signal" },
+  { id: "g14", label: "开发工具", glyph: "folder" },
+  { id: "g15", label: "地图", glyph: "compass" },
+  { id: "g16", label: "信息", glyph: "chat" },
+  { id: "g17", label: "提醒事项", glyph: "notes" },
+  { id: "g18", label: "播客", glyph: "music" },
+  { id: "g19", label: "截屏", glyph: "photo" },
+  { id: "g20", label: "磁盘工具", glyph: "settings" },
+  { id: "g21", label: "控制台", glyph: "terminal" },
+  { id: "g22", label: "效率工具", glyph: "folder" },
+  { id: "g23", label: "聚焦搜索", glyph: "preview" },
+  { id: "g24", label: "通讯录", glyph: "mail" },
 ];
 
 interface GlobePoint {
@@ -700,20 +714,14 @@ interface GlobePoint {
   readonly z: number;
 }
 
-// Staggered dual-tropic 10-node spherical antiprism (5 north + 5 south, 36° offset)
-// Guarantees wide 2D separation with zero tile/label overlap across every rotation angle
+// Even Fibonacci distribution: the tiles alone must read as a sphere, since the app draws no outline
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+const GLOBE_RADIUS = 94;
 const SPHERE_GLOBE: readonly GlobePoint[] = GLOBE_TILES.map((tile, i) => {
-  const isNorth = i < 5;
-  const ringIndex = isNorth ? i : i - 5;
-  const lat = isNorth ? 0.56 : -0.56;
-  const cosLat = Math.cos(lat);
-  const theta = (ringIndex + (isNorth ? 0 : 0.5)) * ((2 * Math.PI) / 5);
-  return {
-    tile,
-    x: Math.cos(theta) * cosLat,
-    y: Math.sin(lat),
-    z: Math.sin(theta) * cosLat,
-  };
+  const y = 1 - (2 * (i + 0.5)) / GLOBE_TILES.length;
+  const ring = Math.sqrt(1 - y * y);
+  const theta = i * GOLDEN_ANGLE;
+  return { tile, x: Math.cos(theta) * ring, y, z: Math.sin(theta) * ring };
 });
 
 function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
@@ -781,11 +789,11 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
       const perspective = 3.0 / (3.0 - z2);
       return {
         tile: pt.tile,
-        sx: x1 * 108 * perspective,
-        sy: y2 * 88 * perspective,
+        sx: x1 * GLOBE_RADIUS * perspective,
+        sy: y2 * GLOBE_RADIUS * perspective,
         z: z2,
         scale: 0.62 + (z2 + 1) * 0.21,
-        opacity: z2 > 0.08 ? 0.56 + z2 * 0.44 : 0.18 + (z2 + 1) * 0.18,
+        opacity: 0.24 + ((z2 + 1) / 2) * 0.76,
       };
     }).sort((a, b) => a.z - b.z);
   }, [globeAngles]);
@@ -849,7 +857,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFormMode(tab.id)}
-                className="rounded-full px-3 py-1 text-[11.5px] font-medium tracking-[0.04em] transition-colors"
+                className="rounded-full px-3 py-1 text-[12px] font-medium tracking-[0.04em] transition-colors"
                 style={{
                   backgroundColor: active ? "var(--ink-pill-active-bg)" : "transparent",
                   color: active ? "var(--ink-pill-active-fg)" : "var(--ink-muted)",
@@ -862,7 +870,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
         </div>
 
         <span
-          className="text-[10.5px] tracking-[0.08em] text-[var(--ink-muted)]"
+          className="text-[12px] tracking-[0.08em] text-[var(--ink-muted)]"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           ⌃⌘F 切换
@@ -880,44 +888,15 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
             className="relative flex min-h-[248px] flex-1 cursor-grab items-center justify-center overflow-hidden rounded-xl border border-[var(--ink-line)] select-none active:cursor-grabbing"
             style={{ backgroundColor: "var(--ink-surface-elevated, var(--ink-tag-bg))" }}
           >
-            {/* Subtle Spherical Wireframe Meridians (pure monochrome SVG) */}
-            <svg
-              viewBox="-150 -124 300 248"
-              className="pointer-events-none absolute inset-0 h-full w-full text-[var(--ink-line)]"
-              aria-hidden="true"
-            >
-              <circle cx="0" cy="0" r="106" fill="none" stroke="currentColor" strokeWidth="0.9" />
-              <ellipse
-                cx="0"
-                cy="0"
-                rx="106"
-                ry="34"
-                fill="none"
-                stroke="currentColor"
-                strokeDasharray="3 4"
-                strokeWidth="0.8"
-              />
-              <ellipse
-                cx="0"
-                cy="0"
-                rx="48"
-                ry="106"
-                fill="none"
-                stroke="currentColor"
-                strokeDasharray="3 4"
-                strokeWidth="0.8"
-              />
-            </svg>
-
             {/* 3D Projected Monochrome Tiles */}
             <div className="pointer-events-none relative h-[228px] w-[272px]">
               {projectedGlobe.map((node) => {
                 const isFront = node.z > 0.26;
-                const showLabel = node.z > 0.08;
+                const showLabel = node.z > 0.62;
                 return (
                   <div
                     key={node.tile.id}
-                    className="absolute top-1/2 left-1/2 flex flex-col items-center gap-1"
+                    className="absolute top-1/2 left-1/2"
                     style={{
                       transform: `translate(-50%, -50%) translate3d(${node.sx.toFixed(1)}px, ${node.sy.toFixed(1)}px, 0) scale(${node.scale.toFixed(3)})`,
                       opacity: node.opacity,
@@ -934,7 +913,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                       <AppGlyph kind={node.tile.glyph} size={14} />
                     </div>
                     {showLabel && (
-                      <span className="text-[9.5px] tracking-[0.04em] whitespace-nowrap text-[var(--ink-secondary)]">
+                      <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 text-[12px] leading-none whitespace-nowrap text-[var(--ink-fg)]">
                         {node.tile.label}
                       </span>
                     )}
@@ -952,7 +931,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                 type="button"
                 aria-label="向左旋转 3D 球体"
                 onClick={() => setGlobeAngles((p) => ({ ...p, yaw: p.yaw - 0.55 }))}
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--ink-line)] text-[11px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--ink-line)] text-[12px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
                 style={{ backgroundColor: tileSolidBg }}
               >
                 ←
@@ -961,7 +940,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                 type="button"
                 aria-label="向右旋转 3D 球体"
                 onClick={() => setGlobeAngles((p) => ({ ...p, yaw: p.yaw + 0.55 }))}
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--ink-line)] text-[11px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--ink-line)] text-[12px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
                 style={{ backgroundColor: tileSolidBg }}
               >
                 →
@@ -969,7 +948,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[11px] text-[var(--ink-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[12px] text-[var(--ink-muted)]">
             <span>无边框 3D 球体 · 触控板 / 方向键旋览</span>
             <span>拖拽或点按箭头旋览</span>
           </div>
@@ -981,7 +960,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
             style={{ backgroundColor: "var(--ink-surface-elevated, var(--ink-tag-bg))" }}
           >
             {/* Minimal Fullscreen Search Capsule */}
-            <div className="mx-auto flex w-44 items-center justify-center rounded-full border border-[var(--ink-line)] px-3 py-1 text-[10.5px] text-[var(--ink-muted)]">
+            <div className="mx-auto flex w-44 items-center justify-center rounded-full border border-[var(--ink-line)] px-3 py-1 text-[12px] text-[var(--ink-muted)]">
               搜索应用、拼音或算式
             </div>
 
@@ -995,7 +974,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                   >
                     <AppGlyph kind={tile.glyph} size={15} />
                   </div>
-                  <span className="truncate text-[10px] text-[var(--ink-secondary)]">
+                  <span className="truncate text-[12px] text-[var(--ink-secondary)]">
                     {tile.label}
                   </span>
                 </div>
@@ -1024,7 +1003,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[11px] text-[var(--ink-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[12px] text-[var(--ink-muted)]">
             <span>独立排布 · 隐藏程序坞</span>
             <span>全屏与小窗行列独立保存</span>
           </div>
@@ -1037,7 +1016,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
             style={{ backgroundColor: "var(--ink-surface-elevated, var(--ink-tag-bg))" }}
           >
             {/* Minimal Desktop Menu Bar */}
-            <div className="flex items-center justify-between border-b border-[var(--ink-line)] px-3 py-1 text-[9.5px] text-[var(--ink-muted)]">
+            <div className="flex items-center justify-between border-b border-[var(--ink-line)] px-3 py-1 text-[12px] text-[var(--ink-muted)]">
               <div className="flex items-center gap-2.5">
                 <span className="font-medium text-[var(--ink-fg)]">Aplo</span>
                 <span>访达</span>
@@ -1055,13 +1034,13 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                 style={{ backgroundColor: tileSolidBg }}
               >
                 <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[var(--ink-line)] pb-2">
-                  <span className="text-[10.5px] text-[var(--ink-muted)]">
+                  <span className="text-[12px] text-[var(--ink-muted)]">
                     桌面小窗 · {compactWide ? "4×2" : "3×2"}
                   </span>
                   <button
                     type="button"
                     onClick={() => setCompactWide((prev) => !prev)}
-                    className="rounded-full border border-[var(--ink-line)] px-2 py-0.5 text-[10px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
+                    className="rounded-full border border-[var(--ink-line)] px-2 py-0.5 text-[12px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-line-strong)] hover:text-[var(--ink-fg)]"
                   >
                     {compactWide ? "收窄尺寸" : "拉宽演示"}
                   </button>
@@ -1075,7 +1054,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--ink-line)] text-[var(--ink-fg)]">
                         <AppGlyph kind={tile.glyph} size={14} />
                       </div>
-                      <span className="truncate text-[9.5px] text-[var(--ink-secondary)]">
+                      <span className="truncate text-[12px] text-[var(--ink-secondary)]">
                         {tile.label}
                       </span>
                     </div>
@@ -1100,7 +1079,7 @@ function FormsStage({ mode }: { mode: InkMode }): JSX.Element {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[11px] text-[var(--ink-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink-line)] pt-3 text-[12px] text-[var(--ink-muted)]">
             <span>独立排布 · 可自由拖拽缩放</span>
             <span>不自动改写系统程序坞</span>
           </div>
@@ -1262,14 +1241,14 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
           <button
             type="button"
             onClick={handleImportLegacy}
-            className="rounded-full border border-[var(--ink-line)] px-2.5 py-1 text-[11px] text-[var(--ink-fg)] transition-colors hover:border-[var(--ink-line-strong)] hover:bg-[var(--ink-tag-bg)]"
+            className="rounded-full border border-[var(--ink-line)] px-2.5 py-1 text-[12px] text-[var(--ink-fg)] transition-colors hover:border-[var(--ink-line-strong)] hover:bg-[var(--ink-tag-bg)]"
           >
             导入旧版 Launchpad
           </button>
           <button
             type="button"
             onClick={handleSampleMove}
-            className="rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-85"
+            className="rounded-full px-2.5 py-1 text-[12px] font-medium transition-opacity hover:opacity-85"
             style={{
               backgroundColor: "var(--ink-pill-active-bg)",
               color: "var(--ink-pill-active-fg)",
@@ -1281,7 +1260,7 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
             type="button"
             disabled={!canUndo}
             onClick={handleUndo}
-            className="rounded-full border border-[var(--ink-line)] px-2.5 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-35 hover:enabled:border-[var(--ink-line-strong)] hover:enabled:text-[var(--ink-fg)]"
+            className="rounded-full border border-[var(--ink-line)] px-2.5 py-1 text-[12px] transition-colors disabled:cursor-not-allowed disabled:opacity-35 hover:enabled:border-[var(--ink-line-strong)] hover:enabled:text-[var(--ink-fg)]"
             style={{
               fontFamily: "var(--font-mono)",
               color: "var(--ink-secondary)",
@@ -1293,7 +1272,7 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
             type="button"
             disabled={!canRedo}
             onClick={handleRedo}
-            className="rounded-full border border-[var(--ink-line)] px-2.5 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-35 hover:enabled:border-[var(--ink-line-strong)] hover:enabled:text-[var(--ink-fg)]"
+            className="rounded-full border border-[var(--ink-line)] px-2.5 py-1 text-[12px] transition-colors disabled:cursor-not-allowed disabled:opacity-35 hover:enabled:border-[var(--ink-line-strong)] hover:enabled:text-[var(--ink-fg)]"
             style={{
               fontFamily: "var(--font-mono)",
               color: "var(--ink-secondary)",
@@ -1304,7 +1283,7 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
         </div>
 
         {/* History Stack Readout */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--ink-line)] py-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--ink-line)] py-2 text-[12px]">
           <span className="truncate text-[var(--ink-secondary)]">{current.actionLabel}</span>
           <span
             className="shrink-0 text-[var(--ink-muted)] tabular-nums"
@@ -1343,7 +1322,7 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
                     </span>
                   )}
                   <span
-                    className="text-[10px] text-[var(--ink-muted)] tabular-nums"
+                    className="text-[12px] text-[var(--ink-muted)] tabular-nums"
                     style={{ fontFamily: "var(--font-mono)" }}
                   >
                     0{idx + 1}
@@ -1354,8 +1333,8 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
                   <p className="truncate text-[12px] font-medium text-[var(--ink-fg)]">
                     {tile.name}
                   </p>
-                  <p className="truncate text-[10px] text-[var(--ink-muted)]">
-                    {tile.isFolder ? `文件夹 · ${tile.folderCount ?? 4} 项` : "点按移位"}
+                  <p className="truncate text-[12px] text-[var(--ink-muted)]">
+                    {tile.isFolder ? `共 ${tile.folderCount ?? 4} 项` : "点按移位"}
                   </p>
                 </div>
               </button>
@@ -1365,7 +1344,7 @@ function OrderStage({ mode }: { mode: InkMode }): JSX.Element {
       </div>
 
       {/* Bottom Quiet Snapshot Strip */}
-      <div className="flex flex-col gap-1 border-t border-[var(--ink-line)] pt-3 text-[11px] text-[var(--ink-muted)]">
+      <div className="flex flex-col gap-1 border-t border-[var(--ink-line)] pt-3 text-[12px] text-[var(--ink-muted)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[var(--ink-secondary)]">
             最近 20 份自动备份 + 手动快照 · 支持双布局预览恢复
@@ -1417,11 +1396,11 @@ function PurityStage(): JSX.Element {
     <div className="flex flex-1 flex-col justify-between gap-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] tracking-[0.16em] text-[var(--ink-muted)]">
+          <span className="text-[12px] tracking-[0.16em] text-[var(--ink-muted)]">
             原生边界与隐私承诺
           </span>
           <span
-            className="text-[10.5px] tracking-[0.08em] text-[var(--ink-muted)]"
+            className="text-[12px] tracking-[0.08em] text-[var(--ink-muted)]"
             style={{ fontFamily: "var(--font-mono)" }}
           >
             ZERO TELEMETRY
@@ -1434,7 +1413,7 @@ function PurityStage(): JSX.Element {
               key={row.label}
               className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[100px_minmax(0,1fr)] sm:items-baseline sm:gap-4"
             >
-              <dt className="text-[11.5px] tracking-[0.08em] text-[var(--ink-muted)]">
+              <dt className="text-[12px] tracking-[0.08em] text-[var(--ink-muted)]">
                 {row.label}
               </dt>
               <dd
@@ -1451,25 +1430,25 @@ function PurityStage(): JSX.Element {
       </div>
 
       {/* Calm Monochrome Architectural Metadata Footer */}
-      <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--ink-line)] pt-3.5 text-[11px] sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--ink-line)] pt-3.5 text-[12px] sm:grid-cols-3 sm:gap-4">
         <div className="min-w-0">
-          <p className="text-[10px] tracking-[0.12em] text-[var(--ink-muted)]">偏好域</p>
+          <p className="text-[12px] tracking-[0.12em] text-[var(--ink-muted)]">偏好域</p>
           <p
-            className="mt-0.5 truncate text-[11px] text-[var(--ink-secondary)]"
+            className="mt-0.5 truncate text-[12px] text-[var(--ink-secondary)]"
             style={{ fontFamily: "var(--font-mono)" }}
           >
             local.jianqi.SimpleLauncher
           </p>
         </div>
         <div className="min-w-0 sm:border-l sm:border-[var(--ink-line)] sm:pl-4">
-          <p className="text-[10px] tracking-[0.12em] text-[var(--ink-muted)]">目录监听</p>
-          <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
+          <p className="text-[12px] tracking-[0.12em] text-[var(--ink-muted)]">目录监听</p>
+          <p className="mt-0.5 text-[12px] text-[var(--ink-secondary)]">
             FSEvents + 20s 限频扫描
           </p>
         </div>
         <div className="min-w-0 sm:border-l sm:border-[var(--ink-line)] sm:pl-4">
-          <p className="text-[10px] tracking-[0.12em] text-[var(--ink-muted)]">搜索隐私</p>
-          <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
+          <p className="text-[12px] tracking-[0.12em] text-[var(--ink-muted)]">搜索隐私</p>
+          <p className="mt-0.5 text-[12px] text-[var(--ink-secondary)]">
             不记录搜索 · 不上传本机偏好
           </p>
         </div>
@@ -1526,7 +1505,7 @@ export function MonochromeStage({
 
         <div className="flex min-w-0 items-baseline gap-2">
           <span
-            className="shrink-0 text-[10.5px] tracking-[0.12em] text-[var(--ink-muted)]"
+            className="shrink-0 text-[12px] tracking-[0.12em] text-[var(--ink-muted)]"
             style={{ fontFamily: "var(--font-mono)" }}
           >
             {chapter.num}
@@ -1544,7 +1523,7 @@ export function MonochromeStage({
         </div>
 
         <span
-          className="shrink-0 text-[10px] tracking-[0.14em] text-[var(--ink-muted)]"
+          className="shrink-0 text-[12px] tracking-[0.14em] text-[var(--ink-muted)]"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           APLO

@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { InkSculptureCanvas, type InkMode } from "@/components/ink-sculpture-canvas";
 import { MonochromeStage } from "@/components/monochrome-stage";
 import { TrustInstallFooter } from "@/components/trust-install-footer";
@@ -13,14 +13,6 @@ function readInitialMode(): InkMode {
     // ignore storage errors
   }
   return "paper";
-}
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (target.isContentEditable) return true;
-  return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
 }
 
 export function App() {
@@ -51,23 +43,23 @@ export function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setActiveIndex((prev) => (prev + 1) % HIGHLIGHTS.length);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setActiveIndex((prev) => (prev - 1 + HIGHLIGHTS.length) % HIGHLIGHTS.length);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   const active = HIGHLIGHTS[activeIndex];
+
+  // Scoped to the chapter list so ↑ / ↓ keep scrolling the page everywhere else.
+  const handleChapterKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const buttons = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>(".ink-chapter-btn")
+    );
+    const current = buttons.findIndex((button) => button === document.activeElement);
+    if (current === -1) return;
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    const next = (current + step + buttons.length) % buttons.length;
+    setActiveIndex(next);
+    buttons[next].focus();
+  };
 
   const handleScrollTop = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -94,7 +86,7 @@ export function App() {
             <span className="text-[19px] font-medium tracking-[0.2em]">Aplo</span>
             <span className="h-3 w-px bg-[var(--ink-line)]" aria-hidden="true" />
             <span
-              className="text-[11px] tracking-[0.14em] text-[var(--ink-muted)]"
+              className="text-[12px] tracking-[0.14em] text-[var(--ink-muted)]"
               style={{ fontFamily: "var(--font-mono)" }}
             >
               v{APP_VERSION}
@@ -130,7 +122,7 @@ export function App() {
                 data-active={mode === "paper"}
                 aria-pressed={mode === "paper"}
                 onClick={() => setMode("paper")}
-                className="ink-switch-item rounded-full px-2.5 py-1 text-[11px] font-medium tracking-[0.08em] transition-colors"
+                className="ink-switch-item rounded-full px-2.5 py-1 text-[12px] font-medium tracking-[0.08em] transition-colors"
                 style={{ fontFamily: "var(--font-serif)" }}
               >
                 宣
@@ -140,7 +132,7 @@ export function App() {
                 data-active={mode === "obsidian"}
                 aria-pressed={mode === "obsidian"}
                 onClick={() => setMode("obsidian")}
-                className="ink-switch-item rounded-full px-2.5 py-1 text-[11px] font-medium tracking-[0.08em] transition-colors"
+                className="ink-switch-item rounded-full px-2.5 py-1 text-[12px] font-medium tracking-[0.08em] transition-colors"
                 style={{ fontFamily: "var(--font-serif)" }}
               >
                 墨
@@ -170,7 +162,7 @@ export function App() {
             {/* Middle hero frame: lower half on mobile/narrow so 3D sculpture breathes above; vertically centered left spine on desktop */}
             <div className="pointer-events-none flex flex-1 flex-col justify-end pt-[34vh] pb-5 sm:pt-[45vh] lg:justify-center lg:pt-0 lg:pb-0">
               <div className="pointer-events-auto flex w-full max-w-[456px] flex-col">
-                <p className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                <p className="text-[12px] tracking-[0.22em] text-[var(--ink-muted)]">
                   原生 MACOS 启动台
                 </p>
 
@@ -181,7 +173,7 @@ export function App() {
 
                 <p className="mt-3.5 max-w-[400px] text-[13.5px] leading-[1.78] text-[var(--ink-secondary)] sm:text-[14px]">
                   <span className="inline-block">全屏、小窗与 3D 球体三态切换，</span>
-                  <span className="inline-block">拼音首字母直搜，零权限纯离线。</span>
+                  <span className="inline-block">拼音首字母直搜，无需系统权限，日常不联网。</span>
                 </p>
 
                 {/* Primary Download CTA + Quiet Anchor Cue */}
@@ -192,7 +184,7 @@ export function App() {
                     rel="noreferrer"
                     className="ink-action-btn inline-flex items-center gap-2.5 rounded-full px-6 py-2.5 text-[13px] font-medium tracking-[0.1em]"
                   >
-                    <span>下载 macOS</span>
+                    <span>下载 Mac 版</span>
                     <svg
                       width="12"
                       height="12"
@@ -235,10 +227,10 @@ export function App() {
                           data-active={isActive}
                           aria-pressed={isActive}
                           onClick={() => setActiveIndex(idx)}
-                          className="ink-seal-pill inline-flex items-baseline gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] tracking-[0.06em]"
+                          className="ink-seal-pill inline-flex items-baseline gap-1.5 rounded-full px-2.5 py-1 text-[12px] tracking-[0.06em]"
                         >
                           <span
-                            className="text-[10px] opacity-70"
+                            className="text-[12px]"
                             style={{ fontFamily: "var(--font-mono)" }}
                           >
                             {item.num}
@@ -250,7 +242,7 @@ export function App() {
                       );
                     })}
                   </div>
-                  <p className="mt-2.5 text-[11.5px] leading-[1.6] text-[var(--ink-muted)]">
+                  <p className="mt-2.5 text-[12px] leading-[1.6] text-[var(--ink-muted)]">
                     {active.summary}
                   </p>
                 </div>
@@ -260,7 +252,7 @@ export function App() {
             {/* Bottom of Screen 1 — quiet platform spec + 3D/scroll cue */}
             <div className="pointer-events-none flex items-center justify-between gap-4 pt-2">
               <span
-                className="pointer-events-auto text-[10.5px] tracking-[0.14em] text-[var(--ink-muted)] uppercase sm:text-[11px]"
+                className="pointer-events-auto text-[12px] tracking-[0.14em] text-[var(--ink-muted)] uppercase"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 Apple Silicon · macOS 13+
@@ -268,7 +260,7 @@ export function App() {
 
               <a
                 href="#highlights"
-                className="pointer-events-auto inline-flex items-center gap-2.5 text-[11px] tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-fg)]"
+                className="pointer-events-auto inline-flex items-center gap-2.5 text-[12px] tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-fg)]"
               >
                 <span className="hidden sm:inline">拖拽旋转 3D · 向下浏览</span>
                 <span className="sm:hidden">向下浏览</span>
@@ -286,11 +278,11 @@ export function App() {
             {/* Mobile / Tablet (< 1024px): Compact 4-seal selector + active chapter detail */}
             <div className="mb-6 flex flex-col gap-3.5 lg:hidden">
               <div className="flex items-center justify-between">
-                <p className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                <p className="text-[12px] tracking-[0.22em] text-[var(--ink-muted)]">
                   核心亮点
                 </p>
                 <span
-                  className="text-[11px] tracking-[0.12em] text-[var(--ink-muted)] tabular-nums"
+                  className="text-[12px] tracking-[0.12em] text-[var(--ink-muted)] tabular-nums"
                   style={{ fontFamily: "var(--font-mono)" }}
                 >
                   {active.num} / 0{HIGHLIGHTS.length}
@@ -312,10 +304,10 @@ export function App() {
                       aria-selected={isActive}
                       data-active={isActive}
                       onClick={() => setActiveIndex(idx)}
-                      className="ink-seal-pill inline-flex items-baseline gap-1.5 rounded-full px-3 py-1 text-[11.5px] tracking-[0.06em]"
+                      className="ink-seal-pill inline-flex items-baseline gap-1.5 rounded-full px-3 py-1 text-[12px] tracking-[0.06em]"
                     >
                       <span
-                        className="text-[10px] opacity-70"
+                        className="text-[12px]"
                         style={{ fontFamily: "var(--font-mono)" }}
                       >
                         {item.num}
@@ -339,7 +331,7 @@ export function App() {
                   {active.cues.map((cue) => (
                     <span
                       key={cue}
-                      className="ink-micro-tag rounded-full px-2.5 py-0.5 text-[10.5px] tracking-[0.06em]"
+                      className="ink-micro-tag rounded-full px-2.5 py-0.5 text-[12px] tracking-[0.06em]"
                       style={{ fontFamily: "var(--font-mono)" }}
                     >
                       {cue}
@@ -354,14 +346,15 @@ export function App() {
               {/* Left Sticky 4-Chapter Vertical Hairline Accordion */}
               <nav
                 aria-label="Aplo 核心亮点章节"
+                onKeyDown={handleChapterKeyDown}
                 className="hidden flex-col lg:sticky lg:top-28 lg:flex"
               >
                 <div className="mb-5 flex items-center justify-between">
-                  <p className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+                  <p className="text-[12px] tracking-[0.22em] text-[var(--ink-muted)]">
                     核心亮点
                   </p>
                   <span
-                    className="text-[11px] tracking-[0.12em] text-[var(--ink-muted)] tabular-nums"
+                    className="text-[12px] tracking-[0.12em] text-[var(--ink-muted)] tabular-nums"
                     style={{ fontFamily: "var(--font-mono)" }}
                   >
                     {active.num} / 0{HIGHLIGHTS.length}
@@ -377,12 +370,16 @@ export function App() {
                         type="button"
                         data-active={isActive}
                         aria-pressed={isActive}
-                        onClick={() => setActiveIndex(idx)}
-                        className="ink-chapter-btn group flex flex-col py-4 pl-5 text-left"
+                        onClick={(e) => {
+                          setActiveIndex(idx);
+                          // Safari does not focus buttons on click, which ↑ / ↓ rely on.
+                          e.currentTarget.focus();
+                        }}
+                        className="ink-chapter-btn group flex flex-col py-4 pr-3 pl-5 text-left"
                       >
                         <div className="flex items-baseline gap-3">
                           <span
-                            className="text-[11px] tracking-[0.12em] transition-colors"
+                            className="text-[12px] tracking-[0.12em] transition-colors"
                             style={{
                               fontFamily: "var(--font-mono)",
                               color: isActive ? "var(--ink-fg)" : "var(--ink-muted)",
@@ -413,7 +410,7 @@ export function App() {
                               {item.cues.map((cue) => (
                                 <span
                                   key={cue}
-                                  className="ink-micro-tag rounded-full px-2.5 py-0.5 text-[10.5px] tracking-[0.06em]"
+                                  className="ink-micro-tag rounded-full px-2.5 py-0.5 text-[12px] tracking-[0.06em]"
                                   style={{ fontFamily: "var(--font-mono)" }}
                                 >
                                   {cue}
@@ -427,8 +424,8 @@ export function App() {
                   })}
                 </div>
 
-                <p className="mt-6 text-[11px] tracking-[0.08em] text-[var(--ink-muted)]">
-                  点按章节或按 <span style={{ fontFamily: "var(--font-mono)" }}>↑ / ↓</span> 切换交互演示
+                <p className="mt-6 text-[12px] tracking-[0.08em] text-[var(--ink-muted)]">
+                  点按章节，再按 <span style={{ fontFamily: "var(--font-mono)" }}>↑ / ↓</span> 切换交互演示
                 </p>
               </nav>
 
