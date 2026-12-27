@@ -30,7 +30,7 @@ const TRANSPARENCY_ROWS: ReadonlyArray<{ readonly label: string; readonly value:
 ];
 
 export function TrustInstallFooter(): JSX.Element {
-  const [gatekeeperOpen, setGatekeeperOpen] = useState(false);
+  const [gatekeeperOpen, setGatekeeperOpen] = useState(true);
   const [buildOpen, setBuildOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -72,11 +72,11 @@ export function TrustInstallFooter(): JSX.Element {
           {/* Left Column: Honesty & Transparency */}
           <div className="flex flex-col gap-6 lg:col-span-6">
             <div>
-              <p className="text-[11px] tracking-[0.22em] text-[var(--ink-muted)]">
+              <p className="text-[12px] tracking-[0.22em] text-[var(--ink-muted)]">
                 安装与透明承诺
               </p>
               <h2 className="mt-3 text-[24px] leading-[1.32] font-medium tracking-[0.03em] text-[var(--ink-fg)] sm:text-[28px]">
-                下载即用，代码完全公开
+                免费下载，代码完全公开
               </h2>
             </div>
 
@@ -86,7 +86,7 @@ export function TrustInstallFooter(): JSX.Element {
                   key={row.label}
                   className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[96px_minmax(0,1fr)] sm:items-baseline sm:gap-4"
                 >
-                  <dt className="text-[11.5px] tracking-[0.08em] text-[var(--ink-muted)]">
+                  <dt className="text-[12px] tracking-[0.08em] text-[var(--ink-muted)]">
                     {row.label}
                   </dt>
                   <dd className="text-[13px] leading-[1.68] text-[var(--ink-secondary)]">
@@ -106,7 +106,7 @@ export function TrustInstallFooter(): JSX.Element {
                 rel="noreferrer"
                 className="ink-action-btn inline-flex items-center gap-2.5 rounded-full px-6 py-2.5 text-[13px] font-medium tracking-[0.08em]"
               >
-                <span>下载 macOS 发行包</span>
+                <span>下载 Mac 版</span>
                 <svg
                   width="12"
                   height="12"
@@ -149,7 +149,7 @@ export function TrustInstallFooter(): JSX.Element {
               </a>
             </div>
 
-            {/* Minimal Hairline Accordions (Closed by default) */}
+            {/* Minimal Hairline Accordions (first-launch steps open by default) */}
             <div className="divide-y divide-[var(--ink-line)] border-y border-[var(--ink-line)]">
               {/* Accordion 1: Gatekeeper / First Launch */}
               <div>
@@ -185,16 +185,18 @@ export function TrustInstallFooter(): JSX.Element {
                   aria-hidden={!gatekeeperOpen}
                 >
                   <div>
-                    <ol className="flex flex-col gap-2 pb-4 text-[12.5px] leading-[1.72] text-[var(--ink-secondary)]">
+                    <ol className="flex list-decimal flex-col gap-2 pl-5 text-[12.5px] leading-[1.72] text-[var(--ink-secondary)]">
+                      <li>解压后把 Aplo 拖进「应用程序」文件夹，双击打开。</li>
                       <li>
-                        1. 打开「系统设置 → 隐私与安全性」，在底部找到 Aplo 的拦截提示并点击「仍要打开」。
-                      </li>
-                      <li>
-                        2. 若习惯在终端查看或移除隔离属性，建议先核对发行页附带的{" "}
-                        <span style={{ fontFamily: "var(--font-mono)" }}>SHA-256</span>{" "}
-                        校验值确认文件完整；你也可以随时按下方步骤从源码本地编译。
+                        如果 macOS 提示无法验证，先关闭提示，再打开「系统设置 → 隐私与安全性」，在底部找到
+                        Aplo 并点击「仍要打开」。
                       </li>
                     </ol>
+                    <p className="pt-2.5 pb-4 text-[12px] leading-[1.72] text-[var(--ink-muted)]">
+                      打开前可用发行页附带的{" "}
+                      <span style={{ fontFamily: "var(--font-mono)" }}>SHA-256</span>{" "}
+                      校验值核对文件，也可以按下方步骤从源码自行编译。
+                    </p>
                   </div>
                 </div>
               </div>
@@ -242,7 +244,7 @@ export function TrustInstallFooter(): JSX.Element {
                       >
                         <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--ink-line)] pb-2">
                           <span
-                            className="text-[10.5px] tracking-[0.1em] text-[var(--ink-muted)]"
+                            className="text-[12px] tracking-[0.1em] text-[var(--ink-muted)]"
                             style={{ fontFamily: "var(--font-mono)" }}
                           >
                             zsh · arm64
@@ -251,7 +253,7 @@ export function TrustInstallFooter(): JSX.Element {
                             type="button"
                             tabIndex={buildOpen ? 0 : -1}
                             onClick={handleCopyCommands}
-                            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] tracking-[0.06em] transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] tracking-[0.06em] transition-colors"
                             style={{
                               backgroundColor: copied
                                 ? "var(--ink-pill-active-bg)"
@@ -295,7 +297,7 @@ export function TrustInstallFooter(): JSX.Element {
                         </pre>
                       </div>
 
-                      <p className="text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+                      <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">
                         日常更新执行{" "}
                         <span style={{ fontFamily: "var(--font-mono)" }}>./build.sh</span>
                         ；单独生成应用包可使用{" "}
@@ -313,7 +315,7 @@ export function TrustInstallFooter(): JSX.Element {
         </div>
 
         {/* Minimal Colophon / Bottom Links */}
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[var(--ink-line)] pt-6 text-[11.5px] text-[var(--ink-muted)]">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[var(--ink-line)] pt-6 text-[12px] text-[var(--ink-muted)]">
           <div className="flex items-baseline gap-2.5">
             <span
               className="tracking-[0.12em] text-[var(--ink-secondary)]"

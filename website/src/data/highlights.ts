@@ -43,10 +43,10 @@ export const HIGHLIGHTS: readonly HighlightChapter[] = [
     id: "purity",
     num: "04",
     seal: "纯净",
-    title: "Swift 原生，零权离线",
-    summary: "原生 Swift/AppKit 打造，零系统权限且平时完全离线",
+    title: "Swift 原生，日常不联网",
+    summary: "原生 Swift/AppKit 打造，无需系统权限，日常不联网",
     detail:
       "原生 Swift、AppKit 与 SwiftUI 打造，收起待机自动回收图标与 3D 缓存；不添开机自启、不索要辅助与完全磁盘权限、不记录搜索且日常不联网。",
-    cues: ["Swift 原生", "0 项权限", "纯离线开源"],
+    cues: ["Swift 原生", "0 项权限", "日常不联网"],
   },
 ];

@@ -1103,7 +1103,8 @@ export function InkSculptureCanvas({
       rafId = window.requestAnimationFrame(frame);
     };
 
-    rafId = window.requestAnimationFrame(frame);
+    // Draw the first frame now: the canvas is opaque and shows black until something is rendered.
+    frame(performance.now());
 
     return () => {
       window.cancelAnimationFrame(rafId);
