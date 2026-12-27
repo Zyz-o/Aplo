@@ -22,7 +22,7 @@ struct PreferenceChanges: OptionSet {
         if old.entryLocation != new.entryLocation { insert(.entry) }
         if old.pinToDesktop != new.pinToDesktop || old.dismissStyle != new.dismissStyle || old.windowShadowEnabled != new.windowShadowEnabled || old.dockVisibility != new.dockVisibility { insert(.window) }
         if old.dockVisibility != new.dockVisibility { insert(.frame) }
-        if old.folderNavigation != new.folderNavigation || old.navigationStyle != new.navigationStyle || old.pagingDirection != new.pagingDirection || old.reversePaging != new.reversePaging || old.swipeEnabled != new.swipeEnabled || old.arrangement != new.arrangement || old.compactArrangement != new.compactArrangement || old.automaticCategories != new.automaticCategories || old.compactGridColumns != new.compactGridColumns || old.fullscreenGridColumns != new.fullscreenGridColumns || old.compactGridRows != new.compactGridRows || old.fullscreenGridRows != new.fullscreenGridRows { insert(.navigation) }
+        if old.navigationStyle != new.navigationStyle || old.pagingDirection != new.pagingDirection || old.reversePaging != new.reversePaging || old.swipeEnabled != new.swipeEnabled || old.arrangement != new.arrangement || old.compactArrangement != new.compactArrangement || old.automaticCategories != new.automaticCategories || old.compactGridColumns != new.compactGridColumns || old.fullscreenGridColumns != new.fullscreenGridColumns || old.compactGridRows != new.compactGridRows || old.fullscreenGridRows != new.fullscreenGridRows { insert(.navigation) }
         var continuous = new
         continuous.backgroundTransparency = old.backgroundTransparency
         continuous.iconScalePercent = old.iconScalePercent; continuous.textScalePercent = old.textScalePercent
@@ -130,7 +130,6 @@ struct FreeIconPosition: Codable, Equatable, Sendable {
 }
 struct LauncherPreferences: Codable, Equatable {
     var hotCorner: String = "off"
-    var folderNavigation: String = "inherit"
     var f4ShortcutEnabled = false
     var compactGridColumns = 0
     var fullscreenGridColumns = 0
@@ -173,11 +172,8 @@ struct LauncherPreferences: Codable, Equatable {
     var showRecentApps = true
     var numberShortcutsEnabled = true
     var animationsEnabled = true
-    var organizeWiggleEnabled = true
     var hapticFeedbackEnabled = true
     var windowShadowEnabled = true
-    /// Diagnostics overlay: live frame rate and frame time. Off by default.
-    var showFrameStats = false
     var soundEffectsEnabled = false
     var soundOpen = "Submarine"
     var soundClose = "Glass"
@@ -187,7 +183,7 @@ struct LauncherPreferences: Codable, Equatable {
 
     init() {}
     private enum CodingKeys: String, CodingKey {
-        case hotCorner, folderNavigation
+        case hotCorner
         case f4ShortcutEnabled, compactGridColumns, fullscreenGridColumns, compactGridRows, fullscreenGridRows
         case hiddenAppIDs, extraScanPaths
         case labelFontFamily, labelWeight, labelColor, labelColorHex
@@ -198,17 +194,15 @@ struct LauncherPreferences: Codable, Equatable {
         case dockVisibility, language, colorVision, iconScalePercent, textScalePercent, systemAppsLast
         case backgroundStyle, appearance, iconSize, showNames, swipeEnabled, reversePaging, automaticCategories
         case verticalPaging, gestureSensitivity, backgroundTransparency, pagingDirection, navigationStyle
-        case animationsEnabled, organizeWiggleEnabled, windowShadowEnabled, soundEffectsEnabled, soundOpen, soundClose, soundNavigation, soundVolume
+        case animationsEnabled, windowShadowEnabled, soundEffectsEnabled, soundOpen, soundClose, soundNavigation, soundVolume
         case showRecentApps, numberShortcutsEnabled
-        case showFrameStats, hapticFeedbackEnabled
+        case hapticFeedbackEnabled
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         uninstallerPath = (try? c.decode(String.self, forKey: .uninstallerPath)) ?? ""
         hotCorner = (try? c.decode(String.self, forKey: .hotCorner)) ?? "off"
         if !["off", "topLeft", "topRight", "bottomLeft", "bottomRight"].contains(hotCorner) { hotCorner = "off" }
-        folderNavigation = (try? c.decode(String.self, forKey: .folderNavigation)) ?? "inherit"
-        if !["inherit", "continuous", "paged"].contains(folderNavigation) { folderNavigation = "inherit" }
         f4ShortcutEnabled = (try? c.decode(Bool.self, forKey: .f4ShortcutEnabled)) ?? false
         let compactColumns = (try? c.decode(Int.self, forKey: .compactGridColumns)) ?? 0
         let fullColumns = (try? c.decode(Int.self, forKey: .fullscreenGridColumns)) ?? 0
@@ -270,10 +264,8 @@ struct LauncherPreferences: Codable, Equatable {
         showRecentApps = try c.decodeIfPresent(Bool.self, forKey: .showRecentApps) ?? true
         numberShortcutsEnabled = try c.decodeIfPresent(Bool.self, forKey: .numberShortcutsEnabled) ?? true
         animationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .animationsEnabled) ?? true
-        organizeWiggleEnabled = try c.decodeIfPresent(Bool.self, forKey: .organizeWiggleEnabled) ?? true
         hapticFeedbackEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticFeedbackEnabled) ?? true
         windowShadowEnabled = try c.decodeIfPresent(Bool.self, forKey: .windowShadowEnabled) ?? true
-        showFrameStats = try c.decodeIfPresent(Bool.self, forKey: .showFrameStats) ?? false
         soundEffectsEnabled = try c.decodeIfPresent(Bool.self, forKey: .soundEffectsEnabled) ?? false
         soundOpen = try c.decodeIfPresent(String.self, forKey: .soundOpen) ?? "Submarine"
         soundClose = try c.decodeIfPresent(String.self, forKey: .soundClose) ?? "Glass"
@@ -282,6 +274,8 @@ struct LauncherPreferences: Codable, Equatable {
         soundVolume = volume.isFinite ? min(1, max(0, volume)) : 0.5
     }
 
+    /// Row limits only shape paged grids and the horizontal continuous canvas.
+    var usesGridRows: Bool { navigationStyle == .paged || (navigationStyle == .continuous && pagingDirection == .horizontal) }
     var brandNamePoints: CGFloat { 20 * CGFloat(brandNamePercent / 100) }
     func iconPoints(fullscreen: Bool) -> CGFloat { (fullscreen ? 78 : 72) * CGFloat(iconScalePercent / 100) }
     func textPoints(_ base: CGFloat) -> CGFloat { base * CGFloat(textScalePercent / 100) }

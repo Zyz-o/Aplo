@@ -239,8 +239,8 @@ private final class SphereAnimationDriver: NSObject, @unchecked Sendable {
     }
 }
 
-/// Lightweight SwiftUI wrapper hosting the GPU-composited AppKit 3D sphere canvas
-/// plus a quiet focus HUD bar that only updates when the front-most focused app changes.
+/// Lightweight SwiftUI wrapper hosting the GPU-composited AppKit 3D sphere canvas.
+/// The canvas draws plain layers, so the focused app is exposed to VoiceOver here.
 struct LauncherSphereView: View {
     @ObservedObject var model: LauncherModel
     let launch: (InstalledApp) -> Void
@@ -248,7 +248,6 @@ struct LauncherSphereView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var focusedIndex: Int = 0
-    @State private var resetTrigger: Int = 0
 
     private var items: [LayoutItem] { model.containerItems }
     private var focusedItem: LayoutItem? {
@@ -276,31 +275,28 @@ struct LauncherSphereView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            LauncherSphereRepresentable(
-                model: model,
-                items: items,
-                style: visualStyle,
-                nudgeToken: model.sphereNudgeGeneration,
-                nudgeDelta: model.sphereNudgeDelta,
-                resetToken: resetTrigger,
-                onFocusedChanged: { idx in
-                    if focusedIndex != idx {
-                        focusedIndex = idx
-                        model.select(idx)
-                    }
-                },
-                onActivate: { item in
-                    activate(item)
+        LauncherSphereRepresentable(
+            model: model,
+            items: items,
+            style: visualStyle,
+            nudgeToken: model.sphereNudgeGeneration,
+            nudgeDelta: model.sphereNudgeDelta,
+            onFocusedChanged: { idx in
+                if focusedIndex != idx {
+                    focusedIndex = idx
+                    model.select(idx)
                 }
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if let focusedItem {
-                focusHUD(for: focusedItem)
-                    .padding(.bottom, 6)
+            },
+            onActivate: { item in
+                activate(item)
             }
-        }
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(focusedItem.map { model.name(for: $0) } ?? "")
+        .accessibilityValue("\(min(items.count, focusedIndex + 1)) / \(items.count)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if let focusedItem { activate(focusedItem) } }
     }
 
     private func activate(_ item: LayoutItem) {
@@ -311,53 +307,6 @@ struct LauncherSphereView: View {
             launch(app)
         }
     }
-
-    private func focusHUD(for item: LayoutItem) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        return HStack(spacing: 12) {
-            Text(model.name(for: item))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-
-            Text("\(min(items.count, focusedIndex + 1)) / \(items.count)")
-                .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-
-            Button {
-                activate(item)
-            } label: {
-                Text(model.text("↵ 打开"))
-            }
-            .settingsButton(.accent(model.accentColor), compact: true)
-
-            Button {
-                resetTrigger &+= 1
-            } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .settingsButton(.secondary, compact: true)
-            .help(model.text("复位球体视角"))
-            .accessibilityLabel(model.text("复位球体视角"))
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(
-            scheme == .dark
-                ? Color(red: 0.095, green: 0.100, blue: 0.115).opacity(0.92)
-                : Color.white.opacity(0.92),
-            in: shape
-        )
-        .overlay(
-            shape.strokeBorder(
-                scheme == .dark ? Color.white.opacity(0.12) : Color.primary.opacity(0.10),
-                lineWidth: 1
-            )
-        )
-        .shadow(color: .black.opacity(scheme == .dark ? 0.30 : 0.08), radius: 8, y: 3)
-    }
 }
 
 private struct LauncherSphereRepresentable: NSViewRepresentable {
@@ -366,7 +315,6 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
     let style: SphereVisualStyle
     let nudgeToken: Int
     let nudgeDelta: CGPoint
-    let resetToken: Int
     let onFocusedChanged: (Int) -> Void
     let onActivate: (LayoutItem) -> Void
 
@@ -386,17 +334,12 @@ private struct LauncherSphereRepresentable: NSViewRepresentable {
             context.coordinator.lastNudgeToken = nudgeToken
             view.nudge(dx: nudgeDelta.x, dy: nudgeDelta.y)
         }
-        if context.coordinator.lastResetToken != resetToken {
-            context.coordinator.lastResetToken = resetToken
-            view.resetOrientation()
-        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     final class Coordinator {
         var lastNudgeToken: Int = 0
-        var lastResetToken: Int = 0
     }
 }
 
@@ -1080,7 +1023,7 @@ final class LauncherSphereNSView: NSView {
     private func sphereGeometry() -> (center: CGPoint, radius: CGFloat) {
         let w = bounds.width
         let h = bounds.height
-        let center = CGPoint(x: w * 0.5, y: h * 0.455)
+        let center = CGPoint(x: w * 0.5, y: h * 0.5)
         let radius = max(88, min(w * 0.39, h * 0.405))
         return (center, radius)
     }
@@ -1320,19 +1263,6 @@ final class LauncherSphereNSView: NSView {
         }
     }
 
-    func resetOrientation() {
-        velYaw = 0; velPitch = 0
-        hoveredIndex = nil; pointerLocation = nil
-        if style.reduceMotion {
-            yaw = 0; pitch = 0
-            targetYaw = nil; targetPitch = nil
-            renderFrame()
-        } else {
-            targetYaw = 0; targetPitch = 0
-            ensureAnimationLoopRunning()
-        }
-    }
-
     private func hitTestNode(at point: NSPoint) -> Int? {
         let halfHit = iconDisplaySize() * 0.60
         var bestIndex: Int?
@@ -1527,6 +1457,9 @@ final class LauncherSphereNSView: NSView {
         let pt = convert(event.locationInWindow, from: nil)
         pointerLocation = pt
         hoveredIndex = hitTestNode(at: pt)
+        // With names hidden, the tooltip is the only way to read an app's name.
+        let tip = style.showNames ? nil : hoveredIndex.flatMap { items.indices.contains($0) ? model.name(for: items[$0]) : nil }
+        if toolTip != tip { toolTip = tip }
         renderFrame()
     }
 

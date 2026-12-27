@@ -17,7 +17,6 @@ import QuartzCore
         XCTAssertEqual(store.load().navigationStyle, .sphere)
 
         XCTAssertEqual(AppStrings.text("3D 球体", language: .english), "3D Globe")
-        XCTAssertEqual(AppStrings.text("复位球体视角", language: .english), "Reset Globe View")
         XCTAssertNotEqual(AppStrings.text("3D 球体", language: .traditional), "3D 球体")
     }
 

@@ -25,19 +25,17 @@ extension AppDelegate {
     func confirmSystemCommand(_ command: SystemCommand) {
         guard !presentingSystemDialog, interactionWindow.attachedSheet == nil else { return }
         let alert = NSAlert(); alert.messageText = model.text(command.title)
-        alert.informativeText = model.text(command.available ? command.explanation : "当前系统没有可用的锁屏工具。请按 Control＋Command＋Q 锁屏；Aplo 不会代为关闭显示器。")
+        alert.informativeText = model.text(command.explanation)
         alert.alertStyle = command == .trash ? .warning : .informational
         // Cancellation is the default; an accidental Return must never empty Trash or sleep.
         let cancel = alert.addButton(withTitle: model.text("取消")); cancel.keyEquivalent = "\r"
-        if command.available {
-            let action = alert.addButton(withTitle: model.text(command.title)); action.keyEquivalent = ""
-            action.hasDestructiveAction = command == .trash
-        }
+        let action = alert.addButton(withTitle: model.text(command.title)); action.keyEquivalent = ""
+        action.hasDestructiveAction = command == .trash
         beginDialog()
         alert.beginSheetModal(for: interactionWindow) { [weak self] response in
             guard let self else { return }
             self.endDialog()
-            guard response == .alertSecondButtonReturn, command.available else { return }
+            guard response == .alertSecondButtonReturn else { return }
             Task {
                 do {
                     try await Task.detached(priority: .utility) { try ConfirmedSystemActions.run(command) }.value

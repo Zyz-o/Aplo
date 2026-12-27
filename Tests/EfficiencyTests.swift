@@ -27,14 +27,20 @@ final class EfficiencyTests: XCTestCase {
         XCTAssertEqual(InlineResult.parse("2÷4"), .calculation("0.5"))
         XCTAssertEqual(InlineResult.parse(" /sleep "), .command(.sleep))
         XCTAssertEqual(InlineResult.parse("trash"), .command(.trash))
-        XCTAssertEqual(InlineResult.parse("LOCK"), .command(.lock))
-        XCTAssertEqual(InlineResult.parse("/锁屏"), .command(.lock))
+        // Whether /lock exists depends on the macOS version, so these cases name the commands.
+        let all = SystemCommand.allCases, withoutLock: [SystemCommand] = [.sleep, .trash]
+        XCTAssertEqual(InlineResult.parse("LOCK", commands: all), .command(.lock))
+        XCTAssertEqual(InlineResult.parse("/锁屏", commands: all), .command(.lock))
+        for query in ["lock", "/lock", "/锁屏"] { XCTAssertNil(InlineResult.parse(query, commands: withoutLock), query) }
+        XCTAssertEqual(SystemCommand.suggestions(for: "/", among: withoutLock), withoutLock)
+        XCTAssertEqual(SystemCommand.suggestions(for: "/锁屏", among: withoutLock), [])
+        XCTAssertEqual(SystemCommand.supported.contains(.lock), SystemCommand.lock.available)
         XCTAssertEqual(InlineResult.parse("/休眠"), .command(.sleep))
         XCTAssertEqual(InlineResult.parse("／清空废纸篓"), .command(.trash))
-        XCTAssertEqual(SystemCommand.suggestions(for: "/"), [.lock, .sleep, .trash])
+        XCTAssertEqual(SystemCommand.suggestions(for: "/", among: all), [.lock, .sleep, .trash])
         XCTAssertEqual(SystemCommand.suggestions(for: "/sl"), [.sleep])
-        XCTAssertEqual(SystemCommand.suggestions(for: "/锁"), [.lock])
-        XCTAssertEqual(SystemCommand.suggestions(for: "/锁屏"), [])
+        XCTAssertEqual(SystemCommand.suggestions(for: "/锁", among: all), [.lock])
+        XCTAssertEqual(SystemCommand.suggestions(for: "/锁屏", among: all), [])
         XCTAssertEqual(InlineResult.parse("/锁"), nil)
         XCTAssertEqual(SystemCommand.suggestions(for: "/清"), [.trash])
         for query in ["Chrome", "C++", "sleep now", "trash; rm -rf", "123", "=1/0", "休眠", "锁屏"] {

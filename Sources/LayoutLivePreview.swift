@@ -19,12 +19,13 @@ struct LayoutLivePreview: View {
         let configuredColumns = fullscreen ? preferences.fullscreenGridColumns : preferences.compactGridColumns
         let columns = configuredColumns == 0
             ? LauncherGeometry.columnCount(displayWidth: displayWidth, fullscreen: fullscreen) : configuredColumns
-        let configuredRows = fullscreen ? preferences.fullscreenGridRows : preferences.compactGridRows
+        let configuredRows = !preferences.usesGridRows ? 0
+            : (fullscreen ? preferences.fullscreenGridRows : preferences.compactGridRows)
         let previewRows = configuredRows == 0 ? 2 : min(4, configuredRows)
         let spacing = LauncherGeometry.gridSpacing
         let tileWidth = max(1, (gridWidth - CGFloat(columns - 1) * spacing) / CGFloat(columns))
         let iconSize = min(preferences.iconPoints(fullscreen: fullscreen), max(24, tileWidth - 18))
-        let samples = Array(model.apps.prefix(columns * previewRows))
+        let samples = Array(model.previewApplications.prefix(columns * previewRows))
         let sampleRows = max(1, (samples.count + columns - 1) / columns)
         let labelHeight = preferences.showNames ? preferences.labelHeight : 0
         let rowHeight = iconSize + labelHeight + (preferences.showNames ? 18 : 8)
@@ -34,7 +35,7 @@ struct LayoutLivePreview: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
                 SettingsStatusPill(
-                    text: model.text("列数") + " \(columns) · " + model.text("行数") + " \(rowsLabel)",
+                    text: model.text("列数") + " \(columns)" + (preferences.usesGridRows ? " · " + model.text("行数") + " \(rowsLabel)" : ""),
                     icon: "square.grid.3x3",
                     tint: model.accentColor
                 )

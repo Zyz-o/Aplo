@@ -61,7 +61,8 @@ final class LauncherModel: ObservableObject {
     var pageWidth: CGFloat { max(1, displayWidth - 2 * LauncherGeometry.contentInset(fullscreen: isFullscreen)) }
     var pageExtent: CGFloat { pageMotion.axis == .vertical ? max(1, pageHeight) : pageWidth }
     var requestedColumns: Int { isFullscreen ? preferences.fullscreenGridColumns : preferences.compactGridColumns }
-    var requestedRows: Int { isFullscreen ? preferences.fullscreenGridRows : preferences.compactGridRows }
+    /// Rows are ignored where the setting is hidden, so a stale value cannot affect other browsing styles.
+    var requestedRows: Int { !preferences.usesGridRows ? 0 : isFullscreen ? preferences.fullscreenGridRows : preferences.compactGridRows }
     var customGridEnabled: Bool { requestedColumns != 0 || requestedRows != 0 }
     var columnCount: Int {
         if requestedColumns != 0 { return min(12, max(2, requestedColumns)) }
@@ -191,8 +192,6 @@ final class LauncherModel: ObservableObject {
         cachedContainerItems = nil
         if oldValue.hiddenAppIDs != preferences.hiddenAppIDs || oldValue.automaticCategories != preferences.automaticCategories || oldValue.systemAppsLast != preferences.systemAppsLast { cachedBrowsingLayout = nil; cachedDisplayPages = nil }
     } }
-    @Published var presentingAppearancePreview = false { didSet { onAppearancePreviewChanged?() } }
-    var onAppearancePreviewChanged: (() -> Void)?
     @Published var searchExpanded = false
     @Published var showingSettings = false {
         didSet { if oldValue != showingSettings { onSettingsVisibilityChanged?() } }
@@ -318,7 +317,9 @@ final class LauncherModel: ObservableObject {
         pageMotion.active = false; pageMotion.offset = 0
     }
 
-    var visibleApplicationCount: Int { apps.filter { !preferences.hiddenAppIDs.contains($0.id) }.count }
+    var visibleApplicationCount: Int { previewApplications.count }
+    /// Settings previews must not reveal apps the user chose to hide.
+    var previewApplications: [InstalledApp] { apps.filter { !preferences.hiddenAppIDs.contains($0.id) } }
     private(set) var isSearching = false
     var browsingLayout: LauncherLayout {
         if let cachedBrowsingLayout { return cachedBrowsingLayout }
@@ -405,18 +406,14 @@ final class LauncherModel: ObservableObject {
         return max(1, (containerItems.count + displayPageCapacity - 1) / displayPageCapacity)
     }
     var navigationDirection: LauncherPagingDirection {
-        if openFolderID != nil {
-            if preferences.folderNavigation == "continuous" { return .vertical }
-            if preferences.folderNavigation == "inherit" && preferences.navigationStyle == .sphere { return .vertical }
-        }
+        // Folders follow the main view; the globe has no folder equivalent, so they scroll vertically.
+        if openFolderID != nil && effectiveNavigationStyle == .sphere { return .vertical }
         return preferences.pagingDirection
     }
     var isContinuousScrolling: Bool {
-        if openFolderID != nil {
-            if preferences.folderNavigation != "inherit" { return preferences.folderNavigation == "continuous" }
-            if preferences.navigationStyle == .sphere { return true }
-        }
-        return preferences.navigationStyle == .continuous || usesFreePlacement
+        // Folders and search results scroll like the main view, including under free placement.
+        if openFolderID != nil && effectiveNavigationStyle == .sphere { return true }
+        return effectiveNavigationStyle == .continuous
     }
     var isSphereBrowsing: Bool {
         openFolderID == nil && !isSearching && !usesFreePlacement && !editing && preferences.navigationStyle == .sphere
@@ -718,6 +715,21 @@ final class LauncherModel: ObservableObject {
     }
     var activeArrangement: LauncherArrangement { isFullscreen ? preferences.arrangement : preferences.compactArrangement ?? .grid }
     var usesFreePlacement: Bool { openFolderID == nil && activeArrangement == .free && !preferences.automaticCategories && !isSearching }
+    /// Free placement always scrolls continuously, whatever browsing style is saved.
+    var freePlacementOverridesBrowsing: Bool { activeArrangement == .free && !preferences.automaticCategories }
+    var effectiveNavigationStyle: LauncherNavigationStyle { freePlacementOverridesBrowsing ? .continuous : preferences.navigationStyle }
+    /// Paging and the globe cannot show freely placed icons, so choosing one returns the
+    /// current window mode to the grid. Saved free positions stay in the layout.
+    func chooseNavigationStyle(_ style: LauncherNavigationStyle) {
+        let leavesFreePlacement = style != .continuous && freePlacementOverridesBrowsing
+        updatePreferences {
+            $0.navigationStyle = style
+            if leavesFreePlacement {
+                if isFullscreen { $0.arrangement = .grid } else { $0.compactArrangement = .grid }
+            }
+        }
+        if leavesFreePlacement { message = .notice("已切回网格排列，自由放置的位置仍会保留。") }
+    }
     func chooseArrangement(_ arrangement: LauncherArrangement) {
         updatePreferences {
             if isFullscreen { $0.arrangement = arrangement } else { $0.compactArrangement = arrangement }

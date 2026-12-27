@@ -106,7 +106,7 @@ import CoreGraphics
         expect(store.load().language == .system && store.load().appearance == .light, "unknown new language values do not discard older preferences")
         expect(AppStrings.text("显示程序坞", language: .english) == "Show Dock", "Dock control has an English translation")
         expect(AppStrings.text("102 个应用 · 连续滚动", language: .english) == "102 apps · Continuous scrolling", "dynamic app counts and browsing headers translate together")
-        expect(AppStrings.text("大小对比", language: .english) == "Size Comparison" && AppStrings.text("大小对比", language: .chinese) == "大小对比", "preview language can switch in both directions")
+        expect(AppStrings.text("布局预览", language: .english) == "Layout Preview" && AppStrings.text("布局预览", language: .chinese) == "布局预览", "preview language can switch in both directions")
         expect(LauncherGeometry.horizontalNeighbor(index: 5, offset: 1, itemCount: 40, rows: 2) == 12, "large icon horizontal grids retain correct keyboard neighbors with fewer rows")
         expect(Set(LauncherGeometry.horizontalSlots(itemCount: 40, rows: 2).filter { $0 < 40 }) == Set(0..<40), "adaptive horizontal rows still expose all applications exactly once")
         expect(migrated.brandIconPercent == 100 && migrated.brandNamePercent == 100, "existing preferences receive independent header size defaults")

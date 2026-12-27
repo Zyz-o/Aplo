@@ -189,11 +189,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.onChooseUninstaller = { [weak self] in self?.chooseUninstaller() }
         model.onAddScanFolder = { [weak self] in self?.chooseScanFolder() }
         model.onTrashApplication = { [weak self] app in self?.confirmTrashApplication(app) }
-        model.onAppearancePreviewChanged = { [weak self] in
-            guard let self else { return }
-            self.panel.hidesOnDeactivate = !self.preview && !self.updatingEntryVisibility && self.model.preferences.dismissStyle == .outsideClick && !self.model.presentingAppearancePreview
-            if !self.model.presentingAppearancePreview { self.interactionWindow.makeKeyAndOrderFront(nil) }
-        }
         model.onRestoreHistory = { [weak self] url in self?.startImport(url, legacy: false) }
         model.onNavigate = { [weak self] in
             guard let self, self.panel.isVisible, !self.model.showingSettings, !self.model.isSearching else { return }
@@ -227,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if changes.contains(.entry) { self.applyEntryVisibility() }
             if changes.contains(.window) {
                 self.panel.hasShadow = self.model.preferences.windowShadowEnabled
-                self.panel.hidesOnDeactivate = !self.preview && !self.updatingEntryVisibility && self.model.preferences.dismissStyle == .outsideClick && !self.model.presentingAppearancePreview
+                self.panel.hidesOnDeactivate = !self.preview && !self.updatingEntryVisibility && self.model.preferences.dismissStyle == .outsideClick
                 self.panel.level = self.model.preferences.pinToDesktop ? .normal : .floating
                 self.panel.collectionBehavior = self.model.preferences.pinToDesktop ? [.fullScreenAuxiliary] : [.moveToActiveSpace, .fullScreenAuxiliary]
                 self.updatePresentation()
