@@ -101,3 +101,16 @@ test("built Pages entry point resolves all local assets and bundles cleanly", ()
     assert.ok(existsSync(resolve(docs, clean)), `Missing asset referenced by docs/index.html: ${url}`);
   }
 });
+
+test("app screenshots referenced by the page ship in docs/assets", () => {
+  const docs = resolve(root, "docs");
+  const bundle = readFileSync(resolve(docs, "dist-assets/aplo-site.js"), "utf8");
+  assert.match(bundle, /assets\/screen-/, "screenshots are missing from the built page");
+
+  for (const id of ["fullscreen", "compact", "sphere"]) {
+    for (const width of [900, 1800]) {
+      const file = `assets/screen-${id}-${width}.webp`;
+      assert.ok(existsSync(resolve(docs, file)), `Missing screenshot: docs/${file}`);
+    }
+  }
+});

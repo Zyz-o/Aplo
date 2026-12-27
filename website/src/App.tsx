@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { InkSculptureCanvas, type InkMode } from "@/components/ink-sculpture-canvas";
 import { MonochromeStage } from "@/components/monochrome-stage";
+import { ScreenshotGallery } from "@/components/screenshot-gallery";
 import { TrustInstallFooter } from "@/components/trust-install-footer";
 import { HIGHLIGHTS } from "@/data/highlights";
 import { APP_VERSION, GITHUB_RELEASES_URL, GITHUB_REPO_URL } from "@/lib/constants";
@@ -98,6 +99,12 @@ export function App() {
               aria-label="页面导航"
               className="hidden items-center gap-5 md:flex"
             >
+              <a
+                href="#screens"
+                className="text-[12px] tracking-[0.1em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-fg)]"
+              >
+                界面
+              </a>
               <a
                 href="#highlights"
                 className="text-[12px] tracking-[0.1em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-fg)]"
@@ -203,10 +210,10 @@ export function App() {
                   </a>
 
                   <a
-                    href="#highlights"
+                    href="#screens"
                     className="inline-flex items-center gap-1.5 py-1.5 text-[12.5px] tracking-[0.08em] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-fg)]"
                   >
-                    <span>查看亮点</span>
+                    <span>看实际界面</span>
                     <span aria-hidden="true">↓</span>
                   </a>
                 </div>
@@ -259,7 +266,7 @@ export function App() {
               </span>
 
               <a
-                href="#highlights"
+                href="#screens"
                 className="pointer-events-auto inline-flex items-center gap-2.5 text-[12px] tracking-[0.12em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-fg)]"
               >
                 <span className="hidden sm:inline">拖拽旋转 3D · 向下浏览</span>
@@ -268,6 +275,9 @@ export function App() {
               </a>
             </div>
           </section>
+
+          {/* Real app screenshots, right after the abstract hero */}
+          <ScreenshotGallery />
 
           {/* Screen 2 — Sticky Split Monochrome Interactive Stage */}
           <section
