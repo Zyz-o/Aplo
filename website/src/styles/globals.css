@@ -22,6 +22,7 @@
   --ink-surface-bg: rgba(249, 249, 249, 0.90);
   --ink-surface-elevated: rgba(255, 255, 255, 0.86);
   --ink-header-bg: #f6f6f6;
+  --ink-desk-bg: linear-gradient(160deg, #cdcdcd, #b4b4b4);
   --ink-shadow:
     0 24px 64px -32px rgba(0, 0, 0, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.68);
@@ -51,6 +52,7 @@
   --ink-surface-bg: rgba(14, 14, 14, 0.90);
   --ink-surface-elevated: rgba(24, 24, 24, 0.88);
   --ink-header-bg: #080808;
+  --ink-desk-bg: linear-gradient(160deg, #3a3a3a, #202020);
   --ink-shadow:
     0 28px 72px -34px rgba(0, 0, 0, 0.86),
     inset 0 1px 0 rgba(255, 255, 255, 0.09);
@@ -245,6 +247,29 @@
 
 .ink-chapter-body > div {
   overflow: hidden;
+}
+
+/* Real app screenshots: every frame shares the 1800×1169 full-screen ratio so the pair below lines up */
+.ink-shot {
+  aspect-ratio: 1800 / 1169;
+  overflow: hidden;
+  border: 1px solid var(--ink-line);
+  border-radius: 16px;
+  box-shadow: var(--ink-shadow);
+}
+
+.ink-shot-desk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink-desk-bg);
+}
+
+.ink-shot-window {
+  display: block;
+  width: 84%;
+  height: auto;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.28));
 }
 
 .ink-micro-tag {
